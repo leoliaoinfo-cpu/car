@@ -111,10 +111,9 @@
   add('cv-open', '掀開方式', null, { keep: 1, req: ['cv-three', 'cv-five', 'cv-custom'], reqLabel: '帆布', optLabel: '方式', opts: OPEN });
   add('cv-black', '帆布黑化', null, { keep: 1, head: '帆布黑化・噴畫', req: ['cv-three', 'cv-five', 'cv-custom', 'cv-lift'], reqLabel: '帆布' });
   add('cv-print', '噴畫', null, { keep: 1, req: ['cv-three', 'cv-five', 'cv-custom', 'cv-lift'], reqLabel: '帆布' });
-  add('bx-alu250', '鋁塑車廂　大單廂 9.7 尺　室內高 2.5 米', 81000, { keep: 1, cab: '大單廂', grp: 'alu-h', note: '含鋁塑牆板、室內 LED 燈、後門雙開、副駕側單開門；不含尾門、截樑、監理站變更及其他特殊配備' });
-  add('bx-alu260', '鋁塑車廂　大單廂 9.7 尺　室內高 2.6 米', 84000, { keep: 1, cab: '大單廂', grp: 'alu-h', note: '含鋁塑牆板、室內 LED 燈、後門雙開、副駕側單開門；不含尾門、截樑、監理站變更及其他特殊配備' });
-  add('bx-alu-roof', '鋁塑車廂加購　特殊屋凸＋前凸', 33000, { keep: 1, cab: '大單廂', req: ['bx-alu250', 'bx-alu260'], reqLabel: '鋁塑車廂', note: '車頭上方前凸造型空間；實際尺寸與重量依施工確認（約增加 700kg，不一定）' });
-  add('bx-alu-door', '鋁塑車廂加購　主駕側單開門', 5000, { keep: 1, cab: '大單廂', req: ['bx-alu250', 'bx-alu260'], reqLabel: '鋁塑車廂', note: '副駕側單開門為標配' });
+  add('bx-alu', '鋁塑車廂', null, { keep: 1, cab: '大單廂', optLabel: '室內高', opts: ['2.5 米', '2.6 米'] });
+  add('bx-alu-roof', '鋁塑車廂加購　特殊屋凸＋前凸', 33000, { keep: 1, cab: '大單廂', req: ['bx-alu'], reqLabel: '鋁塑車廂' });
+  add('bx-alu-door', '鋁塑車廂加購　主駕側單開門', 5000, { keep: 1, cab: '大單廂', req: ['bx-alu'], reqLabel: '鋁塑車廂' });
   add('bx-fridge', '冷凍冷藏箱', null, { note: '依箱體尺寸、使用溫層、冷凍機組、供電方式與施工規格報價' });
   add('bx-gull', '電動歐翼', null, { note: '依箱體尺寸、開啟方向、電動機構與施工規格報價' });
   add('bx-camper', '露營箱體', null, { note: '依箱體尺寸、內裝、水電配置與設備需求報價' });
@@ -155,7 +154,7 @@
     'cfg-canvas': ['cv-three', 'cv-five', 'cv-custom', 'cv-height', 'cv-roof', 'cv-open', 'cv-black', 'cv-print', 'cv-lift', 'cv-lift-color', 'cv-lift-light', 'cv-lift-chain'],
     'cfg-body': ['bd-air', 'bd-h1', 'bd-h2'],
     'cfg-floor': ['fl-rub-full', 'fl-rub-bottom', 'fl-galv', 'fl-galv-flat', 'fl-stainless'],
-    'cfg-box': ['bx-alu250', 'bx-alu260', 'bx-alu-roof', 'bx-alu-door', 'bx-fridge', 'bx-gull', 'bx-camper']
+    'cfg-box': ['bx-alu', 'bx-alu-roof', 'bx-alu-door', 'bx-fridge', 'bx-gull', 'bx-camper']
   };
 
   // ===== 狀態（只存在客人自己的手機）=====
@@ -344,6 +343,8 @@
     Array.prototype.forEach.call(rows, function (row) {
       var id = row.getAttribute('data-iid'), it = I[id], on = !!S.sel[id];
       var bad = !!fitWarn(it);
+      var hid = /^(cv-|bx-alu)/.test(id) && it.req && !it.req.some(function (r) { return S.sel[r]; });
+      row.style.display = hid ? 'none' : '';
       row.classList.toggle('off', bad); row.querySelector('.itop').disabled = bad;
       row.classList.toggle('on', on);
       row.querySelector('.itop').setAttribute('aria-checked', on ? 'true' : 'false');
@@ -356,6 +357,10 @@
       var rs = row.querySelector('.irest'); if (rs) rs.style.display = on && S.pkgBackup ? 'block' : 'none';
       var oc = row.querySelector('.iopts');
       if (oc) { oc.style.display = on ? 'flex' : 'none'; Array.prototype.forEach.call(oc.querySelectorAll('button'), function (b) { b.classList.toggle('on', S.sel[id] === b.getAttribute('data-o')); }); }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.blk'), function (b) {
+      var any = false; Array.prototype.forEach.call(b.querySelectorAll('.irow'), function (r) { if (r.style.display !== 'none') any = true; });
+      b.style.display = any ? '' : 'none';
     });
   }
 
