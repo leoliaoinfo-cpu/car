@@ -379,6 +379,29 @@ body.edit section h2{font-size:18px;margin:10px 0 8px}
 #set button{border:0;padding:9px 14px;font-size:15px;font-weight:700;background:var(--ac);color:#fff;margin-right:8px}#set button.g{background:#e6e6e6;color:#111}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;z-index:50;display:none;max-width:90%}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}figure.card{transition:none;opacity:1;transform:none}}
+
+/* ===== 金框斜角按鈕（全站大按鈕統一風格，2026-11-22） ===== */
+.paths button,.pgate button,.sbtns button:not(.lk2),.gend button,.gline,.rsall,.nextbtn,#inqbar .ib-r{position:relative;isolation:isolate;border:0!important;background:none!important;color:#fff!important;box-shadow:none}
+.paths button:before,.pgate button:before,.sbtns button:not(.lk2):before,.gend button:before,.gline:before,.rsall:before,.nextbtn:before,#inqbar .ib-r:before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-8deg);border:3px solid transparent;background:linear-gradient(180deg,var(--i1,#2c2c2e),var(--i2,#050505)) padding-box,linear-gradient(180deg,#ffc66b,#c4700f 55%,#ffb04a) border-box}
+.paths button b,.pgate button b{color:#fff!important}
+.paths button span,.pgate button span{color:#ffb04a!important}
+#pathBuy,.pgate .pg-buy,.gend button,#inqbar .ib-r,.sbtns button.cp{--i1:#e0243a;--i2:#8e0b1b}
+.sbtns button.cp{--i1:#2c2c2e;--i2:#050505}
+#pathBuy span,.pgate .pg-buy span{color:#ffe2ad!important}
+.sbtns button.line,.gline{--i1:#2fd46d;--i2:#0b8a3a}
+.sbtns button.g,.sbtns button.rsall,.rsall{--i1:#2c2c2e;--i2:#050505;color:#fff!important}
+.sbtns button:disabled:before{--i1:#8a8f94;--i2:#5f656a;filter:saturate(0)}
+.nextbtn:hover{color:#fff}
+.paths button.on{outline:0}
+#pathOwn span,.pgate .pg-own span{color:#ffb04a!important}
+.paths button:after,.pgate button:after{color:#ffb04a}#pathBuy:after,.pgate .pg-buy:after{color:#fff}
+#pathBuy.on:before,#pathOwn.on:before,.pgate .on:before{filter:brightness(1.25)}
+
+.chip,.cabcard{position:relative;isolation:isolate;border:0!important;background:none!important;color:#fff!important}.chip{margin:0 3px}.cabs{padding:0 5px}
+.chip:before,.cabcard:before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-8deg);border:2px solid transparent;background:linear-gradient(180deg,#2c2c2e,#050505) padding-box,linear-gradient(180deg,#ffc66b,#c4700f 55%,#ffb04a) border-box}
+.chip.on:before,.cabcard.on:before{background:linear-gradient(180deg,#e0243a,#8e0b1b) padding-box,linear-gradient(180deg,#ffc66b,#c4700f 55%,#ffb04a) border-box}
+.cabcard b,.cabcard strong{color:#fff!important}.cabcard span,.cabcard em,.cabcard strong small,.cabcard span.dv{color:#ffb04a!important}
+.cabcard.on span,.cabcard.on em,.cabcard.on span.dv,.cabcard.on strong small{color:#ffe2ad!important}
 </style>
 </head>
 <body class="m-cover">
