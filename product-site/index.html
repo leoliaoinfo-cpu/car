@@ -403,6 +403,26 @@ body.edit section h2{font-size:18px;margin:10px 0 8px}
 .cabcard b,.cabcard strong{color:#fff!important}.cabcard span,.cabcard em,.cabcard strong small,.cabcard span.dv{color:#ffb04a!important}
 .cabcard.on span,.cabcard.on em,.cabcard.on span.dv,.cabcard.on strong small{color:#ffe2ad!important}
 @media(min-width:720px){.cabs{max-width:640px}.cabcard{padding:14px 4px}.cabcard b{font-size:23px}.cabcard span{font-size:15px}.cabcard strong{font-size:21px}.cabcard strong small,.cabcard span.dv{font-size:14px}}
+
+/* ===== 配備方案卡（一般款三階）===== */
+.plansw{padding:12px 0 6px}.plans{display:grid;gap:14px;padding:0 6px}
+.plan{position:relative;background:#fff;border:2px solid #b9c0c6;padding:16px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.plan.rec{border-color:var(--ac);box-shadow:0 6px 22px rgba(212,17,43,.22)}
+.plan.on{outline:3px solid var(--ac);outline-offset:2px}
+.plan h4{margin:0;font-size:24px;font-weight:800;color:var(--ink)}
+.plan .rib{position:absolute;top:-2px;right:-2px;background:var(--ac);color:#fff;font-size:14px;font-weight:800;padding:6px 14px;white-space:nowrap}
+.plan .pbase{font-size:15px;font-weight:700;color:var(--ac)}
+.plan .pit{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.plan .pit li{display:flex;justify-content:space-between;gap:10px;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.4}
+.plan .pit li b{font-weight:700;color:#5b6b78;white-space:nowrap}
+.plan .ptot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:2px solid var(--ink);padding-top:10px;margin-top:4px}
+.plan .ptot small{font-size:14px;font-weight:700;color:#5b6b78}.plan .ptot strong{font-size:28px;font-weight:800;color:var(--ink);white-space:nowrap}
+.plansw .rpromo{margin:16px 6px 0}
+.plan .pick{position:relative;isolation:isolate;border:0;background:none;color:#fff;font-family:inherit;font-size:18px;font-weight:800;padding:15px 10px;margin-top:4px;cursor:pointer;white-space:nowrap}
+.plan .pick:before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-8deg);border:3px solid transparent;background:linear-gradient(180deg,#2c2c2e,#050505) padding-box,linear-gradient(180deg,#ffc66b,#c4700f 55%,#ffb04a) border-box}
+.plan.rec .pick:before,.plan.on .pick:before{background:linear-gradient(180deg,#e0243a,#8e0b1b) padding-box,linear-gradient(180deg,#ffc66b,#c4700f 55%,#ffb04a) border-box}
+@media(max-width:719px){.plansw{padding-right:62px}.plan h4{font-size:22px}.plan .ptot strong{font-size:25px}}
+@media(min-width:720px){.card.planfig{grid-column:1/-1}.plans{max-width:980px;margin:0 auto}.plansw .rpromo{max-width:980px;margin:16px auto 0}.plans{grid-template-columns:repeat(3,1fr);align-items:stretch}.plan.rec{transform:translateY(-6px)}}
 </style>
 </head>
 <body class="m-cover">

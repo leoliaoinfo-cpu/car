@@ -358,6 +358,7 @@
       var oc = row.querySelector('.iopts');
       if (oc) { oc.style.display = on ? 'flex' : 'none'; Array.prototype.forEach.call(oc.querySelectorAll('button'), function (b) { b.classList.toggle('on', S.sel[id] === b.getAttribute('data-o')); }); }
     });
+    syncPlans();
     Array.prototype.forEach.call(document.querySelectorAll('.blk'), function (b) {
       var any = false; Array.prototype.forEach.call(b.querySelectorAll('.irow'), function (r) { if (r.style.display !== 'none') any = true; });
       b.style.display = any ? '' : 'none';
@@ -636,5 +637,49 @@
     $('inqsave').onclick = function () { var b = this; if (saveState()) { hadSaved = true; flash(b, '✓ 已儲存'); toast('已儲存在這支手機，下次打開還在'); } else toast('這個瀏覽器無法儲存'); };
   }
 
-  window.KPInq = { basement: basementBox, showSum: showSum, attach: attach, vbar: vbar, sync: function () { renderVeh(); syncRows(); syncCounts(); syncBar(); }, init: init, has: function (k) { return !!BY_IMG[k]; } };
+
+  // ===== 配備方案（一般款：入門／進階／高階，一階包著一階，只增不減）=====
+  var PLAN_BASIC = ['special', 'sunshade', 'sunpad', 'phone2'];
+  var PLAN_MID = PLAN_BASIC.concat(['wheelsw', 'audio']);
+  var PLAN_HIGH = PLAN_MID.concat(['safe', 'urea']);
+  var PLANS = [
+    { k: 'basic', n: '入門版', ids: PLAN_BASIC, add: PLAN_BASIC, base: '' },
+    { k: 'mid', n: '進階版', ids: PLAN_MID, add: ['wheelsw', 'audio'], base: '入門版全部（4 項）', rec: true },
+    { k: 'high', n: '高階版', ids: PLAN_HIGH, add: ['safe', 'urea'], base: '進階版全部（6 項）' }
+  ];
+  function planSum(p) { return p.ids.reduce(function (a, id) { return a + I[id].p; }, 0); }
+  function planOn(p) {
+    return p.ids.every(function (id) { return !!S.sel[id]; }) && PLAN_HIGH.every(function (id) { return p.ids.indexOf(id) >= 0 || !S.sel[id]; });
+  }
+  function pickPlan(p) {
+    if (planOn(p)) p.ids.forEach(function (id) { delete S.sel[id]; });
+    else PLAN_HIGH.forEach(function (id) { if (p.ids.indexOf(id) >= 0) { if (!S.sel[id]) S.sel[id] = true; } else delete S.sel[id]; });
+    persist(); refresh();
+  }
+  function plansBox() {
+    var box = el('div', 'plans');
+    PLANS.forEach(function (p) {
+      var c = el('div', 'plan' + (p.rec ? ' rec' : '')); c.setAttribute('data-plan', p.k);
+      if (p.rec) c.appendChild(el('div', 'rib', '業務推薦'));
+      c.appendChild(el('h4', '', p.n));
+      if (p.base) c.appendChild(el('div', 'pbase', '✓ ' + p.base));
+      var ul = el('ul', 'pit');
+      p.add.forEach(function (id) { var li = el('li'); li.appendChild(el('span', '', (p.base ? '＋ ' : '') + I[id].n)); li.appendChild(el('b', 'nw', money(I[id].p))); ul.appendChild(li); });
+      c.appendChild(ul);
+      var tot = el('div', 'ptot'); tot.appendChild(el('small', '', '單買原價')); tot.appendChild(el('strong', 'nw', money(planSum(p)))); c.appendChild(tot);
+      var b = el('button', 'pick', '選這個方案'); b.type = 'button'; b.onclick = function () { pickPlan(p); }; c.appendChild(b);
+      box.appendChild(c);
+    });
+    var wrap = el('div', 'plansw'); wrap.appendChild(box);
+    var pr = el('div', 'rpromo'); pr.appendChild(el('b', '', PROMO1)); pr.appendChild(el('span', '', PROMO2)); wrap.appendChild(pr);
+    return wrap;
+  }
+  function syncPlans() {
+    PLANS.forEach(function (p) {
+      var c = document.querySelector('.plan[data-plan="' + p.k + '"]'); if (!c) return;
+      var on = planOn(p); c.classList.toggle('on', on);
+      var b = c.querySelector('.pick'); if (b) b.textContent = on ? '✓ 已選這個方案' : '選這個方案';
+    });
+  }
+  window.KPInq = { plans: plansBox, basement: basementBox, showSum: showSum, attach: attach, vbar: vbar, sync: function () { renderVeh(); syncRows(); syncCounts(); syncBar(); }, init: init, has: function (k) { return !!BY_IMG[k]; } };
 })();

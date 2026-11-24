@@ -10,7 +10,7 @@
     cabin1: '車室細節升級', guard: '防護收納配件', extlight: '外觀燈飾與警示', comfort: '車室舒適升級',
     peri1: '實用周邊升級', func: '車室機能配件', cabin2: '車室實用配件', peri2: '周邊機能配件',
     gps: '4G GPS 車輛定位器', 'gps-app': '智慧定位五大核心功能',
-    'cfg-tailgate': '尾門', 'cfg-canvas': '帆布・硬頂・棚頂', 'cfg-box': '車廂體（冷凍冷藏箱・電動歐翼・露營箱體）', 'cfg-body': '客製車體（H 架・導流板）', 'cfg-floor': '貨斗底板'
+    'cfg-plan': '配備方案', 'cfg-tailgate': '尾門', 'cfg-canvas': '帆布・硬頂・棚頂', 'cfg-box': '車廂體（冷凍冷藏箱・電動歐翼・露營箱體）', 'cfg-body': '客製車體（H 架・導流板）', 'cfg-floor': '貨斗底板'
   };
   // 原圖尺寸（先佔好版面，載入時畫面不會跳動）
   var SIZE = {
@@ -22,7 +22,7 @@
     func: [1122, 1402], cabin2: [1122, 1402], peri2: [1122, 1402], 'gps-app': [1414, 2000], gps: [1055, 1491]
   };
   var DEFAULT = [
-    { t: '車型與套裝', i: ['price', 'equip', 'lights', 'package'] },
+    { t: '車型與套裝', i: ['price', 'cfg-plan', 'equip', 'lights', 'package'] },
     { t: '尾門・帆布・箱體・貨斗', i: ['cfg-tailgate', 'cfg-canvas', 'cfg-box', 'cfg-body', 'cfg-floor'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr', 'guard'] },
@@ -102,6 +102,7 @@
           if (k.indexOf('cfg-') === 0) { // 選擇卡（沒有海報圖）：尾門／帆布／箱體
             if (k === 'cfg-tailgate' && window.KPInq && KPInq.basement) list.appendChild(KPInq.basement());
             var cf = el('figure', 'card cfg'); var cc = el('figcaption'); cc.appendChild(el('span', '', IMGS[k])); cf.appendChild(cc);
+            if (k === 'cfg-plan') { cf.classList.add('planfig'); if (window.KPInq && KPInq.plans) cf.appendChild(KPInq.plans()); list.appendChild(cf); return; }
             if (CFG_SUB[k]) cf.appendChild(el('p', 'sub', CFG_SUB[k]));
             if (window.KPInq) KPInq.attach(cf, k);
             list.appendChild(cf); return;
