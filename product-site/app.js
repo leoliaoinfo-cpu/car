@@ -213,9 +213,20 @@
     return chain.then(function (d) { return d || getJson('order.json?t=' + t); });
   }
 
-  // 360 度看車內（Pannellum）
+  // 360 度看車內（Pannellum）；新增全景＝在 PANOS 加一行、圖檔放 img/
+  var PANOS = [
+    { t: '大單廂', f: 'img/pano-cab.jpg' }
+  ];
   if (window.pannellum && $('pano') && !edit) {
-    window.pannellum.viewer('pano', { type: 'equirectangular', panorama: 'img/pano-cab.jpg', autoLoad: true, showControls: true, showFullscreenCtrl: true, hfov: 100, minHfov: 50, maxHfov: 120, compass: false });
+    var pv = null, tabs = $('panotabs');
+    var showPano = function (i) {
+      if (pv) pv.destroy();
+      pv = window.pannellum.viewer('pano', { type: 'equirectangular', panorama: PANOS[i].f, autoLoad: true, showControls: true, showFullscreenCtrl: true, hfov: 100, minHfov: 50, maxHfov: 120, compass: false });
+      Array.prototype.forEach.call(tabs.children, function (b, k) { b.classList.toggle('on', k === i); });
+    };
+    PANOS.forEach(function (p, i) { var b = el('button', ''); b.type = 'button'; b.textContent = p.t; b.onclick = function () { showPano(i); }; tabs.appendChild(b); });
+    if (PANOS.length < 2) tabs.style.display = 'none';
+    showPano(0);
   }
 
   render();

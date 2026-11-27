@@ -86,6 +86,9 @@ figure.card figcaption i{font-style:normal;font-size:12px;color:var(--ac);white-
 /* ===== 360 度看車內 ===== */
 #pano{width:100%;height:min(62vh,460px);border-radius:var(--r);overflow:hidden;border:1px solid var(--bd);box-shadow:var(--shadow);background:var(--bg2)}
 .tourtip{margin:10px 2px 0;color:var(--mute);font-size:13.5px;text-align:center}
+#panotabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+#panotabs button{border:1px solid var(--bd);background:#fff;color:#6a5e52;font-size:15px;font-weight:700;padding:9px 18px;border-radius:999px;font-family:inherit}
+#panotabs button.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--ac2),var(--ac))}
 body.edit #tour{display:none}
 
 /* ===== 聯絡 ===== */
@@ -176,6 +179,7 @@ GitHub 權杖（token）
 
 <section id="tour">
 <div class="sh"><h2>360 度看車內</h2></div>
+<div id="panotabs"></div>
 <div id="pano"></div>
 <p class="tourtip">用手指拖著轉，兩指可放大縮小</p>
 </section>
