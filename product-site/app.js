@@ -96,6 +96,7 @@
       root.appendChild(sec);
     });
     if (!edit) {
+      var t = el('a', ''); t.href = '#tour'; t.setAttribute('data-t', 'tour'); t.textContent = '🔄 360 車內'; nav.appendChild(t);
       var c = el('a', 'contact'); c.href = '#contact'; c.setAttribute('data-t', 'contact'); c.textContent = '💬 聯絡我'; nav.appendChild(c);
       observe();
     }
@@ -108,7 +109,7 @@
     if (io1) io1.disconnect(); if (io2) io2.disconnect();
     io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('figure.card').forEach(function (f) { io2.observe(f); });
-    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #contact'));
+    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #tour, #contact'));
     var setOn = function (id) {
       var navEl = $('nav');
       Array.prototype.forEach.call(navEl.children, function (a) {
@@ -210,6 +211,11 @@
         });
     }
     return chain.then(function (d) { return d || getJson('order.json?t=' + t); });
+  }
+
+  // 360 度看車內（Pannellum）
+  if (window.pannellum && $('pano') && !edit) {
+    window.pannellum.viewer('pano', { type: 'equirectangular', panorama: 'img/pano-cab.jpg', autoLoad: true, showControls: true, showFullscreenCtrl: true, hfov: 100, minHfov: 50, maxHfov: 120, compass: false });
   }
 
   render();
