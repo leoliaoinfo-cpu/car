@@ -215,7 +215,9 @@
 
   // 360 度看車內（Pannellum）；新增全景＝在 PANOS 加一行、圖檔放 img/
   var PANOS = [
-    { t: '大單廂', f: 'img/pano-cab.jpg' }
+    { t: '大單廂', f: 'img/pano-cab.jpg' },
+    { t: '雙廂前座', f: 'img/pano-double-front.jpg' },
+    { t: '雙廂後座', f: 'img/pano-double-rear.jpg' }
   ];
   if (window.pannellum && $('pano') && !edit) {
     var pv = null, tabs = $('panotabs');
