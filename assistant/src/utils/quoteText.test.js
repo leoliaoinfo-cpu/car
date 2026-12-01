@@ -60,7 +60,7 @@ test('LINE 報價分區：車輛本體、車斗、底盤、外觀燈光、車內
   assert.ok(at('🔧 底盤懸吊・煞車') < at('✨ 外觀燈光'));
   assert.ok(at('✨ 外觀燈光') < at('🪑 車內配備'));
   assert.ok(at('🪑 車內配備') < at('🎁 贈品'));
-  assert.ok(message.startsWith('王老闆您好，目前方案整理如下：\n\n2027 年式 KIA 卡旺 K2500\n雙廂 6 人座｜5 速手自排\n\n━━━━━━━━━━\n🚚 車輛本體\n━━━━━━━━━━\n・車輛售價：103.8 萬\n・安全科技版：+4 萬\n・特仕版套件：+2.5 萬\n　不含：電子式前後行車紀錄器＋GPS 天眼測速（已扣 0.5 萬）\n'));
+  assert.ok(message.startsWith('2027 年式 KIA 卡旺 K2500\n雙廂 6 人座｜5 速手自排\n\n━━━━━━━━━━\n🚚 車輛本體\n━━━━━━━━━━\n・車輛售價：103.8 萬\n・安全科技版：+4 萬\n・特仕版套件：+2.5 萬\n　不含：電子式前後行車紀錄器＋GPS 天眼測速（已扣 0.5 萬）\n'));
   assert.match(message, /📦 車斗配備\n━+\n・2\.5呎升降尾門：\+3\.7 萬\n・尿素桶防撞桿：\+0\.55 萬\n　備註：黑色/);
   assert.match(message, /🔧 底盤懸吊・煞車\n━+\n・彈簧鋼板：\+0\.55 萬\n・煞車劃線碟＋競技來令片：\+1\.5 萬/);
   assert.match(message, /・LED 韓版後照鏡：\+0\.85 萬/);
@@ -132,7 +132,21 @@ test('套裝扣項合併成一行並顯示扣款合計', () => {
 
 test('LINE 報價有報價名稱時，放在問候語下面第一行；沒有就不出現', () => {
   const withPlan = buildQuoteMessage({ customerName: '王老闆', planName: 'A方案 (實用路線)', model: '雙廂6人座 5速手自排', items: [{ id: 'v', kind: 'vehicle', name: '車輛售價', price: 1038000 }] });
-  assert.match(withPlan, /^王老闆您好，目前方案整理如下：\n\n【A方案 \(實用路線\)】\n2027 年式 KIA 卡旺 K2500/);
+  assert.match(withPlan, /^【A方案 \(實用路線\)】\n2027 年式 KIA 卡旺 K2500/);
   const without = buildQuoteMessage({ customerName: '王老闆', model: '雙廂6人座 5速手自排', items: [{ id: 'v', kind: 'vehicle', name: '車輛售價', price: 1038000 }] });
   assert.doesNotMatch(without, /【/);
+});
+
+test('LINE 報價：特仕版、安全科技版下面列內容與「為什麼要裝」；有扣項的套裝不列內容', () => {
+  const items = [
+    { id: 'v', kind: 'vehicle', name: '車輛售價', price: 1038000 },
+    { id: 's', kind: 'addon', catalogId: 'qa-pkg2', name: '安全科技版', price: 40000, optionValue: '四錄' },
+    { id: 'p', kind: 'addon', catalogId: 'qa-pkg1', name: '特仕版套件', price: 30000 },
+  ];
+  const msg = buildQuoteMessage({ customerName: '王', model: '雙廂6人座 5速手自排', items });
+  assert.match(msg, /🛡️ 安全科技版\n・9 吋安卓機（台灣美邁）＋無線 CarPlay\n・四錄影監控\n/);
+  assert.match(msg, /🔧 特仕版\n・前後行車紀錄器、GPS 天眼測速/);
+  assert.match(msg, /💡 為什麼要裝\n・倒車和進巷子.*\n・6 顆輪胎.*\n・遇到擦撞糾紛.*\n・踏墊、晴雨窗/);
+  const cut = buildQuoteMessage({ customerName: '王', model: '雙廂6人座', items: [items[0], { ...items[2], deductions: [{ name: '行車紀錄器', amount: 3000 }] }] });
+  assert.doesNotMatch(cut, /🔧 特仕版|為什麼要裝/);
 });

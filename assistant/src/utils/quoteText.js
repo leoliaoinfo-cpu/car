@@ -85,6 +85,29 @@ function warrantyText(item) {
   return months % 12 === 0 ? `${months / 12} 年保固` : `${months} 個月保固`;
 }
 
+// 套裝內容與賣點（使用者提供的固定說法）。只在該套裝沒有「客人不要」的扣項時才列，避免寫出沒有的東西。
+function packageDetail(item) {
+  const hasCut = (Array.isArray(item.deductions) ? item.deductions : []).some((row) => String(row?.name || '').trim() && money(row?.amount) > 0);
+  if (hasCut) return null;
+  if (item.catalogId === 'qa-pkg2') {
+    const pick = String(item.optionValue || '');
+    const video = pick.includes('四錄') && !pick.includes('環景') ? '四錄影監控'
+      : pick.includes('環景') && !pick.includes('四錄') ? '360 度環景'
+        : '四錄影監控或 360 度環景，二選一';
+    return {
+      block: ['🛡️ 安全科技版', '・9 吋安卓機（台灣美邁）＋無線 CarPlay', `・${video}`, '・六輪胎壓偵測，每顆輪胎分開顯示'],
+      why: ['・倒車和進巷子：貨車死角大，用四錄或環景看清車身四周', '・6 顆輪胎：胎壓不足用肉眼看不出來，螢幕直接顯示是哪一顆'],
+    };
+  }
+  if (item.catalogId === 'qa-pkg1') {
+    return {
+      block: ['🔧 特仕版', '・前後行車紀錄器、GPS 天眼測速', '・專用倒車蜂鳴器', '・PVC 格紋防水踏墊、深黑晴雨窗、SmithBella 奈米隔熱紙', '・貨斗橡膠墊 5mm 加厚'],
+      why: ['・遇到擦撞糾紛：有行車紀錄器的畫面可以看', '・踏墊、晴雨窗、隔熱紙、貨斗墊：每天都用得到，交車時就裝好'],
+    };
+  }
+  return null;
+}
+
 const BAR = '━━━━━━━━━━';
 const INDENT = '　';
 
@@ -103,7 +126,7 @@ export function buildQuoteMessage({
   const discounts = (Array.isArray(generalDiscounts) ? generalDiscounts : [])
     .filter((row) => String(row?.name || '').trim() && money(row?.amount) > 0);
   const totals = calculateQuoteTotals(pricedItems, discounts);
-  const lines = [`${String(customerName || '').trim()}您好，目前方案整理如下：`, ''];
+  const lines = [];
 
   const plan = String(planName || '').trim();
   if (plan) lines.push(`【${plan}】`);
@@ -131,6 +154,7 @@ export function buildQuoteMessage({
     const sectionItems = bySection.get(def.key);
     if (!sectionItems.length) continue;
     const rows = [];
+    const details = [];
     for (const item of sectionItems) {
       if (item.kind === 'vehicle') {
         rows.push(`・車輛售價：${formatLineWan(item.price)}`);
@@ -139,6 +163,8 @@ export function buildQuoteMessage({
       const option = String(item.optionValue || '').trim();
       const name = `${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}`;
       rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}`);
+      const detail = def.key === 'body' ? packageDetail(item) : null;
+      if (detail) details.push(detail);
       const itemNote = String(item.note || '').trim();
       if (itemNote) rows.push(`${INDENT}備註：${itemNote}`);
       const cut = (Array.isArray(item.deductions) ? item.deductions : [])
@@ -147,6 +173,10 @@ export function buildQuoteMessage({
         const cutTotal = cut.reduce((sum, row) => sum + money(row.amount), 0);
         rows.push(`${INDENT}不含：${cut.map((row) => String(row.name).trim()).join('＋')}（已扣 ${formatLineWan(cutTotal)}）`);
       }
+    }
+    if (details.length) {
+      for (const detail of details) rows.push('', ...detail.block);
+      rows.push('', '💡 為什麼要裝', ...details.flatMap((detail) => detail.why));
     }
     pushSection(def.title, rows);
   }
