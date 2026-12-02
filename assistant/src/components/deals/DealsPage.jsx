@@ -133,11 +133,16 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
       const record = pricingById.get(`deal:${deal.id}`);
       const announced = Number(costCatalog?.models?.[record?.modelId]?.commission);
       const commission = Number.isFinite(announced) ? announced : Number(record?.commissionTotal) || 0;
-      return { deal, commission };
+      const profit = record?.profit == null ? null
+        : Number(record.profit) - (Number(record.commissionTotal) || 0) + commission;
+      return { deal, commission, profit, complete: !!record?.costComplete && profit != null };
     });
     return {
       rows,
       pendingRows,
+      pendingProfit: pendingRows.reduce((sum, row) => sum + (row.profit ?? 0), 0),
+      pendingProfitKnown: pendingRows.filter((row) => row.profit != null).length,
+      pendingProfitComplete: pendingRows.filter((row) => row.complete).length,
       pendingCommission: pendingRows.reduce((sum, row) => sum + row.commission, 0),
       pending: vehicleDeals.filter((deal) => !deal.commissionRecognizedAt),
       units: rows.length,
@@ -325,20 +330,24 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
 
           <div className="rounded-xl border border-warn/30 bg-warn/5 px-4 py-3">
             <div>
-              <p className="text-sm font-bold text-ink">帳上累計傭金（預估，含未交車）</p>
-              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；不含累進獎金，也不算進上面的薪資試算。</p>
-              <div className="mt-3 grid grid-cols-3 gap-3">
-                <SummaryMetric label="已交車認列" value={payrollData.commission} tone="accent" />
-                <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台`} value={payrollData.pendingCommission} tone="accent" />
-                <SummaryMetric label="預估合計" value={payrollData.commission + payrollData.pendingCommission} tone="ok" />
+              <p className="text-sm font-bold text-ink">待交車預估（傭金與利潤）</p>
+              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；利潤＝傭金＋配件利潤－折扣－其他成本，和「報價利潤試算」同一算法；不含累進獎金，也不算進下面的薪資試算。</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台・傭金合計`} value={payrollData.pendingCommission} tone="accent" />
+                <SummaryMetric label={`待交車・預估利潤（扣折扣後，成本完整 ${payrollData.pendingProfitComplete}/${payrollData.pendingRows.length}）`}
+                  value={payrollData.pendingProfitKnown ? payrollData.pendingProfit : null} tone="ok" />
               </div>
             </div>
             <div className="mt-3 space-y-2">
               {payrollData.pendingRows.length === 0 && <p className="text-xs text-ink-3">目前沒有待交車的購車案件。</p>}
-              {payrollData.pendingRows.map(({ deal, commission }) => (
-                <div key={deal.id} className="flex items-center justify-between gap-2 rounded-lg bg-s1 px-2.5 py-2 text-xs">
-                  <span className="min-w-0 truncate">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</span>
-                  <span className="shrink-0 font-semibold text-accent">{commission ? `NT$ ${formatMoney(commission)}` : '待補'}</span>
+              {payrollData.pendingRows.map(({ deal, commission, profit, complete }) => (
+                <div key={deal.id} className="rounded-lg bg-s1 px-2.5 py-2 text-xs">
+                  <p className="truncate font-semibold text-ink">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</p>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-ink-3">
+                    <span>傭金 <b className="text-accent">{commission ? `NT$ ${formatMoney(commission)}` : '待補'}</b></span>
+                    <span>利潤（扣折扣後）<b className={profit == null ? 'text-ink-3' : profit < 0 ? 'text-danger' : 'text-ok'}>
+                      {profit == null ? '待補成本' : `NT$ ${formatMoney(profit)}`}{profit != null && !complete ? '（成本未齊）' : ''}</b></span>
+                  </div>
                 </div>
               ))}
             </div>
