@@ -323,16 +323,16 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
             </div>
           </div>
 
-          <details className="rounded-xl border border-warn/30 bg-warn/5 px-4 py-3">
-            <summary className="cursor-pointer list-none">
+          <div className="rounded-xl border border-warn/30 bg-warn/5 px-4 py-3">
+            <div>
               <p className="text-sm font-bold text-ink">帳上累計傭金（預估，含未交車）</p>
-              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；不含累進獎金，也不算進上面的薪資試算。點開看每台明細。</p>
+              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；不含累進獎金，也不算進上面的薪資試算。</p>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <SummaryMetric label="已交車認列" value={payrollData.commission} tone="accent" />
                 <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台`} value={payrollData.pendingCommission} tone="accent" />
                 <SummaryMetric label="預估合計" value={payrollData.commission + payrollData.pendingCommission} tone="ok" />
               </div>
-            </summary>
+            </div>
             <div className="mt-3 space-y-2">
               {payrollData.pendingRows.length === 0 && <p className="text-xs text-ink-3">目前沒有待交車的購車案件。</p>}
               {payrollData.pendingRows.map(({ deal, commission }) => (
@@ -342,7 +342,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                 </div>
               ))}
             </div>
-          </details>
+          </div>
 
           <div className={`rounded-xl border px-4 py-3 ${payrollData.bonus > 0 ? 'border-ok/30 bg-ok/5' : 'border-bdr bg-s2/40'}`}>
             <div className="flex items-start justify-between gap-3">
