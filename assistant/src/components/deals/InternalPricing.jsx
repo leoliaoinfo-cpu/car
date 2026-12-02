@@ -193,7 +193,7 @@ export function CostCatalogPanel({ quotePresets, costCatalog, onSave, initialSea
             placeholder={section === 'addons' ? '基本成本' : '每台傭金'}
             className={`text-xs w-full ${cost == null && !supplierCosts.length ? 'border-warn/60' : ''}`} aria-label={`${item.name}${isVehicle ? '傭金' : '成本'}`} />
           <div className="hidden md:block text-right">
-            <p className="text-[10px] text-ink-3">{isVehicle ? '每台傭金' : '售價－基本成本'}</p>
+            <p className="text-[10px] text-ink-3">{isVehicle ? '每台傭金' : '利潤'}</p>
             <p className={`text-xs font-semibold ${profit == null ? 'text-ink-3' : profit < 0 ? 'text-danger' : 'text-ok'}`}>
               {profit == null ? '待設定' : `NT$ ${formatMoney(profit)}`}
             </p>
