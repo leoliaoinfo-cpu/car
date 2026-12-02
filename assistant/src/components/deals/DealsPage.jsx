@@ -131,7 +131,11 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
     const completeRows = rows.filter((row) => row.record?.costComplete && row.profit != null);
     const pendingRows = vehicleDeals.filter((deal) => !deal.commissionRecognizedAt).map((deal) => {
       // 優先用「成交那張報價」在報價利潤試算裡算好的利潤；沒有才退回成交紀錄
-      const quoteRecord = deal.quoteId ? pricingById.get(`quote:${deal.quoteId}`) : null;
+      const linkedCase = caseById.get(deal.caseId) || caseByDealId.get(deal.id);
+      const quoteIdGuess = deal.quoteId || deal.quoteSnapshot?.id
+        || (String(deal.id).startsWith('deal:quote:') ? String(deal.id).slice(11) : null)
+        || (linkedCase?.quoteIds || []).slice(-1)[0] || null;
+      const quoteRecord = quoteIdGuess ? pricingById.get(`quote:${quoteIdGuess}`) : null;
       const dealRecord = pricingById.get(`deal:${deal.id}`);
       const record = quoteRecord?.profit != null ? quoteRecord : (dealRecord || quoteRecord);
       const announced = Number(costCatalog?.models?.[record?.modelId]?.commission);
