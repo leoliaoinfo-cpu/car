@@ -129,8 +129,16 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
       bonus += calculateProgressiveCommissionBonus(count, commissionBonusRule, key);
     }
     const completeRows = rows.filter((row) => row.record?.costComplete && row.profit != null);
+    const pendingRows = vehicleDeals.filter((deal) => !deal.commissionRecognizedAt).map((deal) => {
+      const record = pricingById.get(`deal:${deal.id}`);
+      const announced = Number(costCatalog?.models?.[record?.modelId]?.commission);
+      const commission = Number.isFinite(announced) ? announced : Number(record?.commissionTotal) || 0;
+      return { deal, commission };
+    });
     return {
       rows,
+      pendingRows,
+      pendingCommission: pendingRows.reduce((sum, row) => sum + row.commission, 0),
       pending: vehicleDeals.filter((deal) => !deal.commissionRecognizedAt),
       units: rows.length,
       bonus,
@@ -314,6 +322,27 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
               ))}
             </div>
           </div>
+
+          <details className="rounded-xl border border-warn/30 bg-warn/5 px-4 py-3">
+            <summary className="cursor-pointer list-none">
+              <p className="text-sm font-bold text-ink">帳上累計傭金（預估，含未交車）</p>
+              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；不含累進獎金，也不算進上面的薪資試算。點開看每台明細。</p>
+              <div className="mt-3 grid grid-cols-3 gap-3">
+                <SummaryMetric label="已交車認列" value={payrollData.commission} tone="accent" />
+                <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台`} value={payrollData.pendingCommission} tone="accent" />
+                <SummaryMetric label="預估合計" value={payrollData.commission + payrollData.pendingCommission} tone="ok" />
+              </div>
+            </summary>
+            <div className="mt-3 space-y-2">
+              {payrollData.pendingRows.length === 0 && <p className="text-xs text-ink-3">目前沒有待交車的購車案件。</p>}
+              {payrollData.pendingRows.map(({ deal, commission }) => (
+                <div key={deal.id} className="flex items-center justify-between gap-2 rounded-lg bg-s1 px-2.5 py-2 text-xs">
+                  <span className="min-w-0 truncate">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</span>
+                  <span className="shrink-0 font-semibold text-accent">{commission ? `NT$ ${formatMoney(commission)}` : '待補'}</span>
+                </div>
+              ))}
+            </div>
+          </details>
 
           <div className={`rounded-xl border px-4 py-3 ${payrollData.bonus > 0 ? 'border-ok/30 bg-ok/5' : 'border-bdr bg-s2/40'}`}>
             <div className="flex items-start justify-between gap-3">
