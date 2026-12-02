@@ -147,6 +147,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
     return {
       rows,
       pendingRows,
+      pendingExtra: pendingRows.reduce((sum, row) => sum + extraTotal(row.deal), 0),
       pendingProfit: pendingRows.reduce((sum, row) => sum + (row.profit ?? 0), 0),
       pendingProfitKnown: pendingRows.filter((row) => row.profit != null).length,
       pendingProfitComplete: pendingRows.filter((row) => row.complete).length,
@@ -343,6 +344,9 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                 <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台・傭金合計`} value={payrollData.pendingCommission} tone="accent" />
                 <SummaryMetric label={`待交車・預估利潤（扣折扣後，成本完整 ${payrollData.pendingProfitComplete}/${payrollData.pendingRows.length}）`}
                   value={payrollData.pendingProfitKnown ? payrollData.pendingProfit : null} tone="ok" />
+                <SummaryMetric label="保險＋貸款＋租賃收益（自己填）" value={payrollData.pendingExtra} tone="accent" />
+                <SummaryMetric label="預估總收益（利潤＋三管道）"
+                  value={payrollData.pendingProfitKnown ? payrollData.pendingProfit + payrollData.pendingExtra : null} tone="ok" />
               </div>
             </div>
             <div className="mt-3 space-y-2">
@@ -355,6 +359,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                     <span>利潤（扣折扣後）<b className={profit == null ? 'text-ink-3' : profit < 0 ? 'text-danger' : 'text-ok'}>
                       {profit == null ? '待補成本' : `NT$ ${formatMoney(profit)}`}{profit != null && !complete ? '（成本未齊）' : ''}</b></span>
                   </div>
+                  <ExtraIncomeEditor deal={deal} onSave={saveDeal} />
                 </div>
               ))}
             </div>
@@ -395,9 +400,12 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                   <div className="mt-2 space-y-2">
                     {payrollData.rows.length === 0 && <p className="text-xs text-ink-3">尚未認列交車。</p>}
                     {payrollData.rows.map(({ deal, commission }) => (
-                      <div key={deal.id} className="flex items-center justify-between gap-2 rounded-lg bg-s1 px-2.5 py-2 text-xs">
-                        <span className="min-w-0 truncate">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</span>
-                        <span className="shrink-0 font-semibold text-accent">{dayjs(deal.commissionRecognizedAt).format('MM/DD')}・NT$ {formatMoney(commission)}</span>
+                      <div key={deal.id} className="rounded-lg bg-s1 px-2.5 py-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</span>
+                          <span className="shrink-0 font-semibold text-accent">{dayjs(deal.commissionRecognizedAt).format('MM/DD')}・NT$ {formatMoney(commission)}</span>
+                        </div>
+                        <ExtraIncomeEditor deal={deal} onSave={saveDeal} />
                       </div>
                     ))}
                   </div>
@@ -476,6 +484,35 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
 
 function EmptyDeals() {
   return <p className="text-center text-ink-3 text-sm py-10">尚無成交資料；建立成交案後會自動帶入當下的成本快照。</p>;
+}
+
+const EXTRA_CHANNELS = [['insurance', '保險'], ['loan', '貸款'], ['lease', '租賃']];
+const extraTotal = (deal) => EXTRA_CHANNELS.reduce((sum, [key]) => sum + (Number(deal?.extraIncome?.[key]) || 0), 0);
+
+// 每台成交可自己填「保險／貸款／租賃」三個獨立管道的收益；沒有就留空
+function ExtraIncomeEditor({ deal, onSave }) {
+  const [vals, setVals] = useState(() => Object.fromEntries(EXTRA_CHANNELS.map(([k]) => [k, deal.extraIncome?.[k] ?? ''])));
+  const commit = (key) => {
+    const raw = String(vals[key]).replace(/[^\d.]/g, '');
+    const num = raw === '' ? null : Number(raw);
+    if ((deal.extraIncome?.[key] ?? null) === num) return;
+    const next = { ...(deal.extraIncome || {}) };
+    if (num == null) delete next[key]; else next[key] = num;
+    onSave({ ...deal, extraIncome: next });
+  };
+  return (
+    <div className="mt-2 grid grid-cols-3 gap-2">
+      {EXTRA_CHANNELS.map(([key, label]) => (
+        <label key={key} className="text-[11px] text-ink-3">
+          {label}收益
+          <input inputMode="numeric" value={vals[key]} placeholder="沒有就空白"
+            onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))}
+            onBlur={() => commit(key)}
+            className="mt-0.5 w-full rounded-lg border border-bdr bg-s1 px-2 py-1.5 text-sm text-ink" />
+        </label>
+      ))}
+    </div>
+  );
 }
 
 function SummaryMetric({ label, value, tone = 'ink', unit = '' }) {
