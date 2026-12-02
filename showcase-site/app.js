@@ -22,7 +22,8 @@
     diff: [1076, 1522], gps: [1055, 1491], 'gps-app': [1414, 2000]
   };
   var DEFAULT = [
-    { t: '車型與套裝', i: ['diff', 'price', 'ver-entry', 'ver-mid', 'ver-high', 'equip', 'lights', 'package'] },
+    { t: '車價與差異', i: ['price', 'diff'] },
+    { t: '套裝', i: ['ver-entry', 'ver-mid', 'ver-high', 'package', 'equip', 'lights'] },
     { t: '最新配件目錄', i: ['cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr'] },
