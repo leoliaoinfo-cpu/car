@@ -147,6 +147,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
     return {
       rows,
       pendingRows,
+      extra: rows.reduce((sum, row) => sum + extraTotal(row.deal), 0),
       pendingExtra: pendingRows.reduce((sum, row) => sum + extraTotal(row.deal), 0),
       pendingProfit: pendingRows.reduce((sum, row) => sum + (row.profit ?? 0), 0),
       pendingProfitKnown: pendingRows.filter((row) => row.profit != null).length,
@@ -339,7 +340,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
           <div className="rounded-xl border border-warn/30 bg-warn/5 px-4 py-3">
             <div>
               <p className="text-sm font-bold text-ink">待交車預估（傭金與利潤）</p>
-              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；利潤＝傭金＋配件利潤－折扣－其他成本，和「報價利潤試算」同一算法；不含累進獎金，也不算進下面的薪資試算。</p>
+              <p className="mt-0.5 text-[11px] text-ink-3">只是讓你心裡有數，不是實拿；利潤＝傭金＋配件利潤－折扣－其他成本，和「報價利潤試算」同一算法；不含累進獎金；已交車的才算進下面的薪資試算。</p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <SummaryMetric label={`待交車 ${payrollData.pendingRows.length} 台・傭金合計`} value={payrollData.pendingCommission} tone="accent" />
                 <SummaryMetric label={`待交車・預估利潤（扣折扣後，成本完整 ${payrollData.pendingProfitComplete}/${payrollData.pendingRows.length}）`}
@@ -374,14 +375,15 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-6">
               <SummaryMetric label="已交車認列" value={payrollData.units} tone="accent" unit=" 台" />
               <SummaryMetric label="車輛佣金合計" value={payrollData.commission} tone="accent" />
               <SummaryMetric label={`案件利潤（完整 ${payrollData.complete}/${payrollData.units}）`}
                 value={payrollData.complete ? payrollData.profit : null} tone={payrollData.profit < 0 ? 'danger' : 'ok'} />
               <SummaryMetric label="累進獎金" value={payrollData.bonus} tone="accent" />
-              <SummaryMetric label="本月案件薪資" value={payrollData.complete ? payrollData.profit + payrollData.bonus : null}
-                tone={(payrollData.profit + payrollData.bonus) < 0 ? 'danger' : 'ok'} />
+              <SummaryMetric label="保險＋貸款＋租賃" value={payrollData.extra} tone="accent" />
+              <SummaryMetric label="本月案件薪資" value={payrollData.complete ? payrollData.profit + payrollData.bonus + payrollData.extra : null}
+                tone={(payrollData.profit + payrollData.bonus + payrollData.extra) < 0 ? 'danger' : 'ok'} />
             </div>
             <p className="mt-3 text-[11px] text-ink-3">
               {commissionBonusRule.effectiveFrom.replaceAll('-', '/')} 起；當月達 {commissionBonusRule.minUnits} 台，當月每台再加 NT$ {formatMoney(commissionBonusRule.bonusPerUnit)}。
