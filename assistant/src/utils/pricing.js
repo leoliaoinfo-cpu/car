@@ -759,8 +759,14 @@ function ownCommission(map, key) {
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
 }
 
+/** 保險／貸款／租賃三個獨立收益管道（每台自己填，沒有就空白），算進利潤。 */
+export const EXTRA_INCOME_CHANNELS = [['insurance', '保險'], ['loan', '貸款'], ['lease', '租賃']];
+export function extraIncomeTotal(extra) {
+  return EXTRA_INCOME_CHANNELS.reduce((sum, [key]) => sum + (Math.max(0, Number(extra?.[key]) || 0)), 0);
+}
+
 function calculatePricingSnapshot(lines, otherCosts, generalDiscountTotal, saleTotal = null,
-  profitDiscountTotal = generalDiscountTotal) {
+  profitDiscountTotal = generalDiscountTotal, extraIncome = 0) {
   const complete = lines.length > 0 && lines.every((line) => line.costKnown);
   const knownCostTotal = lines.reduce((sum, line) => (
     line.kind === 'vehicle' ? sum : sum + (line.cost ?? 0)
@@ -778,7 +784,7 @@ function calculatePricingSnapshot(lines, otherCosts, generalDiscountTotal, saleT
   const resolvedSaleTotal = saleTotal == null ? calculatedSaleTotal : money(saleTotal);
   // 公司公告的是每台固定傭金；牌價、活動價與客戶成交價的差額不再反扣傭金。
   const knownProfit = commissionTotal + accessoryProfitTotal
-    - money(profitDiscountTotal) - otherCostTotal;
+    - money(profitDiscountTotal) - otherCostTotal + extraIncome;
   // 成交金額若後續被手動修改，差額同樣會直接增減整台利潤。
   const saleAdjustment = resolvedSaleTotal - calculatedSaleTotal;
   return {
@@ -788,6 +794,7 @@ function calculatePricingSnapshot(lines, otherCosts, generalDiscountTotal, saleT
     commissionTotal,
     accessoryProfitTotal,
     otherCostTotal,
+    extraIncomeTotal: extraIncome,
     saleTotal: resolvedSaleTotal,
     profit: complete ? knownProfit + saleAdjustment : null,
   };
@@ -828,7 +835,7 @@ export function normalizePricingRecord(record) {
   const profitDiscountTotal = generalDiscounts.length > 0
     ? generalDiscounts.filter(discountAffectsProfit).reduce((sum, row) => sum + money(row.amount), 0)
     : money(record.profitDiscountTotal ?? generalDiscountTotal);
-  const snapshot = calculatePricingSnapshot(lines, otherCosts, generalDiscountTotal, saleTotal, profitDiscountTotal);
+  const snapshot = calculatePricingSnapshot(lines, otherCosts, generalDiscountTotal, saleTotal, profitDiscountTotal, extraIncomeTotal(record.extraIncome));
   const keepKnownLineEntries = (source = {}) => Object.fromEntries(
     Object.entries(source || {}).filter(([id]) => !removedIds.has(id)),
   );
@@ -986,6 +993,7 @@ export function buildPricingRecord({ quote, costCatalog, existing = null, kind =
   const otherCosts = partitionedCosts.otherCosts;
   const snapshot = calculatePricingSnapshot(
     lines, otherCosts, totals.generalDiscountTotal, totals.total, totals.profitDiscountTotal,
+    extraIncomeTotal(existing?.extraIncome),
   );
   const id = kind === 'deal' ? `deal:${dealId}` : `quote:${quote?.id}`;
   return {
@@ -994,6 +1002,7 @@ export function buildPricingRecord({ quote, costCatalog, existing = null, kind =
     clientId: quote?.clientId || existing?.clientId || null,
     quoteId: quote?.id || existing?.quoteId || null,
     dealId: dealId || existing?.dealId || null,
+    extraIncome: existing?.extraIncome || {},
     modelId: quote?.modelId || existing?.modelId || null,
     model: quote?.model || existing?.model || '',
     lines,
@@ -1075,6 +1084,7 @@ export function updatePricingCosts(record, lineCosts = {}, otherCosts = [], line
     : money(record?.saleTotal);
   const snapshot = calculatePricingSnapshot(
     lines, normalizedOther, generalDiscountTotal, saleTotal, profitDiscountTotal,
+    extraIncomeTotal(record?.extraIncome),
   );
   return {
     ...record,

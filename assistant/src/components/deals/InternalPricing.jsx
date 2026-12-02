@@ -4,7 +4,7 @@ import { formatMoney, generateId } from '../../utils/crm';
 import {
   applicableSupplierCosts, appendCustomItemHistory, applyPricingDiscountsToQuote, buildPricingRecord,
   normalizeCommissionBonusRule, normalizeCostCatalog, normalizeCustomItemHistory, normalizeDiscount, replaceBackendCustomQuoteItems, resolveAddonCost,
-  sharedAddonCostId, updatePricingCosts,
+  sharedAddonCostId, updatePricingCosts, EXTRA_INCOME_CHANNELS,
 } from '../../utils/pricing';
 import ChoicePicker from '../quote/ChoicePicker';
 import { hasChoices, isChoiceComplete, missingChoiceLabels } from '../../utils/choices';
@@ -628,6 +628,9 @@ export function PricingEditorModal({
     ]),
   ));
   const [centralNote, setCentralNote] = useState(() => String(quote?.note || ''));
+  const [extraIncomeText, setExtraIncomeText] = useState(() => Object.fromEntries(
+    EXTRA_INCOME_CHANNELS.map(([key]) => [key, record.extraIncome?.[key] ? String(record.extraIncome[key]) : '']),
+  ));
   const [otherCosts, setOtherCosts] = useState(() => (record.otherCosts || []).map((row) => ({ ...row, amount: String(row.amount) })));
   const [customItems, setCustomItems] = useState(() => (record.lines || [])
     .filter((line) => line.backendCustom)
@@ -735,8 +738,11 @@ export function PricingEditorModal({
   const profitDiscountTotal = cleanGeneralDiscounts
     .filter((row) => row.funding === 'sales')
     .reduce((sum, row) => sum + row.amount, 0);
+  const cleanExtraIncome = Object.fromEntries(EXTRA_INCOME_CHANNELS
+    .map(([key]) => [key, Math.max(0, Number(extraIncomeText[key]) || 0)]).filter(([, v]) => v > 0));
   const previewBase = {
     ...record,
+    extraIncome: cleanExtraIncome,
     generalDiscounts: cleanGeneralDiscounts,
     generalDiscountTotal,
     profitDiscountTotal,
@@ -1306,6 +1312,18 @@ export function PricingEditorModal({
                 <button type="button" onClick={addCustomItem} className="btn-outline text-xs w-full min-h-11">＋ 新增客製化項目</button>
               </section>
             )}
+            <section className="rounded-xl border border-bdr bg-s2/40 p-3 space-y-2">
+              <p className="text-xs font-semibold text-ink-2">保險／貸款／租賃收益（算進利潤；沒有就空白）</p>
+              <div className="grid grid-cols-3 gap-2">
+                {EXTRA_INCOME_CHANNELS.map(([key, label]) => (
+                  <label key={key} className="text-[11px] text-ink-3">{label}
+                    <input type="number" min="0" inputMode="numeric" value={extraIncomeText[key]}
+                      onChange={(e) => setExtraIncomeText((v) => ({ ...v, [key]: e.target.value }))}
+                      className="mt-0.5 w-full text-xs" placeholder="金額" />
+                  </label>
+                ))}
+              </div>
+            </section>
             <section className="rounded-xl border border-bdr bg-s2/40 p-3 space-y-2">
               <div>
                 <p className="text-xs font-semibold text-ink-2">其他內部成本</p>

@@ -11,7 +11,7 @@ import { today, addDays } from './utils/date';
 import dayjs from 'dayjs';
 import { STORAGE_KEYS } from './storageKeys';
 import {
-  buildPricingRecord, collectCustomItemHistory, EMPTY_COST_CATALOG, normalizeCostCatalog, normalizeCustomItemHistory,
+  buildPricingRecord, updatePricingCosts, collectCustomItemHistory, EMPTY_COST_CATALOG, normalizeCostCatalog, normalizeCustomItemHistory,
 } from './utils/pricing';
 import { stockItemsFromQuote } from './utils/stock';
 import { seedDefaultSuppliers } from './defaultSuppliers';
@@ -621,6 +621,19 @@ export function AppProvider({ children }) {
   const savePricingRecord = useCallback(async (record) => {
     dispatch({ type: 'UPSERT_PRICING_RECORD', payload: record });
     await db.put('pricingRecords', record);
+    // 保險／貸款／租賃收益：報價利潤與成交利潤是同一台車，改一邊另一邊跟著更新
+    if (record?.extraIncome) {
+      const all = await db.getAll('pricingRecords').catch(() => []);
+      const quoteId = record.quoteId || (String(record.id).startsWith('quote:') ? String(record.id).slice(6) : null);
+      const mates = all.filter((row) => row.id !== record.id && (quoteId ? (row.quoteId === quoteId || row.id === `quote:${quoteId}`) : false)
+        && JSON.stringify(row.extraIncome || {}) !== JSON.stringify(record.extraIncome));
+      for (const mate of mates) {
+        const next = updatePricingCosts({ ...mate, extraIncome: record.extraIncome, updatedAt: new Date().toISOString() },
+          mate.lineCosts, mate.otherCosts);
+        dispatch({ type: 'UPSERT_PRICING_RECORD', payload: next });
+        await db.put('pricingRecords', next);
+      }
+    }
     return record;
   }, []);
 

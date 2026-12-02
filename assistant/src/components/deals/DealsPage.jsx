@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
 import { FIELD_COLORS, formatMoney, sumDeals } from '../../utils/crm';
-import { calculateProgressiveCommissionBonus, normalizeCommissionBonusRule, normalizePricingRecord, updatePricingCosts } from '../../utils/pricing';
+import { calculateProgressiveCommissionBonus, normalizeCommissionBonusRule, normalizePricingRecord, updatePricingCosts, EXTRA_INCOME_CHANNELS, extraIncomeTotal } from '../../utils/pricing';
 import DealModal from './DealModal';
 import DeliveryWorkflowPanel from './DeliveryWorkflowPanel';
 import SupplierPanel from './SupplierPanel';
@@ -117,7 +117,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
         ? announcedCommission : Number(record?.commissionTotal) || 0;
       const profit = record?.profit == null ? null
         : Number(record.profit) - (Number(record.commissionTotal) || 0) + commission;
-      return { deal, record, commission, profit };
+      return { deal, record, commission, profit, extra: extraIncomeTotal(record?.extraIncome) };
     });
     const monthlyUnits = new Map();
     for (const row of rows) {
@@ -142,13 +142,13 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
       const commission = Number.isFinite(announced) ? announced : Number(record?.commissionTotal) || 0;
       const profit = record?.profit == null ? null
         : Number(record.profit) - (Number(record.commissionTotal) || 0) + commission;
-      return { deal, commission, profit, complete: !!record?.costComplete && profit != null };
+      return { deal, record, commission, profit, complete: !!record?.costComplete && profit != null, extra: extraIncomeTotal(record?.extraIncome) };
     });
     return {
       rows,
       pendingRows,
-      extra: rows.reduce((sum, row) => sum + extraTotal(row.deal), 0),
-      pendingExtra: pendingRows.reduce((sum, row) => sum + extraTotal(row.deal), 0),
+      extra: rows.reduce((sum, row) => sum + row.extra, 0),
+      pendingExtra: pendingRows.reduce((sum, row) => sum + row.extra, 0),
       pendingProfit: pendingRows.reduce((sum, row) => sum + (row.profit ?? 0), 0),
       pendingProfitKnown: pendingRows.filter((row) => row.profit != null).length,
       pendingProfitComplete: pendingRows.filter((row) => row.complete).length,
@@ -183,6 +183,12 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
       }, record.lineCosts, record.otherCosts));
     }
     setEditingDeal(null);
+  }
+
+  async function saveExtraIncome(deal, record, extra) {
+    if (!record) return;
+    await savePricingRecord(updatePricingCosts({ ...record, extraIncome: extra, updatedAt: new Date().toISOString() },
+      record.lineCosts, record.otherCosts));
   }
 
   function openDealPricing(deal) {
@@ -346,13 +352,13 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                 <SummaryMetric label={`待交車・預估利潤（扣折扣後，成本完整 ${payrollData.pendingProfitComplete}/${payrollData.pendingRows.length}）`}
                   value={payrollData.pendingProfitKnown ? payrollData.pendingProfit : null} tone="ok" />
                 <SummaryMetric label="保險＋貸款＋租賃收益（自己填）" value={payrollData.pendingExtra} tone="accent" />
-                <SummaryMetric label="預估總收益（利潤＋三管道）"
-                  value={payrollData.pendingProfitKnown ? payrollData.pendingProfit + payrollData.pendingExtra : null} tone="ok" />
+                <SummaryMetric label="預估總收益（已含三管道）"
+                  value={payrollData.pendingProfitKnown ? payrollData.pendingProfit : null} tone="ok" />
               </div>
             </div>
             <div className="mt-3 space-y-2">
               {payrollData.pendingRows.length === 0 && <p className="text-xs text-ink-3">目前沒有待交車的購車案件。</p>}
-              {payrollData.pendingRows.map(({ deal, commission, profit, complete }) => (
+              {payrollData.pendingRows.map(({ deal, record, commission, profit, complete }) => (
                 <div key={deal.id} className="rounded-lg bg-s1 px-2.5 py-2 text-xs">
                   <p className="truncate font-semibold text-ink">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</p>
                   <div className="mt-1 flex items-center justify-between gap-2 text-ink-3">
@@ -360,7 +366,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                     <span>利潤（扣折扣後）<b className={profit == null ? 'text-ink-3' : profit < 0 ? 'text-danger' : 'text-ok'}>
                       {profit == null ? '待補成本' : `NT$ ${formatMoney(profit)}`}{profit != null && !complete ? '（成本未齊）' : ''}</b></span>
                   </div>
-                  <ExtraIncomeEditor deal={deal} onSave={saveDeal} />
+                  <ExtraIncomeEditor key={JSON.stringify(record?.extraIncome || {})} extra={record?.extraIncome} disabled={!record} onSave={(x) => saveExtraIncome(deal, record, x)} />
                 </div>
               ))}
             </div>
@@ -381,9 +387,9 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
               <SummaryMetric label={`案件利潤（完整 ${payrollData.complete}/${payrollData.units}）`}
                 value={payrollData.complete ? payrollData.profit : null} tone={payrollData.profit < 0 ? 'danger' : 'ok'} />
               <SummaryMetric label="累進獎金" value={payrollData.bonus} tone="accent" />
-              <SummaryMetric label="保險＋貸款＋租賃" value={payrollData.extra} tone="accent" />
-              <SummaryMetric label="本月案件薪資" value={payrollData.complete ? payrollData.profit + payrollData.bonus + payrollData.extra : null}
-                tone={(payrollData.profit + payrollData.bonus + payrollData.extra) < 0 ? 'danger' : 'ok'} />
+              <SummaryMetric label="其中保險＋貸款＋租賃" value={payrollData.extra} tone="accent" />
+              <SummaryMetric label="本月案件薪資" value={payrollData.complete ? payrollData.profit + payrollData.bonus : null}
+                tone={(payrollData.profit + payrollData.bonus) < 0 ? 'danger' : 'ok'} />
             </div>
             <p className="mt-3 text-[11px] text-ink-3">
               {commissionBonusRule.effectiveFrom.replaceAll('-', '/')} 起；當月達 {commissionBonusRule.minUnits} 台，當月每台再加 NT$ {formatMoney(commissionBonusRule.bonusPerUnit)}。
@@ -401,13 +407,13 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                   <p className="text-xs font-bold text-ink">{dayjs(`${monthKey}-01`).format('M 月')}已認列 {payrollData.rows.length} 台</p>
                   <div className="mt-2 space-y-2">
                     {payrollData.rows.length === 0 && <p className="text-xs text-ink-3">尚未認列交車。</p>}
-                    {payrollData.rows.map(({ deal, commission }) => (
+                    {payrollData.rows.map(({ deal, record, commission }) => (
                       <div key={deal.id} className="rounded-lg bg-s1 px-2.5 py-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="min-w-0 truncate">{deal.clientName || '未命名客戶'}・{deal.model || deal.note || '車輛'}</span>
                           <span className="shrink-0 font-semibold text-accent">{dayjs(deal.commissionRecognizedAt).format('MM/DD')}・NT$ {formatMoney(commission)}</span>
                         </div>
-                        <ExtraIncomeEditor deal={deal} onSave={saveDeal} />
+                        <ExtraIncomeEditor key={JSON.stringify(record?.extraIncome || {})} extra={record?.extraIncome} disabled={!record} onSave={(x) => saveExtraIncome(deal, record, x)} />
                       </div>
                     ))}
                   </div>
@@ -488,31 +494,31 @@ function EmptyDeals() {
   return <p className="text-center text-ink-3 text-sm py-10">尚無成交資料；建立成交案後會自動帶入當下的成本快照。</p>;
 }
 
-const EXTRA_CHANNELS = [['insurance', '保險'], ['loan', '貸款'], ['lease', '租賃']];
-const extraTotal = (deal) => EXTRA_CHANNELS.reduce((sum, [key]) => sum + (Number(deal?.extraIncome?.[key]) || 0), 0);
-
-// 每台成交可自己填「保險／貸款／租賃」三個獨立管道的收益；沒有就留空
-function ExtraIncomeEditor({ deal, onSave }) {
-  const [vals, setVals] = useState(() => Object.fromEntries(EXTRA_CHANNELS.map(([k]) => [k, deal.extraIncome?.[k] ?? ''])));
+// 每台成交可自己填「保險／貸款／租賃」三個獨立管道的收益；存在利潤試算紀錄上，利潤會跟著更新
+function ExtraIncomeEditor({ extra, disabled, onSave }) {
+  const [vals, setVals] = useState(() => Object.fromEntries(EXTRA_INCOME_CHANNELS.map(([k]) => [k, extra?.[k] || ''])));
   const commit = (key) => {
     const raw = String(vals[key]).replace(/[^\d.]/g, '');
-    const num = raw === '' ? null : Number(raw);
-    if ((deal.extraIncome?.[key] ?? null) === num) return;
-    const next = { ...(deal.extraIncome || {}) };
-    if (num == null) delete next[key]; else next[key] = num;
-    onSave({ ...deal, extraIncome: next });
+    const num = raw === '' ? 0 : Number(raw);
+    if ((Number(extra?.[key]) || 0) === num) return;
+    const next = { ...(extra || {}) };
+    if (!num) delete next[key]; else next[key] = num;
+    onSave(next);
   };
   return (
-    <div className="mt-2 grid grid-cols-3 gap-2">
-      {EXTRA_CHANNELS.map(([key, label]) => (
-        <label key={key} className="text-[11px] text-ink-3">
-          {label}收益
-          <input inputMode="numeric" value={vals[key]} placeholder="沒有就空白"
-            onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))}
-            onBlur={() => commit(key)}
-            className="mt-0.5 w-full rounded-lg border border-bdr bg-s1 px-2 py-1.5 text-sm text-ink" />
-        </label>
-      ))}
+    <div className="mt-2">
+      <div className="grid grid-cols-3 gap-2">
+        {EXTRA_INCOME_CHANNELS.map(([key, label]) => (
+          <label key={key} className="text-[11px] text-ink-3">
+            {label}收益
+            <input inputMode="numeric" value={vals[key]} placeholder="沒有就空白" disabled={disabled}
+              onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))}
+              onBlur={() => commit(key)}
+              className="mt-0.5 w-full rounded-lg border border-bdr bg-s1 px-2 py-1.5 text-sm text-ink" />
+          </label>
+        ))}
+      </div>
+      {disabled && <p className="mt-1 text-[11px] text-ink-3">這台還沒有利潤試算紀錄，請先到「業績與成本」開啟一次。</p>}
     </div>
   );
 }
