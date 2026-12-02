@@ -24,11 +24,11 @@
   var DEFAULT = [
     { t: '車價與差異', i: ['price', 'diff'] },
     { t: '套裝', i: ['ver-entry', 'ver-mid', 'ver-high', 'package', 'equip', 'lights'] },
-    { t: '最新配件目錄', i: ['cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr'] },
     { t: '配備與影音', i: ['android', 'audio', 'gps', 'gps-app'] },
-    { t: '燈光', i: ['tail', 'fog', 'gtr', 'gtr-cut', 'gtr-plus'] }
+    { t: '燈光', i: ['tail', 'fog', 'gtr', 'gtr-cut', 'gtr-plus'] },
+    { t: '最新配件目錄', i: ['cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5'] }
   ];
   var KEY = 'kp-cfg';
   // 順序存在一個公開的 GitHub Gist（只放照片順序，不含任何系統資料）。
