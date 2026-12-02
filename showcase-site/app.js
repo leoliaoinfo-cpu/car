@@ -7,6 +7,8 @@
     aero: '外觀空力套件', paint: '車身改色', wheel: '鋁圈升級',
     chassis: '底盤載重強化', metal: '金屬製研',
     boss: 'BOSS 白鐵擋泥板', dr: 'DR 漫反射後防撞桿',
+    'cat-1': '駕駛舒適升級 01–04', 'cat-2': '車室實用收納 05–08', 'cat-3': '車室細節升級 09–12', 'cat-4': '車身防護與機能 13–16', 'cat-5': '外觀燈光與警示 17–20',
+    'ver-entry': '入門版 $70,000', 'ver-mid': '進階版 $99,500', 'ver-high': '高階版 $136,900',
     diff: '2026 新卡旺與他牌差異性', gps: '4G GPS 車輛定位器', 'gps-app': 'GPS 智慧定位五大功能'
   };
   // 原圖尺寸（先佔好版面，載入時畫面不會跳動）
@@ -15,10 +17,13 @@
     lights: [1060, 1484], tail: [1050, 1498], fog: [1080, 1440], gtr: [1071, 1469], 'gtr-cut': [1080, 1451],
     'gtr-plus': [1080, 1482], aero: [1080, 1350], paint: [1080, 1350], wheel: [1080, 1441], chassis: [1080, 1350], metal: [1080, 1440],
     boss: [1080, 1528], dr: [1080, 1528],
+    'cat-1': [1080, 1350], 'cat-2': [1080, 1350], 'cat-3': [1080, 1350], 'cat-4': [1080, 1350], 'cat-5': [1080, 1350],
+    'ver-entry': [1122, 1402], 'ver-mid': [1122, 1402], 'ver-high': [1122, 1402],
     diff: [1076, 1522], gps: [1055, 1491], 'gps-app': [1414, 2000]
   };
   var DEFAULT = [
-    { t: '車型與套裝', i: ['diff', 'price', 'equip', 'lights', 'package'] },
+    { t: '車型與套裝', i: ['diff', 'price', 'ver-entry', 'ver-mid', 'ver-high', 'equip', 'lights', 'package'] },
+    { t: '最新配件目錄', i: ['cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr'] },
     { t: '配備與影音', i: ['android', 'audio', 'gps', 'gps-app'] },
@@ -98,6 +103,7 @@
       root.appendChild(sec);
     });
     if (!edit) {
+      var t = el('a', ''); t.href = '#tour'; t.setAttribute('data-t', 'tour'); t.textContent = '🔄 360 車內'; nav.appendChild(t);
       var c = el('a', 'contact'); c.href = '#contact'; c.setAttribute('data-t', 'contact'); c.textContent = '💬 聯絡我'; nav.appendChild(c);
       observe();
     }
@@ -110,7 +116,7 @@
     if (io1) io1.disconnect(); if (io2) io2.disconnect();
     io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('figure.card').forEach(function (f) { io2.observe(f); });
-    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #contact'));
+    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #tour, #contact'));
     var setOn = function (id) {
       var navEl = $('nav');
       Array.prototype.forEach.call(navEl.children, function (a) {
@@ -212,6 +218,24 @@
         });
     }
     return chain.then(function (d) { return d || getJson('order.json?t=' + t); });
+  }
+
+  // 360 度看車內（Pannellum）；新增全景＝在 PANOS 加一行、圖檔放 img/
+  var PANOS = [
+    { t: '大單廂', f: 'img/pano-cab.jpg' },
+    { t: '雙廂前座', f: 'img/pano-double-front.jpg' },
+    { t: '雙廂後座', f: 'img/pano-double-rear.jpg' }
+  ];
+  if (window.pannellum && $('pano') && !edit) {
+    var pv = null, tabs = $('panotabs');
+    var showPano = function (i) {
+      if (pv) pv.destroy();
+      pv = window.pannellum.viewer('pano', { type: 'equirectangular', panorama: PANOS[i].f, autoLoad: true, showControls: true, showFullscreenCtrl: true, hfov: 100, minHfov: 50, maxHfov: 120, compass: false });
+      Array.prototype.forEach.call(tabs.children, function (b, k) { b.classList.toggle('on', k === i); });
+    };
+    PANOS.forEach(function (p, i) { var b = el('button', ''); b.type = 'button'; b.textContent = p.t; b.onclick = function () { showPano(i); }; tabs.appendChild(b); });
+    if (PANOS.length < 2) tabs.style.display = 'none';
+    showPano(0);
   }
 
   render();
