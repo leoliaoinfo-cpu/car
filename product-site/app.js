@@ -84,15 +84,12 @@
         var list = el('div', 'list');
         g.i.forEach(function (k, n) {
           var idx = order.length; order.push(k);
-          var f = el('figure', n === 0 ? 'card feat' : 'card');
+          var f = el('figure', 'card');
           var ph = el('div', 'ph'); var im = el('img');
           im.src = 'img/' + k + '.jpg'; im.alt = IMGS[k];
           if (SIZE[k]) { im.width = SIZE[k][0]; im.height = SIZE[k][1]; ph.style.aspectRatio = SIZE[k][0] + ' / ' + SIZE[k][1]; }
           if (idx > 1) im.loading = 'lazy';
-          var ld = function () { ph.classList.add('ld'); };
-          im.addEventListener('load', ld); im.addEventListener('error', ld);
           ph.appendChild(im); f.appendChild(ph);
-          if (im.complete) ld();
           var cap = el('figcaption'); cap.appendChild(el('span', '', IMGS[k])); f.appendChild(cap);
           list.appendChild(f);
         });
