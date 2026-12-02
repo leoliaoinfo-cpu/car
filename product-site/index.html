@@ -139,6 +139,40 @@ body.edit section h2{font-size:18px;margin:0 0 8px}
 #set button{border:0;border-radius:8px;padding:9px 14px;font-size:15px;font-weight:700;background:var(--ac);color:#fff;margin-right:8px}#set button.g{background:#eee6da;color:#2f2a25}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2f2a25;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}figure.card{transition:none;opacity:1;transform:none}}
+
+/* ===== 圖片載入骨架 ===== */
+figure.card .ph{background:linear-gradient(100deg,#f1e7d8 30%,#f8f1e6 50%,#f1e7d8 70%);background-size:200% 100%;animation:shim 1.4s linear infinite}
+figure.card .ph.ld{animation:none;background:var(--bg2)}
+figure.card .ph img{opacity:0;transition:opacity .45s ease}
+figure.card .ph.ld img{opacity:1}
+@keyframes shim{to{background-position:-200% 0}}
+.hero-img{display:none}
+@media(prefers-reduced-motion:reduce){figure.card .ph{animation:none}}
+
+/* ===== 電腦版 ===== */
+@media(min-width:720px){
+  figure.card:not(.feat) .ph{aspect-ratio:5/7!important;display:flex;align-items:center;justify-content:center}
+  figure.card:not(.feat) .ph img{width:100%;height:100%;object-fit:contain}
+  figure.card{height:100%;display:flex;flex-direction:column}
+  figure.card figcaption{margin-top:auto}
+}
+@media(min-width:900px){
+  .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:48px;max-width:1100px;margin:0 auto;padding:56px 24px 48px;text-align:left;background:none}
+  .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 60% at 85% 0%,#ffe3cf 0%,transparent 70%),radial-gradient(60% 55% at 8% 20%,#ffeccd 0%,transparent 70%),linear-gradient(180deg,#fff6ea 0%,var(--bg) 100%)}
+  .hero{position:relative;isolation:isolate;overflow:visible}
+  .hero:before{left:50%;right:auto;width:100vw;transform:translateX(-50%)}
+  .hero h1{font-size:44px}
+  .cta{justify-content:flex-start}
+  .cta a{font-size:17px;padding:16px 10px;max-width:210px}
+  .hero-img{display:block;width:100%;height:auto;border-radius:24px;box-shadow:var(--shadow);border:1px solid var(--bd)}
+}
+@media(min-width:1040px){
+  figure.card.feat{grid-column:1/-1;flex-direction:row;align-items:stretch;background:linear-gradient(100deg,#fff 40%,#fff6ea)}
+  figure.card.feat .ph{flex:0 0 34%;max-width:380px}
+  figure.card.feat figcaption{flex:1;margin:0;padding:32px 40px;align-items:center;justify-content:flex-start;flex-direction:column;align-self:center}
+  figure.card.feat figcaption:before{content:"主打";align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--ac);background:var(--acsoft);border:1px solid #f6d3cf;border-radius:999px;padding:4px 12px;margin-bottom:14px}
+  figure.card.feat figcaption span{align-self:flex-start;font-size:32px;font-weight:800;line-height:1.3}
+}
 </style>
 </head>
 <body>
@@ -155,12 +189,15 @@ GitHub 權杖（token）
 <div id="toast"></div>
 
 <header class="hero">
+  <div class="hero-txt">
   <span class="eyebrow">KIA 商用車彰化區總代理</span>
   <h1>歡迎來看看<br><b>卡旺 K2500</b><br>車型與改裝配件</h1>
   <div class="cta">
     <a class="c1" href="tel:0979670565">📞 打電話給我</a>
     <a class="c2" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE 聊聊</a>
   </div>
+  </div>
+  <img class="hero-img" src="img/hero.jpg" width="1024" height="400" alt="卡旺 K2500 雙廂與單廂">
 </header>
 
 <nav><div class="navwrap"><div id="nav"></div></div></nav>
