@@ -73,15 +73,19 @@ test('方向盤套：4 種款式要選、成本＝售價 600 的八折 480（舊
   assert.equal(old.choices.length, 4);
 });
 
-test('安全科技版升級 12.3吋旗艦機：補價差 8,800、選了安全科技版才出現、與單買旗艦機互鎖，舊選單升級會補上', () => {
+test('安全科技版升級 12.3吋旗艦機：補價差 9,800、選了安全科技版才出現、與單買旗艦機互鎖，舊選單升級會補上', () => {
   const addons = resolveQuotePresets(null).addons;
   const up = addons.find((a) => a.id === 'qa-pkg2-flagship-upgrade');
-  assert.equal(up.price, 8800);
+  assert.equal(up.price, 9800);
   assert.equal(up.parentId, 'qa-pkg2');
   assert.ok(up.locks.includes('qa-android-flagship'));
   assert.ok(addons.find((a) => a.id === 'qa-android-flagship').locks.includes('qa-pkg2-flagship-upgrade'));
   const old = resolveQuotePresets({ _catalog: 'kavan-2026-v57', addonCategories: ['配備版本'], addons: [
     { id: 'qa-pkg2', cat: '配備版本', name: '安全科技版', price: 40000 },
   ] }).addons;
-  assert.equal(old.find((a) => a.id === 'qa-pkg2-flagship-upgrade')?.price, 8800);
+  assert.equal(old.find((a) => a.id === 'qa-pkg2-flagship-upgrade')?.price, 9800);
+});
+
+test('安全科技版升級旗艦機成本 9,800（新舊成本表都有）', () => {
+  assert.equal(normalizeCostCatalog({ version: 22, models: {}, addons: {} }).addons['qa-pkg2-flagship-upgrade'].cost, 9800);
 });
