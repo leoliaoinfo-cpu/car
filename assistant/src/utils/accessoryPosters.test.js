@@ -95,3 +95,9 @@ test('磁吸工作燈：售價 589、成本 471（八折），舊選單與舊成
   assert.equal(up.find((a) => a.id === 'qa-magnetic-work-light')?.price, 589);
   assert.equal(normalizeCostCatalog({ version: 23, models: {}, addons: {} }).addons['qa-magnetic-work-light'].cost, 471);
 });
+
+test('旗艦機升級也能掛在雙廂高階套裝；倒車雷達 3,500', () => {
+  const addons = resolveQuotePresets(null).addons;
+  assert.ok(addons.find((a) => a.id === 'qa-pkg2-flagship-upgrade').parentIds.includes('qa-double-cab-package'));
+  assert.equal(addons.find((a) => a.id === 'qa-reverse-radar')?.price, 3500);
+});

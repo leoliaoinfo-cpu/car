@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v60';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v61';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -332,8 +332,9 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-rear-dr-rgb', cat: '金屬製研', name: 'DR 漫反射後防撞桿（RGB 幻彩變色）', price: 13800, desc: '二次照明警示燈；RGB幻彩變色；APP控色；原車孔位對鎖；鍍鋅鐵製；合法變更申請（變更須依監理規定辦理）；需變更；尾門車無法安裝' },
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
   { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓四錄旗艦機（含K2500專用底座）', price: 43800, warrantyMonths: 12, locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；中央置物盒另加 500 元；1 年保固' },
-  { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
-    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元；旗艦機為四錄，影像系統請選四錄' },
+  { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', parentIds: ['qa-pkg2', 'qa-double-cab-package'], name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
+    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
+  { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
   { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納' },
   { id: 'qa-grille-chrome', cat: '外觀空力', name: '電鍍水箱護罩', price: 3680, desc: '亮面電鍍；車頭中網' },
   { id: 'qa-gps-a18', cat: '駕駛科技', name: '4G GPS 車輛定位器（A18 4G LITE）', price: 9900,
@@ -838,6 +839,10 @@ export function resolveQuotePresets(row) {
     // 「不可同時選」的重疊規則同樣是系統規則。
     if (Array.isArray(latestDefault?.locks)) {
       migrated = { ...migrated, locks: [...latestDefault.locks] };
+    }
+    // 可加購的上層套裝（parentIds）同為系統規則。
+    if (Array.isArray(latestDefault?.parentIds)) {
+      migrated = { ...migrated, parentIds: [...latestDefault.parentIds] };
     }
     // 保固與可選規格為系統結構資料；同名同價時可安全補上，不覆蓋使用者自訂名稱與價格。
     if (latestDefault && migrated.name === latestDefault.name && Number(migrated.price) === Number(latestDefault.price)) {

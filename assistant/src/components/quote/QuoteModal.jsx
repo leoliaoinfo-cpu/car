@@ -675,7 +675,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       }
     }
   }
-  const visibleAddons = quotePresets.addons.filter((addon) => !addon.parentId || isCatalogPicked(addon.parentId));
+  const visibleAddons = quotePresets.addons.filter((addon) => (!addon.parentId && !addon.parentIds)
+    || [addon.parentId, ...(addon.parentIds || [])].filter(Boolean).some((id) => isCatalogPicked(id)));
   const addonGroups = groupAddonsByCat(visibleAddons, quotePresets.addonCategories);
   const addonSections = groupAddonSections(addonGroups, quotePresets.addonCategoryAliases);
   const reviewedNoOptionCategories = canonicalAddonCategories(noOptionCategories, quotePresets.addonCategoryAliases);
@@ -714,7 +715,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       const picked = list.some((it) => it.catalogId === catalogId || it.name.trim() === name);
       if (picked) {
         const dependentIds = new Set(quotePresets.addons
-          .filter((addon) => addon.parentId === catalogId)
+          .filter((addon) => addon.parentId === catalogId || (addon.parentIds || []).includes(catalogId))
           .map((addon) => addon.id));
         const next = list.filter((it) => it.catalogId !== catalogId
           && it.name.trim() !== name
