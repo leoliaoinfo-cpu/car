@@ -476,6 +476,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const [showDesc, setShowDesc] = useState(false); // 配件介紹展開
   const [expandedAddonCategories, setExpandedAddonCategories] = useState({});
   const [expandedAddonSections, setExpandedAddonSections] = useState({});
+  const [addonSearch, setAddonSearch] = useState('');
   const [noOptionCategories, setNoOptionCategories] = useState(() =>
     Array.isArray(quote?.noOptionCategories) ? quote.noOptionCategories : []);
   const [capturing, setCapturing] = useState(false);
@@ -678,6 +679,15 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const addonGroups = groupAddonsByCat(visibleAddons, quotePresets.addonCategories);
   const addonSections = groupAddonSections(addonGroups, quotePresets.addonCategoryAliases);
   const reviewedNoOptionCategories = canonicalAddonCategories(noOptionCategories, quotePresets.addonCategoryAliases);
+  // 搜尋配件：空白分隔的每個字都要出現在 分類／品名／說明 才算符合
+  const searchTokens = addonSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const searchGroups = searchTokens.length === 0 ? [] : addonGroups
+    .map(([cat, list]) => [cat, list.filter((addon) => {
+      const hay = `${cat} ${addon.name || ''} ${addon.desc || ''} ${addon.group || ''}`.toLowerCase();
+      return searchTokens.every((token) => hay.includes(token));
+    })])
+    .filter(([, list]) => list.length > 0);
+  const searchResultCount = searchGroups.reduce((total, [, list]) => total + list.length, 0);
   const reviewedAddonCount = addonGroups.filter(([cat, list]) => reviewedNoOptionCategories.includes(cat)
     || list.some((addon) => isPicked(addon))).length;
 
@@ -1247,7 +1257,34 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                   </button>
                 </div>
                 <p className="text-[10px] text-ink-3 -mt-1">點分類展開、點一下就加入；總價在最下面隨時看得到。</p>
-                {addonSections.map((section) => {
+                <div className="relative">
+                  <input type="search" value={addonSearch} onChange={(e) => setAddonSearch(e.target.value)}
+                    aria-label="搜尋配件" placeholder="🔎 搜尋配件（例：帆布、行車、鋁圈）" autoComplete="off"
+                    className="min-h-11 w-full text-sm pr-16" />
+                  {addonSearch && (
+                    <button type="button" onClick={() => setAddonSearch('')}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-9 px-3 text-xs font-semibold text-accent">清除</button>
+                  )}
+                </div>
+                {searchTokens.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold text-ink-2">
+                      {searchResultCount > 0 ? `找到 ${searchResultCount} 項` : '沒有符合的配件，換個關鍵字試試'}
+                    </p>
+                    {searchGroups.map(([cat, list]) => (
+                      <AddonCategoryCard key={`s-${cat}`} cat={cat} list={list}
+                        aliases={quotePresets.addonCategoryAliases} expanded
+                        isPicked={isPicked} reviewedNoOptionCategories={reviewedNoOptionCategories}
+                        setExpandedAddonCategories={() => {}}
+                        setNoOptionCategories={setNoOptionCategories} showDesc={showDesc} toggleLine={toggleLine}
+                        bundleLocks={bundleLocks} allAddons={quotePresets.addons}
+                        heightConfig={heightConfig} fitVariant={selectedVehicleVariant}
+                        selectedItemForAddon={(addon) => items.find((item) => item.catalogId === addon.id || item.name.trim() === addon.name)}
+                        updateVendorInquiryNote={(itemId, value) => setItem(itemId, { vendorInquiryNote: value })} onPickChoice={(itemId, patch) => setItem(itemId, patch)} />
+                    ))}
+                  </div>
+                )}
+                {searchTokens.length === 0 && addonSections.map((section) => {
                   if (!section.nested) {
                     const [cat, list] = section.groups[0];
                     return <AddonCategoryCard key={section.key} cat={cat} list={list}
