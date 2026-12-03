@@ -234,7 +234,7 @@ const twd = (n) => Math.round(Number(n) || 0).toLocaleString('zh-TW');
  * 選配表旁邊的報價對照：逐項列出品名、價格、規格、備註，讓你自己一項一項對照、寫進選配表。
  * 系統不幫你勾、也不判斷；每項右邊的大方框是「我核對過」，報價那一項改過就自動取消要重看。
  */
-function QuoteCompare({ quote, isWon, sheet, onToggle, onReset }) {
+export function QuoteCompare({ quote, isWon, sheet, onToggle, onReset }) {
   const [confirmReset, setConfirmReset] = useState(false);
   if (!quote) return null;
   const rows = (quote.items || []).filter((it) => String(it?.name || '').trim() && !it.pending)

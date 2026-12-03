@@ -11,6 +11,8 @@ import { formatMoney, generateId } from '../../utils/crm';
 import { normalizeDeliveryWorkflow } from '../../utils/delivery';
 import CaseDeliveryChecklist from '../deals/CaseDeliveryChecklist';
 import OptionSheet from './OptionSheet';
+import AccessorySheet from './AccessorySheet';
+import { accessorySheetHasContent } from '../../utils/accessorySheet';
 import MasterPinDialog from '../MasterPinDialog';
 import ClientPhotos from '../crm/ClientPhotos';
 import { sheetHasContent, normalizeSheet } from '../../utils/optionSheet';
@@ -860,6 +862,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
   const [showClose, setShowClose] = useState(false);
   const [closeBusy, setCloseBusy] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
+  const [showAccessorySheet, setShowAccessorySheet] = useState(false);
   async function closeCase(reason) {
     if (closeBusy) return;
     setCloseBusy(true);
@@ -1028,6 +1031,10 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
             <span>📋 卡旺選配表</span>
             <span className="text-xs font-semibold text-ink-3">{sheetHasContent(normalizeSheet(item.optionSheet)) ? '已填寫・點開查看' : '照紙本格式，自己勾選'}</span>
           </button>
+          <button type="button" onClick={() => setShowAccessorySheet(true)} className="card flex min-h-14 w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink">
+            <span>🧾 配件報價單</span>
+            <span className="text-xs font-semibold text-ink-3">{accessorySheetHasContent(item.accessorySheet) ? '已填寫・點開查看' : '安裝品項／備註／價錢'}</span>
+          </button>
           {pickQuote && (
             <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 md:items-center" onClick={() => setPickQuote(false)}>
               <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-bdr bg-s1 p-4 shadow-panel" onClick={(e) => e.stopPropagation()}>
@@ -1064,6 +1071,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
             : <button type="button" onClick={() => setShowPhotos(true)} className="card flex min-h-14 w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink">
               <span>📷 案件照片與檔案</span><span className="text-xs font-semibold text-ink-3">照片、PDF、合約・點開</span>
             </button>)}
+          {showAccessorySheet && <AccessorySheet item={item} deal={linkedDeal} quotes={linkedQuotes} onClose={() => setShowAccessorySheet(false)} onSave={(accessorySheet) => onSaveCase({ ...item, accessorySheet })} />}
           {showSheet && <OptionSheet item={item} deal={linkedDeal} quotes={linkedQuotes} onClose={() => setShowSheet(false)} onSave={(optionSheet) => onSaveCase({ ...item, optionSheet })} />}
 
           <nav className="grid grid-cols-4 gap-1 rounded-xl border border-bdr bg-s1 p-1 sticky top-[3.9rem] z-10">

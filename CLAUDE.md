@@ -29,7 +29,7 @@ npm ci
 npm run dev                      # 開發
 npm run build                    # 產出 dist/index.html（交付物）
 npm run preview -- --port 4173   # 預覽（測試用）
-node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 271 項全過）
+node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 303 項全過）
 ```
 - 端對端：`assistant/e2e/stock-flow.mjs`（需 `playwright-core`，先 preview；見檔頭說明）。完整驗證流程見 `.claude/skills/verify/SKILL.md`。
 - 測試資料庫名 `car_sales_assistant_v1`；測試前請自行 seed 或清空，**不要碰使用者真實資料**。
@@ -56,6 +56,7 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 - **配件可選數量（2026-12-03，使用者：磁吸工作燈要選數量、送客人 2 個）**：型錄配件旗標 `allowQuantity:true`（目前只有 `qa-magnetic-work-light`，舊選單升級自動補旗標；新增要選數量的配件加這個旗標即可）。報價單已選項目卡有 −／＋ 數量鈕（`QuoteModal.jsx` 的 `setItemQuantity`）：`item.quantity`、金額＝單價×數量、品名自動加「×N」（出圖／LINE／配件核對自然跟著走）；成本在 `pricing.js` 乘數量（手填成本不動）；配件核對 `quantity` 帶入。送人用既有「後台核定贈送」（贈送價值＝乘過數量的金額）。型錄版本 `kavan-2026-v62`。
 - **鋁合金腳踏板（2026-12-03，使用者）**：金屬製研 `qa-alu-step` 售價 1,880、成本＝八折 **1,504**（`V25_ADDON_COSTS`，成本表版本 25）；說明文字沒給，分類是我選的。型錄版本 `kavan-2026-v63`。
 - **倒車雷達（2026-12-03，使用者）**：駕駛科技 `qa-reverse-radar` 售價 3,500；**成本使用者沒給，沒填（顯示待補成本）**，分類是我選的。
+- **配件報價單（2026-12-03，使用者提供第二張紙本表單，要「圖一的表單、可新增欄位」）**：案件詳情「🧾 配件報價單」（`components/cases/AccessorySheet.jsx`），和卡旺選配表並列、各自獨立。照紙本：車主姓名／居住縣市／卡旺·小霸王／安裝日期／車牌／備註、左右兩欄「安裝品項／備註／價錢」（部分品項備註欄有小方框，如安卓 9／12.3）、簽名、總計（＝有勾品項價錢加總）。資料存 `case.accessorySheet`（停手 0.8 秒自動存、隨案件同步），純邏輯 `utils/accessorySheet.js`（有測試）；**可新增欄位兩種**：表單下方「＋新增欄位」只加在這一張（`sheet.extra`），右上「⚙ 編輯表單」改全部案件的格式（改名／新增／刪除／排序／小選項／帶入關鍵字，存 `settings` 的 `accessorySheetLayout`，`accessorySheetLayout.js`，預設不寫 DB）。「✨依報價帶入」只是起手式（只補勾、對不到的寫進備註、不丟項目）；對照報價沿用 `QuoteCompare`（匯出自 OptionSheet.jsx，使用者手動按「我核對過」，紀錄在 `accessorySheet.checked`，左右寬度與選配表共用）。存成圖片用 Canvas 直接畫（`utils/accessorySheetImage.js`，共用 optionSheetImage 的繪圖工具）——**畫面版（`Paper`）與圖片版是兩份獨立程式，改紙本格式兩邊都要改**。
 - **報價單不放成交鈕（2026-11-18，使用者反映很礙眼、容易誤按）**：`QuoteModal` 底部只有「儲存／預覽出圖／LINE 文字」，**不要再把「儲存並確認成交」加回來**；報價清單卡的「確認此報價成交／核對成交報價」改成主按鈕列下方的小字連結（仍有二次確認）。成交的正規入口是案件詳情的「指定這張成交」。
 - **清掉停用功能（2026-11-18，使用者要求）**：刪除 `reception/ReceptionPage.jsx`（客戶接待、展示模式）、`reception/TruckComparison.jsx`＋`utils/truckComparison.js`（競品比較，含客戶頁的入口按鈕）、`today/TodayPage.jsx`（舊今天頁）。工具選單的「K2500 規格」獨立成 `components/vehicles/VehicleQuickReference.jsx`。**只刪畫面程式，資料一筆都沒動**：`receptionSessions`、`client.truckComparison`、timers、events 等資料表與同步照舊，`context.jsx` 的存取函式與 `utils/reception.js`（車高參數仍在用）保留。`TimerModal` 保留（以前設過的提醒到期仍會跳出）。客戶頁（`ClientDetail`／`CrmPage`）內還有一些沒人呼叫的舊函式（紀念日、計時提醒、客戶階段），因為跟現用功能纏在一起，沒有硬拆。
 - **設定的密碼保護（2026-11-17）**：設定→報價選單（車型售價、配件價格、貸款、浮水印）要數字密碼才能看／改，用 `components/PinGate.jsx`（與「業績與成本」共用同一組密碼與 30 分鐘解鎖；沒設過密碼會先要求設定）。設定頁只留 常用（報價選單、雲端同步、備份還原、後台密碼）／其他（車高參數；「使用說明」已於 2026-11-19 依使用者要求刪除）；客戶分類、產業選項、業績欄位、追蹤規則入口收起（資料與預設值保留）。

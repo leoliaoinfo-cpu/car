@@ -14,7 +14,7 @@ const BOX_PAD_X = 12;
 const BOX_PAD_Y = 10;
 const COL_GAP = 12;
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -24,19 +24,19 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function text(ctx, str, x, y, { size = 14, weight = 700, color = INK, align = 'left', maxWidth } = {}) {
+export function text(ctx, str, x, y, { size = 14, weight = 700, color = INK, align = 'left', maxWidth } = {}) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   if (maxWidth) ctx.fillText(str, x, y, maxWidth); else ctx.fillText(str, x, y);
 }
-function width(ctx, str, size, weight = 700) {
+export function width(ctx, str, size, weight = 700) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   return ctx.measureText(String(str)).width;
 }
 
-function checkbox(ctx, x, cy, on, size = 20) {
+export function checkbox(ctx, x, cy, on, size = 20) {
   const y = cy - size / 2;
   ctx.lineWidth = 2;
   ctx.strokeStyle = INK;
@@ -58,7 +58,7 @@ function checkbox(ctx, x, cy, on, size = 20) {
 }
 
 /** 一條手寫底線，線上寫字（寫在線的上方）。 */
-function fillLine(ctx, x1, x2, cy, value, size = 14) {
+export function fillLine(ctx, x1, x2, cy, value, size = 14) {
   const y = cy + 9; // 線的位置
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = INK;
@@ -69,7 +69,7 @@ function fillLine(ctx, x1, x2, cy, value, size = 14) {
   if (value) text(ctx, value, x1 + 2, y - 8, { size, weight: 600, color: BLUE, maxWidth: Math.max(10, x2 - x1 - 4) });
 }
 
-function wrapLines(ctx, str, maxW, size) {
+export function wrapLines(ctx, str, maxW, size) {
   const out = [];
   for (const para of String(str || '').split('\n')) {
     let line = '';
