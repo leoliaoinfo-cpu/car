@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 24;
+const COST_CATALOG_VERSION = 25;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -259,6 +259,11 @@ const V24_ADDON_COSTS = {
   'qa-magnetic-work-light': { cost: 471 },
 };
 
+// 鋁合金腳踏板 1,880，成本＝八折 1,504（使用者 2026-12-03）。
+const V25_ADDON_COSTS = {
+  'qa-alu-step': { cost: 1504 },
+};
+
 const DEFAULT_ADDON_COSTS = {
   ...SUPPLIER_ADDON_COSTS,
   ...V3_ADDON_COSTS,
@@ -280,6 +285,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V22_ADDON_COSTS,
   ...V23_ADDON_COSTS,
   ...V24_ADDON_COSTS,
+  ...V25_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -744,6 +750,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 19 ? V19_ADDON_COSTS : {}),
     ...(row && previousVersion < 23 ? V23_ADDON_COSTS : {}),
     ...(row && previousVersion < 24 ? V24_ADDON_COSTS : {}),
+    ...(row && previousVersion < 25 ? V25_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本

@@ -110,3 +110,9 @@ test('磁吸工作燈可選數量：目錄有 allowQuantity、舊選單升級補
   ] }).addons;
   assert.equal(old.find((a) => a.id === 'qa-magnetic-work-light').allowQuantity, true);
 });
+
+test('鋁合金腳踏板：售價 1,880、成本 1,504（八折），舊選單與舊成本表升級都會補上', () => {
+  const up = resolveQuotePresets({ _catalog: 'kavan-2026-v62', addonCategories: ['金屬製研'], addons: [{ id: 'qa-side', cat: '金屬製研', name: '雙廂專用滑行側踏組', price: 18900 }] }).addons;
+  assert.equal(up.find((a) => a.id === 'qa-alu-step')?.price, 1880);
+  assert.equal(normalizeCostCatalog({ version: 24, models: {}, addons: {} }).addons['qa-alu-step'].cost, 1504);
+});
