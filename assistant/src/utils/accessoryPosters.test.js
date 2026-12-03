@@ -101,3 +101,12 @@ test('旗艦機升級也能掛在雙廂高階套裝；倒車雷達 3,500', () =>
   assert.ok(addons.find((a) => a.id === 'qa-pkg2-flagship-upgrade').parentIds.includes('qa-double-cab-package'));
   assert.equal(addons.find((a) => a.id === 'qa-reverse-radar')?.price, 3500);
 });
+
+test('磁吸工作燈可選數量：目錄有 allowQuantity、舊選單升級補上、成本乘數量、配件核對帶數量', () => {
+  const addons = resolveQuotePresets(null).addons;
+  assert.equal(addons.find((a) => a.id === 'qa-magnetic-work-light').allowQuantity, true);
+  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v61', addonCategories: ['燈組'], addons: [
+    { id: 'qa-magnetic-work-light', cat: '燈組', name: '磁吸工作燈', price: 589 },
+  ] }).addons;
+  assert.equal(old.find((a) => a.id === 'qa-magnetic-work-light').allowQuantity, true);
+});

@@ -144,7 +144,7 @@ export function stockItemsFromQuote(quote, addons = []) {
       }
     } else {
       result.push(withTrack({ id: item.id, catalogId: item.catalogId || null, name: item.name.trim(),
-        specification: String(item.optionValue || item.optionLabel || '').trim(), quantity: 1,
+        specification: String(item.optionValue || item.optionLabel || '').trim(), quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
         status: item.pending ? 'inquiry' : 'todo', note: joinNotes(item.note || item.vendorInquiryNote || item.description, deductionNote(item)), gift: !!item.gift }));
     }
   }

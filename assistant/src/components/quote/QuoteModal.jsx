@@ -675,6 +675,18 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       }
     }
   }
+  // 可選數量的配件（allowQuantity）：金額＝單價×數量，品名加「×N」，其餘（出圖、LINE、配件核對）自動跟著走
+  function setItemQuantity(it, addon, next) {
+    const qty = Math.max(1, Math.min(99, Math.floor(next) || 1));
+    const oldQty = Math.max(1, Math.floor(Number(it.quantity) || 1));
+    const unit = (Number(it.price) || 0) / oldQty;
+    setItem(it.id, {
+      quantity: qty,
+      name: qty > 1 ? `${addon.name} ×${qty}` : addon.name,
+      price: String(Math.round(unit * qty)),
+    });
+  }
+
   const visibleAddons = quotePresets.addons.filter((addon) => (!addon.parentId && !addon.parentIds)
     || [addon.parentId, ...(addon.parentIds || [])].filter(Boolean).some((id) => isCatalogPicked(id)));
   const addonGroups = groupAddonsByCat(visibleAddons, quotePresets.addonCategories);
@@ -855,6 +867,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         price: it.pending ? 0 : (Number(it.price) || 0),
         pending: !!it.pending,
         gift: !!it.gift,
+        quantity: Math.max(1, Math.floor(Number(it.quantity) || 1)),
         description: withWarrantyDescription(
           quotePresets.addons.find((addon) => addon.id === it.catalogId),
           it.description,
@@ -1547,6 +1560,18 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                       <ChoicePicker addon={catalogAddon} value={it.optionValue} small
                         onChange={(optionValue) => setItem(it.id, { optionLabel: choiceLabelOf(catalogAddon), optionValue })} />
                       {!isChoiceComplete(catalogAddon, it.optionValue) && <p className="mt-1.5 text-[10px] font-semibold text-warn">尚未選擇完，儲存或輸出前必須跟客戶確認。</p>}
+                    </div>
+                  )}
+                  {catalogAddon?.allowQuantity && !it.pending && (
+                    <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-2">
+                      <span className="flex-1 text-xs font-semibold text-ink-2">數量（金額與成本會跟著乘）</span>
+                      <button type="button" aria-label="減少數量" disabled={(Number(it.quantity) || 1) <= 1}
+                        onClick={() => setItemQuantity(it, catalogAddon, (Number(it.quantity) || 1) - 1)}
+                        className="min-h-11 min-w-11 rounded-lg border border-bdr text-lg font-bold disabled:opacity-30">−</button>
+                      <span className="w-8 text-center text-base font-bold">{Number(it.quantity) || 1}</span>
+                      <button type="button" aria-label="增加數量"
+                        onClick={() => setItemQuantity(it, catalogAddon, (Number(it.quantity) || 1) + 1)}
+                        className="min-h-11 min-w-11 rounded-lg border border-bdr text-lg font-bold">＋</button>
                     </div>
                   )}
                   {isModificationItem && (

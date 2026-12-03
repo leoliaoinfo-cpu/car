@@ -973,7 +973,7 @@ export function buildPricingRecord({ quote, costCatalog, existing = null, kind =
       } else {
         const resolved = resolveAddonCost(catalog, item.catalogId, quote?.modelId,
           sameModel && sameItem ? existing?.supplierSelections?.[item.id] : null);
-        cost = resolved.cost;
+        cost = resolved.cost != null ? resolved.cost * Math.max(1, Math.floor(Number(item.quantity) || 1)) : null; // 數量×單位成本
         costSource = resolved.source;
         supplierId = resolved.supplierId;
         supplierName = resolved.supplierName;
