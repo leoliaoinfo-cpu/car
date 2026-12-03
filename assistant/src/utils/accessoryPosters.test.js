@@ -89,3 +89,9 @@ test('安全科技版升級 12.3吋旗艦機：補價差 9,800、選了安全科
 test('安全科技版升級旗艦機成本 9,800（新舊成本表都有）', () => {
   assert.equal(normalizeCostCatalog({ version: 22, models: {}, addons: {} }).addons['qa-pkg2-flagship-upgrade'].cost, 9800);
 });
+
+test('磁吸工作燈：售價 589、成本 471（八折），舊選單與舊成本表升級都會補上', () => {
+  const up = resolveQuotePresets({ _catalog: 'kavan-2026-v59', addonCategories: ['燈組'], addons: [{ id: 'qa-puddle-lamp', cat: '燈組', name: 'LED 側邊照地燈', price: 3500 }] }).addons;
+  assert.equal(up.find((a) => a.id === 'qa-magnetic-work-light')?.price, 589);
+  assert.equal(normalizeCostCatalog({ version: 23, models: {}, addons: {} }).addons['qa-magnetic-work-light'].cost, 471);
+});

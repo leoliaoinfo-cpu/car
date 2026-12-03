@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v59';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v60';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -322,6 +322,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-star-led-tail', cat: '燈組', name: 'LED 尾燈組', price: 2500, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-cargo-led-marker', cat: '燈組', name: '貨斗LED定位燈（一組4條 前後）', price: 1990, choiceLabel: '燈光顏色', choices: ['藍紫', '白', '紅'], desc: '貨斗LED定位燈；一組4條（前後）；藍紫／白／紅三色擇一' },
   { id: 'qa-star-led-fog', cat: '燈組', name: 'LED 霧燈', price: 1800, warrantyMonths: 6, choiceLabel: '燈光顏色', choices: ['黃金光', '白光'], desc: '黃金光／白光擇一；6 個月保固' },
+  { id: 'qa-magnetic-work-light', cat: '燈組', name: '磁吸工作燈', price: 589, desc: '磁吸式工作燈' },
   { id: 'qa-puddle-lamp', cat: '燈組', name: 'LED 側邊照地燈', price: 3500, warrantyMonths: 6, desc: '含防水快速開關；6 個月保固' },
   { id: 'qa-interior-led-single', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（單廂）', price: 500, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-interior-led-double', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（雙廂）', price: 600, warrantyMonths: 6, desc: '6 個月保固' },

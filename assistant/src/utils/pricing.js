@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 23;
+const COST_CATALOG_VERSION = 24;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -254,6 +254,11 @@ const V23_ADDON_COSTS = {
   'qa-pkg2-flagship-upgrade': { cost: 9800 },
 };
 
+// 磁吸工作燈 589，成本＝八折 471.2 取整數元 471（使用者 2026-12-03）。
+const V24_ADDON_COSTS = {
+  'qa-magnetic-work-light': { cost: 471 },
+};
+
 const DEFAULT_ADDON_COSTS = {
   ...SUPPLIER_ADDON_COSTS,
   ...V3_ADDON_COSTS,
@@ -274,6 +279,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V21_ADDON_COSTS,
   ...V22_ADDON_COSTS,
   ...V23_ADDON_COSTS,
+  ...V24_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -737,6 +743,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 18 ? V18_ADDON_COSTS : {}),
     ...(row && previousVersion < 19 ? V19_ADDON_COSTS : {}),
     ...(row && previousVersion < 23 ? V23_ADDON_COSTS : {}),
+    ...(row && previousVersion < 24 ? V24_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
