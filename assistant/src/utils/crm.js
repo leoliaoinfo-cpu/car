@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v64';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v65';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -503,7 +503,9 @@ const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
   'qa-urea': '原車鎖點結構穩固、保護尿素桶防止破損',
   // 2027 清單（2026-12-04）更新的說明
   'qa-toolbox-side': '韓國進口；側掛收納',
-  'qa-roof': '單廂、大單廂專用',
+  'qa-roof': ['單廂、大單廂專用', '雙廂專用'],
+  'qa-mirror1': 'LED 方向燈＋全視線鏡片；6 個月保固',
+  'qa-rear': '需變更；尾門車無法安裝',
   // 配件海報（2026-11-20）補的說明；原本沒有說明的用空字串
   'qa-k2500-sunshade': '', 'qa-dashboard-mat': '', 'qa-keyless-fuel-cap': '', 'qa-steering-leather-cover': ['', '專用版型；多款可選'],
   'qa-skid': '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器',
@@ -546,7 +548,7 @@ export const DEFAULT_QUOTE_PRESETS = {
       desc: '原車尾燈模組3D開模、KIA K2500卡旺專用型；前方向燈需一併更換 LED。符合驗車規範：後尾燈-煞車燈-後方向燈-雙倒車燈-反光片；6 個月保固' },
     { id: 'qa-fog', cat: '燈組', name: 'X7 魚眼霧燈（黃金眼/6000K白光）', price: 5800, warrantyMonths: 6, choiceLabel: '燈光顏色', choices: ['黃金眼', '6000K 白光'],
       desc: 'SD 次世代魚眼霧燈、光型集中且照射度廣。黃金眼色系／6000K 白光色系；6 個月保固' },
-    { id: 'qa-mirror1', cat: '燈組', group: 'g-mirror', name: 'LED 韓版後照鏡', price: 8500, warrantyMonths: 6, choiceLabel: '後照鏡顏色', choices: ['黑', '白'], locks: ['qa-mcover', 'qa-aero'], desc: 'LED 方向燈＋全視線鏡片；6 個月保固' },
+    { id: 'qa-mirror1', cat: '燈組', group: 'g-mirror', name: 'LED 韓版後照鏡', price: 8500, warrantyMonths: 6, choiceLabel: '後照鏡顏色', choices: ['黑', '白'], locks: ['qa-mcover', 'qa-aero'], desc: 'LED 方向燈＋全視線鏡片；可烤漆顏色；6 個月保固' },
     { id: 'qa-mirror2', cat: '燈組', group: 'g-mirror', name: '全視線後照鏡', price: 5000, desc: '塑料黑、整片全視線鏡片' },
     // 音響
     { id: 'qa-tlsound', cat: '音響', name: '音響喇叭升級 4P', price: 9500, warrantyMonths: 12,
@@ -566,8 +568,8 @@ export const DEFAULT_QUOTE_PRESETS = {
     { id: 'qa-urea', cat: '金屬製研', name: '尿素桶防撞桿', price: 5500, choiceLabel: '顏色', choices: ['橘色', '黑色'], desc: '原車鎖點結構穩固、保護尿素桶防止破損；橘色／黑色' },
     { id: 'qa-side', cat: '金屬製研', name: '雙廂專用滑行側踏組', price: 18900, desc: '原車鎖點結構穩固、雙廂專用側邊登車踏板' },
     { id: 'qa-skid', cat: '金屬製研', name: '4WD 專用鋁合金下護板', price: 12500, desc: '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器；噴砂橘' },
-    { id: 'qa-rear', cat: '金屬製研', name: '車尾後防撞桿', price: 7500, desc: '需變更；尾門車無法安裝' },
-    { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '雙廂專用' },
+    { id: 'qa-rear', cat: '金屬製研', name: '車尾後防撞桿', price: 7500, desc: '要變更／尾門升降帆無法裝' },
+    { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '雙廂專用；快拆式' },
     { id: 'qa-ext', cat: '金屬製研', name: '貨斗延伸護欄（+350mm）', price: 8500, desc: '貨斗延長+350mm；尾門展開・延伸護欄' },
     // 車身改色（烤漆爐烘烤；消光霧面另計）
     { id: 'qa-paint1', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（單廂）', price: 36000, desc: '烤漆爐烘烤。消光霧面(30度)效果為雙層消光漆、另加$8000' },
