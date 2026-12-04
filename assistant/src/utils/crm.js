@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v66';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v67';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -311,8 +311,7 @@ const VENDOR_QUOTE_ADDONS = [
 // 2026 卡旺配件表與 2025/11 商用車隔熱紙表中，原選單尚未拆開列出的品項。
 // 這裡只放客戶可見的名稱、售價與規格；業務價／成本另外存在內部成本資料，不進客戶報價。
 const SUPPLIER_SHEET_ADDONS = [
-  { id: 'qa-android-surround', cat: '駕駛科技', name: '9吋安卓機＋四錄／環景（擇一）＋專用底座', price: 35000, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], desc: '四錄、環景二選一；中央置物盒另加 500 元；1 年保固' },
-  { id: 'qa-android-console-box', cat: '配備版本', name: '加購中央置物盒', price: 500, desc: '安全科技版、9吋安卓機＋專用底座皆可加購' },
+  { id: 'qa-android-surround', cat: '駕駛科技', name: '9吋安卓機＋四錄／環景（擇一）＋專用底座', price: 35000, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], desc: '四錄、環景二選一；內含中央置物盒；1 年保固' },
   { id: 'qa-tpms-6', cat: '駕駛科技', name: '6輪胎壓偵測器', price: 5000, warrantyMonths: 12, desc: '1 年保固' },
   { id: 'qa-cruise', cat: '駕駛科技', name: '定速巡航', price: 8000, warrantyMonths: 48, desc: '4 年保固' },
   { id: 'qa-media-controls', cat: '駕駛科技', name: '多媒體音控', price: 12000, warrantyMonths: 48, desc: '4 年保固' },
@@ -331,7 +330,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-brake-kit', cat: '底盤強化', name: '煞車劃線碟＋競技來令片', price: 15000, desc: '只改前煞車' },
   { id: 'qa-rear-dr-rgb', cat: '金屬製研', name: 'DR 漫反射後防撞桿（RGB 幻彩變色）', price: 13800, desc: '二次照明警示燈；RGB幻彩變色；APP控色；原車孔位對鎖；鍍鋅鐵製；合法變更申請（變更須依監理規定辦理）；需變更；尾門車無法安裝' },
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
-  { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；中央置物盒另加 500 元；1 年保固' },
+  { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；內含中央置物盒；1 年保固' },
   { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', parentIds: ['qa-pkg2', 'qa-double-cab-package'], name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
     desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
   { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
@@ -500,7 +499,8 @@ const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
   // 2027 卡旺配件清單（2026-11-20）新增的備註
   'qa-rear-dr-rgb': '二次照明警示燈；RGB幻彩變色；APP控色；原車孔位對鎖；鍍鋅鐵製；合法變更申請（變更須依監理規定辦理）',
   'qa-boss-mudflap': '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨',
-  'qa-android-flagship': '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價',
+  'qa-android-flagship': ['12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價', '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；中央置物盒另加 500 元；1 年保固'],
+  'qa-android-surround': '四錄、環景二選一；中央置物盒另加 500 元；1 年保固',
   'qa-urea': '原車鎖點結構穩固、保護尿素桶防止破損',
   // 2027 清單（2026-12-04）更新的說明
   'qa-toolbox-side': '韓國進口；側掛收納',
@@ -695,6 +695,7 @@ export function resolveQuotePresets(row) {
   const cargoFloorCategory = (row.addonCategoryAliases || {})['貨斗底板'] || '貨斗底板';
   const normalizeCurrentAddon = (item) => {
     if (item.id === 'qa-lighting-custom') return null;
+    if (item.id === 'qa-android-console-box') return null; // 9吋、12.3吋安卓機都內含中央置物盒（使用者 2026-12-04），加購品項已刪
     if (item.id === 'qa-pkg2-console-box') return null; // 已併入獨立的「加購中央置物盒」
     if (item.id === 'qa-floor-rubber') return null; // 通用的「貨斗橡膠底板」已刪除（使用者 2026-11-20），只留依車型的 6 種橡膠墊
     const isCargoFloor = item.id?.startsWith('qa-floor-')
@@ -824,14 +825,6 @@ export function resolveQuotePresets(row) {
     if (tailgateDefault?.cat?.startsWith('隔熱紙（')
       && ['隔熱紙', (row.addonCategoryAliases || {}).隔熱紙].filter(Boolean).includes(migrated.cat)) {
       migrated = { ...migrated, cat: tailgateDefault.cat };
-    }
-    // 加購中央置物盒改成獨立品項（不用先選安卓才出現），搬到配備版本；使用者改過的名稱、價格不動
-    if (migrated.id === 'qa-android-console-box') {
-      const { parentId: _drop, ...rest } = migrated;
-      migrated = { ...rest, ...(rest.cat === '駕駛科技' ? { cat: '配備版本' } : {}) };
-      if (migrated.desc === '須搭配安卓＋四錄＆環景＋專用底座') {
-        migrated.desc = '安全科技版、9吋安卓機＋專用底座皆可加購';
-      }
     }
     const previousDefault = V16_PREVIOUS_ADDON_DEFAULTS[migrated.id];
     const latestDefault = DEFAULT_QUOTE_PRESETS.addons.find((addon) => addon.id === migrated.id);

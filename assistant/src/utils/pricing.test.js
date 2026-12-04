@@ -630,7 +630,7 @@ test('seeds the latest supplier sheet costs from sale price minus bonus', () => 
   assert.equal(catalog.addons['qa-double-cab-package'].cost, 203500);
   assert.equal(catalog.addons['qa-travel-crossbar-single'].cost, 4000);
   assert.equal(catalog.addons['qa-travel-crossbar'].cost, 7000);
-  assert.equal(catalog.addons['qa-android-console-box'].cost, 400); // 售價 500 打八折
+  assert.equal(catalog.addons['qa-android-console-box'], undefined); // 加購中央置物盒已刪除
   assert.equal(catalog.addons['qa-star-led-head'].cost, 3000);
   assert.equal(catalog.addons['qa-star-led-tail'].cost, 2000);
   assert.equal(catalog.addons['qa-star-led-fog'].cost, 1400);
@@ -1094,13 +1094,11 @@ test('adds supplier sheet options to existing quote menus without exposing costs
   });
   const galvanized = resolved.addons.find((item) => item.id === 'qa-floor-galvanized');
   const galvanizedFlat = resolved.addons.find((item) => item.id === 'qa-floor-galvanized-flat');
-  const consoleBox = resolved.addons.find((item) => item.id === 'qa-android-console-box');
   const film = resolved.addons.find((item) => item.id === 'qa-film-fsk-front');
   assert.equal(galvanized.name, '錏花板（鍍鋅鐵板） 台語：灰板(花紋的)');
   assert.equal(galvanizedFlat.name, '錏花平板（鍍鋅鋼板） 台語：灰板(沒花紋的)');
   assert.equal(galvanizedFlat.pendingPrice, true);
-  assert.equal(consoleBox.parentId, undefined); // 獨立品項，不用先選安卓
-  assert.equal(consoleBox.price, 500);
+  assert.equal(resolved.addons.some((item) => item.id === 'qa-android-console-box'), false);
   assert.equal(film.price, 8000);
   assert.equal(Object.prototype.hasOwnProperty.call(film, 'cost'), false);
   assert.ok(resolved.addons.find((item) => item.id === 'qa-brake-kit'));
@@ -1341,8 +1339,8 @@ test('upgrades the old galvanized floor name and adds the dependent console opti
     resolved.addons.find((item) => item.id === 'qa-floor-galvanized').name,
     '錏花板（鍍鋅鐵板） 台語：灰板(花紋的)',
   );
-  assert.equal(resolved.addons.find((item) => item.id === 'qa-android-surround').desc, '四錄、環景二選一；中央置物盒另加 500 元；1 年保固');
-  assert.equal(resolved.addons.find((item) => item.id === 'qa-android-console-box').parentId, undefined);
+  assert.equal(resolved.addons.find((item) => item.id === 'qa-android-surround').desc, '四錄、環景二選一；內含中央置物盒；1 年保固');
+  assert.equal(resolved.addons.some((item) => item.id === 'qa-android-console-box'), false);
 });
 
 test('keeps an item-level color note when normalizing a saved quote', () => {
@@ -1352,26 +1350,16 @@ test('keeps an item-level color note when normalizing a saved quote', () => {
   assert.equal(normalized.items[0].note, '珍珠白');
 });
 
-test('加購中央置物盒：獨立品項（沒有 parentId）、售價 500、成本 400，舊設定升級後換成 400', async () => {
+test('加購中央置物盒已刪除：新舊選單都沒有，安卓機說明改成內含', async () => {
   const { resolveQuotePresets } = await import('./crm.js');
-  const item = resolveQuotePresets(null).addons.find((a) => a.id === 'qa-android-console-box');
-  assert.equal(item.parentId, undefined);
-  assert.equal(item.cat, '配備版本');
-  assert.equal(item.price, 500);
-  assert.equal(normalizeCostCatalog(null).addons['qa-android-console-box'].cost, 400);
-  const upgraded = normalizeCostCatalog({ version: 13, models: {}, addons: { 'qa-android-console-box': { cost: 500 }, 'qa-pkg1': { cost: 12345 } } });
-  assert.equal(upgraded.addons['qa-android-console-box'].cost, 400);
-  assert.equal(upgraded.addons['qa-pkg1'].cost, 12345);
-  const edited = normalizeCostCatalog({ version: 13, models: {}, addons: { 'qa-android-console-box': { cost: 450 } } });
-  assert.equal(edited.addons['qa-android-console-box'].cost, 450);
-  // 舊的已存設定（有 parentId、在駕駛科技、有上一版新增的重複品項）升級後要整理乾淨
-  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v31', addonCategories: ['駕駛科技'], addons: [
-    { id: 'qa-android-console-box', parentId: 'qa-android-surround', cat: '駕駛科技', name: '加購中央置物盒', price: 500, desc: '須搭配安卓＋四錄＆環景＋專用底座' },
+  const fresh = resolveQuotePresets(null).addons;
+  assert.equal(fresh.some((a) => a.id === 'qa-android-console-box'), false);
+  assert.ok(fresh.find((a) => a.id === 'qa-android-flagship').desc.includes('內含中央置物盒'));
+  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v66', addonCategories: ['駕駛科技'], addons: [
+    { id: 'qa-android-console-box', cat: '配備版本', name: '加購中央置物盒', price: 500 },
     { id: 'qa-pkg2-console-box', cat: '配備版本', name: '中央置物盒（安全科技版加購）', price: 500 },
   ] });
-  const box = old.addons.find((a) => a.id === 'qa-android-console-box');
-  assert.equal(box.parentId, undefined);
-  assert.equal(box.cat, '配備版本');
+  assert.equal(old.addons.some((a) => a.id === 'qa-android-console-box'), false);
   assert.equal(old.addons.some((a) => a.id === 'qa-pkg2-console-box'), false);
 });
 

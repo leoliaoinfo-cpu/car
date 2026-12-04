@@ -17,7 +17,6 @@ export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
 const SUPPLIER_ADDON_COSTS = {
   'qa-pkg2': { cost: 29000 },
   'qa-android-surround': { cost: 25000 },
-  'qa-android-console-box': { cost: 500 },
   'qa-tpms-6': { cost: 4000 },
   'qa-pkg3': { cost: 11000 },
   'qa-cruise': { cost: 3000 },
@@ -159,7 +158,6 @@ function migrateV10TailgateCosts(addons) {
 const V7_COST_REVISIONS = {
   'qa-lip': { from: 7000, to: 7500 },
   'qa-turn': { from: 1000, to: null },
-  'qa-android-console-box': { to: 500, addIfMissing: true },
   'qa-tlsound': { to: 7500, addIfMissing: true },
   'qa-star-led-head': { from: 3200, to: 3000 },
   'qa-star-led-fog': { from: 1440, to: 1400 },
@@ -184,9 +182,8 @@ const V7_COST_REVISIONS = {
   'qa-paint2': { to: 34000, addIfMissing: true },
   'qa-paint3': { to: 36000, addIfMissing: true },
 };
-// 加購中央置物盒：售價 500，成本為售價打八折＝400（舊預設 500 且沒被手動改過才換成 400）。
+// （加購中央置物盒已於 2026-12-04 刪除，安卓機都內含）
 const V14_ADDON_COSTS = {
-  'qa-android-console-box': { cost: 400 },
 };
 
 // 貨斗LED定位燈：成本＝售價 1,990 的八折。
@@ -728,11 +725,6 @@ export function synchronizeQuoteDiscounts(quote, pricingRecord = null) {
   return applyPricingDiscountsToQuote(quote, lineDiscounts);
 }
 
-function applyV14ConsoleBoxCost(addons, needed) {
-  if (!needed || Number(addons?.['qa-android-console-box']?.cost) !== 500) return addons;
-  return { ...addons, 'qa-android-console-box': { ...addons['qa-android-console-box'], cost: 400 } };
-}
-
 export function normalizeCostCatalog(row) {
   const previousVersion = Number(row?.version) || 0;
   const savedModels = row?.models || {};
@@ -781,7 +773,7 @@ export function normalizeCostCatalog(row) {
     ...(row || {}),
     version: COST_CATALOG_VERSION,
     models,
-    addons: applyV14ConsoleBoxCost(row && previousVersion < 10 ? migrateV10TailgateCosts(migratedAddons) : migratedAddons, row && previousVersion < 14),
+    addons: (row && previousVersion < 10 ? migrateV10TailgateCosts(migratedAddons) : migratedAddons),
     commissionBonusRule: normalizeCommissionBonusRule(row?.commissionBonusRule),
   };
 }
