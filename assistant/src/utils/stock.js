@@ -73,7 +73,7 @@ export function nextStatus(item) {
 
 /** 「不缺」：改裝部＝已到貨／已安裝；外包＝廠商已施作之後。不需要的也算。 */
 export function isSettledStock(item) {
-  if (item?.hidden || item?.info) return true; // 隱藏的、報價資訊（費用／車價備註）不算缺貨
+  if (item?.hidden || item?.info || item?.handler === 'company') return true; // 公司自己處理的不用逐項核對 // 隱藏的、報價資訊（費用／車價備註）不算缺貨
   const status = stockStatus(item);
   if (status === 'not_needed') return true;
   return stockTrack(item) === 'vendor' ? ['vendor_done', 'checked', 'reported'].includes(status) : ['ready', 'installed'].includes(status);
@@ -81,7 +81,7 @@ export function isSettledStock(item) {
 
 /** 全部做完、不用再追：改裝部＝已安裝；外包＝已回報客戶進度。 */
 export function isFinishedStock(item) {
-  if (item?.hidden || item?.info) return true;
+  if (item?.hidden || item?.info || item?.handler === 'company') return true;
   const status = stockStatus(item);
   if (status === 'not_needed') return true;
   return stockTrack(item) === 'vendor' ? status === 'reported' : status === 'installed';
@@ -330,4 +330,59 @@ export function stockByKind(entries = []) {
       || Number(a.awaiting) - Number(b.awaiting) || a.clientName.localeCompare(b.clientName, 'zh-Hant')),
     missing: group.rows.filter((row) => !isSettledStock(row)).length,
   })).sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'zh-Hant'));
+}
+
+
+// ── 指定廠商、公司自己處理、綁定規則（2026-12-04，使用者：每個配件要能選廠商、不強制；有些公司自己處理、不用我逐項對）──────────
+/** 公司自己處理（不用業務逐項核對；不進尚缺配件，案件內仍看得到）。 */
+export const isCompanyHandled = (item) => item?.handler === 'company';
+
+/** 這個配件目前的負責廠商：使用者指定的優先；沒指定時外包才依「承作項目」猜一個當建議。 */
+export function supplierOf(item, suppliers = []) {
+  if (isCompanyHandled(item)) return null;
+  if (item?.supplierId) return (suppliers || []).find((row) => row.id === item.supplierId) || null;
+  return stockTrack(item) === 'vendor' ? supplierForItem(item, suppliers) : null;
+}
+
+/** 還沒有人負責：不是公司處理、也沒指定廠商（外包猜到的建議廠商不算「已指定」）。報價資訊／隱藏／已完成的不算。 */
+export function needsSupplier(item) {
+  if (!item || item.info || item.hidden || isCompanyHandled(item) || isFinishedStock(item)) return false;
+  return !item.supplierId;
+}
+
+/** 依承作項目排序廠商清單：符合這個配件的排前面並標「建議」。 */
+export function suggestSuppliers(item, suppliers = []) {
+  const text = `${item?.name || ''} ${item?.fromBundle || ''}`;
+  const fits = (row) => (row.services || []).some((x) => String(x || '').trim() && text.includes(String(x).trim()));
+  return (suppliers || []).filter((row) => row.active !== false)
+    .map((row) => ({ supplier: row, suggested: fits(row) }))
+    .sort((a, b) => Number(b.suggested) - Number(a.suggested) || String(a.supplier.name).localeCompare(String(b.supplier.name), 'zh-Hant'));
+}
+
+// 綁定規則 { id, match, kind:'company'|'supplier', supplierId }：match 可以是型錄代碼、配件名稱裡的字，
+// 或 '@vendor'（所有外包）／'@inhouse'（所有改裝部）。具體的規則優先於整類規則。
+export const BIND_ALL_VENDOR = '@vendor';
+export const BIND_ALL_INHOUSE = '@inhouse';
+export function bindingFor(item, rules = []) {
+  if (!item || item.info || item.hidden) return null;
+  const text = `${item.name || ''} ${item.fromBundle || ''}`;
+  const list = (rules || []).filter((r) => r?.match && (r.kind === 'company' || r.supplierId));
+  const specific = list.filter((r) => !String(r.match).startsWith('@'))
+    .find((r) => item.catalogId === r.match || text.includes(r.match));
+  if (specific) return specific;
+  const track = stockTrack(item) === 'vendor' ? BIND_ALL_VENDOR : BIND_ALL_INHOUSE;
+  return list.find((r) => r.match === track) || null;
+}
+
+/** 把綁定規則套到「還沒指定也還沒決定公司處理」的配件；使用者自己選過的絕不覆蓋。 */
+export function applyBindings(items = [], rules = []) {
+  let changed = false;
+  const out = items.map((item) => {
+    if (item.supplierId || item.handler || item.info || item.hidden) return item;
+    const rule = bindingFor(item, rules);
+    if (!rule) return item;
+    changed = true;
+    return rule.kind === 'company' ? { ...item, handler: 'company' } : { ...item, supplierId: rule.supplierId };
+  });
+  return { items: out, changed };
 }

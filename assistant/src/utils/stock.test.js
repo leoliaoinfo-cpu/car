@@ -259,3 +259,21 @@ test('套裝拆成零件進配件核對時，規格寫客人選的顏色（後�
   assert.equal(spec('qa-pkg2'), '四錄');
   assert.equal(spec('qa-ts'), '');
 });
+
+test('指定廠商／公司處理／綁定規則', async () => {
+  const { supplierOf, needsSupplier, isSettledStock, isFinishedStock, bindingFor, applyBindings, suggestSuppliers } = await import('./stock.js');
+  const sup = [{ id: 'a', name: '甲', services: ['帆布'] }, { id: 'b', name: '乙', services: [] }];
+  const canvas = { id: '1', name: '三面帆布', status: 'todo', track: 'vendor' };
+  assert.equal(supplierOf(canvas, sup).id, 'a');           // 外包猜建議
+  assert.equal(supplierOf({ ...canvas, supplierId: 'b' }, sup).id, 'b'); // 使用者指定優先
+  assert.equal(needsSupplier(canvas), true);                // 建議不算已指定
+  assert.equal(needsSupplier({ ...canvas, supplierId: 'b' }), false);
+  const co = { id: '2', name: 'GPS', status: 'todo', track: 'inhouse', handler: 'company' };
+  assert.equal(isSettledStock(co), true); assert.equal(isFinishedStock(co), true); assert.equal(needsSupplier(co), false);
+  assert.equal(suggestSuppliers(canvas, sup)[0].supplier.id, 'a');
+  const rules = [{ match: '@inhouse', kind: 'company' }, { match: 'GPS', kind: 'supplier', supplierId: 'b' }];
+  assert.equal(bindingFor({ id: '3', name: '4G GPS', track: 'inhouse' }, rules).supplierId, 'b'); // 具體優先
+  assert.equal(bindingFor({ id: '4', name: '燈', track: 'inhouse' }, rules).kind, 'company');
+  const r = applyBindings([{ id: '5', name: '燈', track: 'inhouse' }, { id: '6', name: '燈', track: 'inhouse', supplierId: 'a' }, canvas], rules);
+  assert.equal(r.items[0].handler, 'company'); assert.equal(r.items[1].supplierId, 'a'); assert.equal(r.items[2], canvas); assert.equal(r.changed, true);
+});

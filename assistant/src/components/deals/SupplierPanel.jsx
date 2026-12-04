@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useApp } from '../../context';
+import { ChipSelect } from '../ui';
+import { applyBindings, BIND_ALL_VENDOR, BIND_ALL_INHOUSE } from '../../utils/stock';
+import { loadStockBindings, saveStockBindings } from '../../stockBindings';
 
 const EMPTY_FORM = {
   name: '', servicesText: '', contact: '', phone: '', line: '', address: '', payment: '', warranty: '', note: '', active: true,
@@ -6,6 +10,82 @@ const EMPTY_FORM = {
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() || `supplier-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+
+/** 綁定規則：這類配件固定給哪家／公司自己處理。新成交自動帶入；也能一次套到目前還沒指定的配件。 */
+function BindingRules({ suppliers }) {
+  const { deals = [], cases = [], saveDeal } = useApp();
+  const [rules, setRules] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [match, setMatch] = useState('');
+  const [target, setTarget] = useState('company');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { loadStockBindings().then(setRules).catch(() => {}); }, []);
+  const active = suppliers.filter((x) => x.active !== false);
+  const nameOf = (m) => (m === BIND_ALL_VENDOR ? '所有外包配件' : m === BIND_ALL_INHOUSE ? '所有改裝部配件' : m);
+  const targetName = (r) => (r.kind === 'company' ? '🏢 公司自己處理' : `🤝 ${suppliers.find((x) => x.id === r.supplierId)?.name || '（廠商已刪除）'}`);
+  async function add(e) {
+    e.preventDefault();
+    const m = match.trim();
+    if (!m) return;
+    const kind = target === 'company' ? 'company' : 'supplier';
+    setRules(await saveStockBindings([...rules.filter((r) => r.match !== m), { id: `bind:${m}`, match: m, label: m, kind, supplierId: kind === 'supplier' ? target : '' }]));
+    setMatch(''); setMsg('');
+  }
+  async function remove(id) { setRules(await saveStockBindings(rules.filter((r) => r.id !== id))); }
+  async function applyAll() {
+    setBusy(true); setMsg('');
+    try {
+      const open = new Set(cases.filter((c) => !c.deletedAt && !['completed', 'closed'].includes(c.status)).map((c) => c.id));
+      let n = 0;
+      for (const deal of deals) {
+        if (!deal.quoteId || deal.caseArchivedAt || !open.has(deal.caseId)) continue;
+        const { items, changed } = applyBindings(deal.stockItems || [], rules);
+        if (!changed) continue;
+        n += items.filter((it, i) => it !== deal.stockItems[i]).length;
+        await saveDeal({ ...deal, stockItems: items });
+      }
+      setMsg(n ? `已套用到 ${n} 項配件（你自己指定過的沒有動）。` : '沒有需要套用的配件（都已指定過，或沒有符合的規則）。');
+    } catch (cause) { setMsg(cause?.message || '套用失敗，請再試一次'); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="card p-4 space-y-3">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-11 w-full items-center justify-between text-left">
+        <span><b className="text-ink">🔗 綁定規則（{rules.length}）</b><span className="block text-xs text-ink-3">這類配件固定給誰做、或公司自己處理；新成交自動帶入，你仍可逐項改。</span></span>
+        <span className="text-ink-3">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="space-y-3">
+          {rules.length === 0 && <p className="rounded-lg bg-s2 p-3 text-xs text-ink-3">還沒有規則。也可以在配件旁按「指定廠商」時勾「以後都這樣」。</p>}
+          {rules.map((r) => (
+            <div key={r.id} className="flex items-center gap-2 rounded-lg border border-bdr bg-s2 p-2 text-sm">
+              <span className="min-w-0 flex-1"><b>{nameOf(r.label && !r.match.startsWith('@') ? r.label : r.match)}</b> → {targetName(r)}</span>
+              <button type="button" onClick={() => remove(r.id)} className="min-h-10 px-2 text-xs text-danger" aria-label={`刪除規則${r.match}`}>刪除</button>
+            </div>
+          ))}
+          <form onSubmit={add} className="space-y-2 rounded-lg border border-dashed border-bdr p-2.5">
+            <p className="text-xs font-bold text-ink-2">新增規則：配件名稱含這些字</p>
+            <input value={match} onChange={(e) => setMatch(e.target.value)} placeholder="例：帆布、行車記錄器、GPS" aria-label="規則關鍵字" className="min-h-11 w-full text-sm" />
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setMatch(BIND_ALL_VENDOR)} className="min-h-10 rounded-lg border border-bdr bg-s1 px-2.5 text-xs font-bold text-ink-2">所有外包配件</button>
+              <button type="button" onClick={() => setMatch(BIND_ALL_INHOUSE)} className="min-h-10 rounded-lg border border-bdr bg-s1 px-2.5 text-xs font-bold text-ink-2">所有改裝部配件</button>
+            </div>
+            {match.startsWith('@') && <p className="text-xs font-bold text-accent">已選：{nameOf(match)}（比較具體的規則優先）</p>}
+            <ChipSelect value={target} onChange={(e) => setTarget(e.target.value)} aria-label="綁定給誰" className="min-h-11 w-full text-sm">
+              <option value="company">🏢 公司自己處理</option>
+              {active.map((x) => <option key={x.id} value={x.id}>🤝 {x.name}</option>)}
+            </ChipSelect>
+            <button type="submit" disabled={!match.trim()} className="btn-primary min-h-11 w-full text-sm font-bold disabled:opacity-40">加入規則</button>
+          </form>
+          <button type="button" disabled={busy || rules.length === 0} onClick={applyAll} className="btn-outline min-h-11 w-full text-sm font-bold disabled:opacity-40">{busy ? '套用中…' : '把規則套到目前還沒指定的案件配件'}</button>
+          {msg && <p role="status" className="rounded-lg bg-s2 p-2 text-xs text-ink-2">{msg}</p>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function SupplierPanel({ suppliers, onSave, onDelete }) {
@@ -44,7 +124,7 @@ export default function SupplierPanel({ suppliers, onSave, onDelete }) {
       <div className="card p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-bold text-ink">🤝 廠商名冊名冊</h2>
+            <h2 className="font-bold text-ink">🤝 廠商名冊</h2>
             <p className="text-xs text-ink-3 mt-1">記住廠商聯絡方式、承作項目、付款與保固；施工流程可直接指派。</p>
           </div>
           <button type="button" onClick={startCreate} className="btn-primary text-xs shrink-0">＋ 新增廠商</button>
@@ -52,6 +132,8 @@ export default function SupplierPanel({ suppliers, onSave, onDelete }) {
         <input value={search} onChange={(event) => setSearch(event.target.value)}
           placeholder="搜尋廠商、聯絡人、電話或承作項目" className="w-full text-sm" />
       </div>
+
+      <BindingRules suppliers={suppliers} />
 
       {editing && (
         <form onSubmit={submit} className="card border-2 border-accent/40 p-4 space-y-3">

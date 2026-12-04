@@ -13,7 +13,8 @@ import { STORAGE_KEYS } from './storageKeys';
 import {
   buildPricingRecord, updatePricingCosts, collectCustomItemHistory, EMPTY_COST_CATALOG, normalizeCostCatalog, normalizeCustomItemHistory,
 } from './utils/pricing';
-import { stockItemsFromQuote } from './utils/stock';
+import { stockItemsFromQuote, applyBindings } from './utils/stock';
+import { loadStockBindings } from './stockBindings';
 import { seedDefaultSuppliers } from './defaultSuppliers';
 import { planWonQuoteSync } from './utils/wonQuote';
 import { canonicalizeQuotes, collectReferencedCaseIds, findGhostQuoteCases, planQuoteCaseLink } from './utils/quotes';
@@ -648,6 +649,7 @@ export function AppProvider({ children }) {
     if (priorDeal?.quoteId === quoteId) throw new Error('這張報價已經是成交版本，不需要重複確認。');
     const timestamp = new Date().toISOString();
     const dealId = priorDeal?.id || `deal:quote:${quoteId}`;
+    const bindRules = await loadStockBindings().catch(() => []);
     const deal = {
       ...(priorDeal || {}),
       id: dealId, quoteId, caseId: caseItem.id, clientId: quote.clientId,
@@ -657,8 +659,8 @@ export function AppProvider({ children }) {
       pricingNeedsReview: Boolean(priorDeal),
       quoteSnapshot: structuredClone(quote),
       // 待廠商確認的配件預設 3 天後再追（不用自己排日期，到時「今天」會提醒）。
-      stockItems: stockItemsFromQuote(quote, state.quotePresets?.addons || [])
-        .map((row) => (row.status === 'inquiry' && !row.followUpDate ? { ...row, followUpDate: addDays(today(), 3) } : row)),
+      stockItems: applyBindings(stockItemsFromQuote(quote, state.quotePresets?.addons || [])
+        .map((row) => (row.status === 'inquiry' && !row.followUpDate ? { ...row, followUpDate: addDays(today(), 3) } : row)), bindRules).items,
     };
     // 新成交直接依這張報價的配件建好施工進度（不用再另外按「建立施工進度」）。
     // 舊成交（priorDeal）可能早就交車了，不自動建，免得今天頁冒出一排施工步驟；要的話案件內仍可手動建立。
@@ -692,7 +694,7 @@ export function AppProvider({ children }) {
     const plan = planWonQuoteSync({ deal, quote, addons: state.quotePresets?.addons || [], followUpDate: addDays(today(), 3) });
     const nextDeal = {
       ...deal, amount: plan.amount, model: quote.model || deal.model,
-      quoteSnapshot: structuredClone(quote), stockItems: plan.stockItems, updatedAt: timestamp,
+      quoteSnapshot: structuredClone(quote), stockItems: applyBindings(plan.stockItems, await loadStockBindings().catch(() => [])).items, updatedAt: timestamp,
     };
     await saveDeal(nextDeal);
     // 成本利潤：沿用已填的成本，新追加的配件才依成本表帶入；舊成交沒有成本紀錄就不憑空建立
