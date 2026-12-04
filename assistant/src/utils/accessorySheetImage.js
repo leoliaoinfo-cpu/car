@@ -90,9 +90,12 @@ export function renderAccessorySheetCanvas({ sheet: rawSheet, layout: rawLayout,
       checkbox(ctx, x0 + cbX, cy, row.on, 20);
       const hasOpts = it.options.length > 0;
       const hasNote = !!row.note;
-      const lw = hasOpts || hasNote ? labelW : labelW + noteW;
-      text(ctx, it.label, x0 + cbX + 28, cy, { size: 14, weight: 700, maxWidth: lw - 4 });
-      let nx = x0 + cbX + 28 + labelW + 2;
+      const labelX = x0 + cbX + 28;
+      const noteX = labelX + labelW + 2;
+      const both = hasOpts && hasNote; // 有小方框又有備註：方框接在品名後面，備註留在備註欄
+      const lw = hasNote && !hasOpts ? labelW : both ? labelW : hasOpts ? labelW : labelW + noteW;
+      text(ctx, it.label, labelX, cy, { size: 14, weight: 700, maxWidth: lw - 4 });
+      let nx = both ? labelX + Math.min(width(ctx, it.label, 14, 700), lw - 4) + 8 : noteX;
       if (hasOpts) {
         it.options.forEach((o) => {
           checkbox(ctx, nx, cy, row.opts.includes(o), 14);
@@ -100,7 +103,7 @@ export function renderAccessorySheetCanvas({ sheet: rawSheet, layout: rawLayout,
           nx += 17 + width(ctx, o, 12, 700) + 8;
         });
       }
-      if (hasNote) text(ctx, row.note, hasOpts ? nx : x0 + cbX + 28 + labelW + 2, cy, { size: 12, weight: 600, color: BLUE, maxWidth: x0 + colW - 70 - nx });
+      if (hasNote) text(ctx, row.note, both ? Math.max(noteX, nx) : noteX, cy, { size: 12, weight: 600, color: BLUE, maxWidth: x0 + colW - 70 - (both ? Math.max(noteX, nx) : noteX) });
       const p = money(row.price);
       if (p) text(ctx, p, x0 + colW - 8, cy, { size: 14, weight: 700, color: BLUE, align: 'right' });
     });

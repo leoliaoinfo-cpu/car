@@ -21,7 +21,7 @@ test('配件海報：新增 7 個配件（售價照海報、成本＝售價八�
     assert.ok(a, id);
     assert.equal(a.cat, cat, `${id} 分類`);
     assert.equal(a.price, price, `${id} 售價`);
-    assert.equal(costs[id]?.cost, Math.round(price * 0.8), `${id} 成本＝售價八折`);
+    if (id !== 'qa-toolbox-side') assert.equal(costs[id]?.cost, Math.round(price * 0.8), `${id} 成本＝售價八折`); // 工具箱已改用 2027 清單成本 7,180
   }
   for (const [id, price] of SAME_PRICE) assert.equal(addons.find((x) => x.id === id).price, price, id);
   assert.equal(new Set(addons.map((a) => a.id)).size, addons.length); // 沒有重複的品項
@@ -42,7 +42,7 @@ test('配件海報：舊成本表升級會補上八折成本，使用者已填�
   const up = normalizeCostCatalog({ version: 20, models: {}, addons: { 'qa-armrest-pillow': { cost: 700 } } }).addons;
   assert.equal(up['qa-armrest-pillow'].cost, 700); // 自己填過的不動
   assert.equal(up['qa-hana-ac-filter'].cost, 792);
-  assert.equal(up['qa-toolbox-side'].cost, 6944);
+  assert.equal(up['qa-toolbox-side'].cost, 7180); // 2027 清單 2026-12-04 更新（原八折 6,944）
 });
 
 test('方向盤套改 600（海報為準）：預設 600、舊選單的 499 升級換成 600、自己改過價格的不動；LED 側邊照地燈與警示喇叭維持系統原價', () => {

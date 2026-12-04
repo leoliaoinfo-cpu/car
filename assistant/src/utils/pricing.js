@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 25;
+const COST_CATALOG_VERSION = 26;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -264,6 +264,20 @@ const V25_ADDON_COSTS = {
   'qa-alu-step': { cost: 1504 },
 };
 
+// 2027 卡旺配件清單 2026-12-04 最新版（使用者：「這是最新」）。
+// 清單是最終標準：下面這幾項升級時直接覆蓋舊成本；另外 V26_FILL 只補還沒有成本的項目。
+const V26_ADDON_COSTS = {
+  'qa-android-surround': { cost: 25500 },   // 9吋 安卓四錄／環景（舊 25,000）
+  'qa-android-flagship': { cost: 35300 },   // 12.3吋（舊 34,800）
+  'qa-toolbox-side': { cost: 7180 },        // 清單「PP工具箱 大」8,680／7,180（舊為八折 6,944）
+};
+const V26_FILL_ADDON_COSTS = {
+  'qa-toolbox-side-small': { cost: 6000 }, 'qa-side-dr-yellow': { cost: 22800 }, 'qa-reverse-buzzer': { cost: 1300 },
+  'qa-gps-a18': { cost: 8400 }, 'qa-turn': { cost: 1000 },
+  'qa-interior-led-single': { cost: 500 }, 'qa-interior-led-double': { cost: 600 },
+  'qa-paintm': { cost: 8000 }, // 消光：清單 消光＝素色＋8,000 售價與成本同加（和珍珠漆工法一樣利潤 0）
+};
+
 const DEFAULT_ADDON_COSTS = {
   ...SUPPLIER_ADDON_COSTS,
   ...V3_ADDON_COSTS,
@@ -286,6 +300,8 @@ const DEFAULT_ADDON_COSTS = {
   ...V23_ADDON_COSTS,
   ...V24_ADDON_COSTS,
   ...V25_ADDON_COSTS,
+  ...V26_FILL_ADDON_COSTS,
+  ...V26_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -751,11 +767,13 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 23 ? V23_ADDON_COSTS : {}),
     ...(row && previousVersion < 24 ? V24_ADDON_COSTS : {}),
     ...(row && previousVersion < 25 ? V25_ADDON_COSTS : {}),
+    ...(row && previousVersion < 26 ? V26_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
     ...(row && previousVersion < 20 ? V20_ADDON_COSTS : {}),
     ...(row && previousVersion < 22 ? V22_ADDON_COSTS : {}),
+    ...(row && previousVersion < 26 ? V26_ADDON_COSTS : {}),
   };
   const migratedAddons = row && previousVersion < 7 ? migrateV7Costs(versionedAddons) : versionedAddons;
   return {

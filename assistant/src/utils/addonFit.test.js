@@ -12,8 +12,8 @@ test('配件適用車型：不適用才提醒，還沒選車型或適用就不�
   assert.match(addonFitWarning('qa-skid', v('qm-1')), /適用 4WD，這台是 2WD/);
   assert.match(addonFitWarning('qa-side', v('qm-1')), /適用雙廂，這台是單廂/);
   assert.equal(addonFitWarning('qa-side', v('qm-5')), '');
-  assert.equal(addonFitWarning('qa-roof', v('qm-3')), ''); // 大單廂可用
-  assert.match(addonFitWarning('qa-roof', v('qm-5')), /適用單廂、大單廂，這台是雙廂/);
+  assert.equal(addonFitWarning('qa-roof', v('qm-5')), ''); // 快拆車頂行李籃：2027 清單 2026-12-04 改為雙廂
+  assert.match(addonFitWarning('qa-roof', v('qm-3')), /適用雙廂，這台是大單廂/);
   assert.equal(addonFitWarning('qa-interior-led-double', v('qm-5')), '');
   assert.match(addonFitWarning('qa-interior-led-single', v('qm-6')), /這台是雙廂/);
   assert.match(addonFitWarning('qa-shift-knob-cover', v('qm-1')), /適用自排，這台是手排/);

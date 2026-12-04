@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v63';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v64';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -325,7 +325,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-magnetic-work-light', cat: '燈組', name: '磁吸工作燈', price: 589, allowQuantity: true, desc: '磁吸式工作燈' },
   { id: 'qa-puddle-lamp', cat: '燈組', name: 'LED 側邊照地燈', price: 3500, warrantyMonths: 6, desc: '含防水快速開關；6 個月保固' },
   { id: 'qa-interior-led-single', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（單廂）', price: 500, warrantyMonths: 6, desc: '6 個月保固' },
-  { id: 'qa-interior-led-double', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（雙廂）', price: 600, warrantyMonths: 6, desc: '6 個月保固' },
+  { id: 'qa-interior-led-double', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（雙廂）', price: 700, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-phone-basic', cat: '配件', name: '一般手機架組', price: 1300 },
   { id: 'qa-phone-a-pillar', cat: '配件', name: 'A柱手機架組', price: 1500 },
   { id: 'qa-brake-kit', cat: '底盤強化', name: '煞車劃線碟＋競技來令片', price: 15000, desc: '只改前煞車' },
@@ -336,7 +336,10 @@ const SUPPLIER_SHEET_ADDONS = [
     desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
   { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
-  { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納' },
+  { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納；尾門車無法安裝' },
+  { id: 'qa-toolbox-side-small', cat: '客製車體', name: '貨斗側掛工具箱（小）', price: 7000, desc: '側掛收納；尾門車無法安裝' },
+  { id: 'qa-side-dr-yellow', cat: '金屬製研', name: 'DR 側邊防撞桿（黃光）', price: 25800, warrantyMonths: 6, desc: '大單廂專用；6 個月保固' },
+  { id: 'qa-reverse-buzzer', cat: '駕駛科技', name: '倒車蜂鳴器（無三向）聲音自選', price: 1600, warrantyMonths: 6, desc: '無開關；聲音自選；6 個月保固' },
   { id: 'qa-grille-chrome', cat: '外觀空力', name: '電鍍水箱護罩', price: 3680, desc: '亮面電鍍；車頭中網' },
   { id: 'qa-gps-a18', cat: '駕駛科技', name: '4G GPS 車輛定位器（A18 4G LITE）', price: 9900,
     desc: '即時定位／歷史軌跡（最長180天軌跡回放）／電子圍籬／異常警報（超速提醒、震動警報、防拆提醒、進出圍欄通知）／電量顯示；定位 GPS／4G／Wi-Fi／LBS；電壓 DC 9–90V；尺寸 74×30×13.4mm；備用電池 50mAh；4G 網卡贈送 2 年（俊宇客戶再加碼贈送 1 年，合計 3 年）；GPS 車機永久保固；合約到期續約約 $300／月；專案優惠價 9,900 元' },
@@ -463,6 +466,7 @@ const V16_PREVIOUS_ADDON_DEFAULTS = {
   'qa-travel-crossbar': [12000, 'Travel 鋁合金行李橫桿'],
   'qa-android-surround': [35000, '安卓＋四錄＆環景＋專用底座'],
   'qa-tpms-6': [5000, '6輪胎壓偵測器'],
+  'qa-interior-led-double': [600, 'LED 室內燈＋牌照燈組（雙廂）'],
   'qa-cruise': [8000, '定速巡航'],
   'qa-media-controls': [12000, '多媒體音控'],
   'qa-star-led-head': [4000, '卡旺之星 LED 頭燈組'],
@@ -497,6 +501,9 @@ const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
   'qa-boss-mudflap': '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨',
   'qa-android-flagship': '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價',
   'qa-urea': '原車鎖點結構穩固、保護尿素桶防止破損',
+  // 2027 清單（2026-12-04）更新的說明
+  'qa-toolbox-side': '韓國進口；側掛收納',
+  'qa-roof': '單廂、大單廂專用',
   // 配件海報（2026-11-20）補的說明；原本沒有說明的用空字串
   'qa-k2500-sunshade': '', 'qa-dashboard-mat': '', 'qa-keyless-fuel-cap': '', 'qa-steering-leather-cover': ['', '專用版型；多款可選'],
   'qa-skid': '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器',
@@ -560,7 +567,7 @@ export const DEFAULT_QUOTE_PRESETS = {
     { id: 'qa-side', cat: '金屬製研', name: '雙廂專用滑行側踏組', price: 18900, desc: '原車鎖點結構穩固、雙廂專用側邊登車踏板' },
     { id: 'qa-skid', cat: '金屬製研', name: '4WD 專用鋁合金下護板', price: 12500, desc: '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器；噴砂橘' },
     { id: 'qa-rear', cat: '金屬製研', name: '車尾後防撞桿', price: 7500, desc: '需變更；尾門車無法安裝' },
-    { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '單廂、大單廂專用' },
+    { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '雙廂專用' },
     { id: 'qa-ext', cat: '金屬製研', name: '貨斗延伸護欄（+350mm）', price: 8500, desc: '貨斗延長+350mm；尾門展開・延伸護欄' },
     // 車身改色（烤漆爐烘烤；消光霧面另計）
     { id: 'qa-paint1', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（單廂）', price: 36000, desc: '烤漆爐烘烤。消光霧面(30度)效果為雙層消光漆、另加$8000' },

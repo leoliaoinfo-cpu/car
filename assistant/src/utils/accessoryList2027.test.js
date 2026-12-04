@@ -7,21 +7,21 @@ import { normalizeCostCatalog } from './pricing.js';
 
 // [系統品項 id, 清單名稱, 售價, 成本（清單為「*」＝待補則 null）, 獎金, 保固月數（無則 null）, 備註關鍵字]
 const LIST_2027 = [
-  ['qa-android-surround', '安卓+四錄&環景', 35000, 25000, 10000, 12, ['置物盒']],
+  ['qa-android-surround', '安卓+四錄&環景（9吋）', 35000, 25500, 9500, 12, ['置物盒']],
   ['qa-tpms-6', '6輪胎壓偵測器', 5000, 4000, 1000, 12, []],
   ['qa-cruise', '定速巡航', 8000, 3000, 5000, 48, []],
   ['qa-media-controls', '多媒體音控', 12000, 8000, 4000, 48, []],
   ['qa-lip', 'KDM前下巴', 9500, 7500, 2000, null, []],
   ['qa-mcover', '後照鏡保護蓋', 2800, 2000, 800, null, []],
-  ['qa-turn', '側邊霧白方向燈殼', 1200, null, null, null, []],
+  ['qa-turn', '側邊霧白方向燈殼', 1200, 1000, 200, null, []],
   ['qa-tlsound', '音響喇叭升級4P', 9500, 7500, 2000, 12, ['專用線組']],
   ['qa-led', 'LED燈組升級組合價', 15000, 9000, 6000, 6, []],
   ['qa-star-led-head', 'LED頭燈組', 4000, 3000, 1000, 6, []],
   ['qa-star-led-tail', 'LED尾燈組', 2500, 2000, 500, 6, []],
   ['qa-star-led-fog', 'LED霧燈', 1800, 1400, 400, 6, ['黃金', '白光']],
   ['qa-puddle-lamp', 'LED側邊照地燈', 3500, 2500, 1000, 6, ['防水']],
-  ['qa-interior-led-single', 'LED室內燈+牌照燈組（單廂）', 500, null, null, 6, []],
-  ['qa-interior-led-double', 'LED室內燈+牌照燈組（雙廂）', 600, null, null, 6, []],
+  ['qa-interior-led-single', 'LED室內燈+牌照燈組（單廂）', 500, 500, 0, 6, []],
+  ['qa-interior-led-double', 'LED室內燈+牌照燈組（雙廂）', 700, 600, 100, 6, []],
   ['qa-phone', '手機架組', 3000, 2300, 700, null, ['中控', '手把']],
   ['qa-mirror1', 'LED韓版後照鏡', 8500, 7000, 1500, 6, []],
   ['qa-mirror2', '全視線後照鏡', 5000, 4000, 1000, null, ['塑料黑']],
@@ -44,8 +44,14 @@ const LIST_2027 = [
   ['qa-paint1', '全車烤漆（單廂）', 36000, 33000, 3000, null, ['消光', '8000']],
   ['qa-paint2', '全車烤漆（大單廂）', 37000, 34000, 3000, null, ['消光', '8000']],
   ['qa-paint3', '全車烤漆（雙廂）', 39000, 36000, 3000, null, ['消光', '8000']],
-  ['qa-android-flagship', '12.3吋安卓四錄旗艦機', 43800, 34800, 9000, 12, ['置物盒']],
+  ['qa-android-flagship', '12.3吋安卓四錄旗艦機', 43800, 35300, 8500, 12, ['置物盒']],
   ['qa-boss-mudflap', '304白鋼擋泥板', 3580, 2780, 800, null, ['貼紙']],
+  // 2026-12-04 最新清單新增／更新
+  ['qa-toolbox-side', 'PP工具箱（大）', 8680, 7180, 1500, null, ['尾門']],
+  ['qa-toolbox-side-small', 'PP工具箱（小）', 7000, 6000, 1000, null, ['尾門']],
+  ['qa-side-dr-yellow', 'DR側邊防撞桿（黃光）', 25800, 22800, 3000, 6, ['大單廂']],
+  ['qa-reverse-buzzer', '倒車蜂鳴器（無三向）聲音自選', 1600, 1300, 300, 6, ['無開關']],
+  ['qa-gps-a18', 'GPS定位', 9900, 8400, 1500, null, []],
 ];
 
 const presets = resolveQuotePresets(null).addons;
@@ -66,7 +72,7 @@ test('2027 配件清單：每一項的售價、成本、獎金、保固、備註
     assert.equal(addon.warrantyMonths ?? null, warranty, `${name} 保固`);
     for (const word of notes) assert.ok(`${addon.name} ${addon.desc || ''}`.includes(word), `${name} 備註缺「${word}」：${addon.desc}`);
   }
-  assert.equal(LIST_2027.length, 38); // 圖一 36 列；全車烤漆依車型拆成 3 項，所以是 38 項
+  assert.equal(LIST_2027.length, 43); // 圖一 36 列；全車烤漆依車型拆成 3 項，所以是 38 項
 });
 
 test('2027 配件清單：舊成本表（版本 19，舊成本）升級後，清單上的成本一律換成最新標準', () => {
@@ -90,4 +96,17 @@ test('2027 配件清單：舊選單（保固、備註還是舊預設）升級後
   assert.equal(flagship.warrantyMonths, 12);
   assert.ok(flagship.desc.includes('置物盒'));
   assert.ok(upgraded.find((a) => a.id === 'qa-urea').desc.includes('橘色'));
+});
+
+test('2027 清單 2026-12-04：消光／珍珠與素色的組合價、成本都對得上清單', () => {
+  const costs = normalizeCostCatalog(null).addons;
+  const price = (id) => presets.find((a) => a.id === id).price;
+  for (const [paint, base, pearl, matte] of [['qa-paint1', 36000, 44000, 44000], ['qa-paint2', 37000, 45000, 45000], ['qa-paint3', 39000, 47000, 47000]]) {
+    assert.equal(price(paint), base);
+    assert.equal(price(paint) + price('qa-paint-pearl'), pearl);
+    assert.equal(price(paint) + price('qa-paintm'), matte);
+    assert.equal(price(paint) + price('qa-paint-pearl') + price('qa-paintm'), pearl + 8000); // 珍珠+消光
+    assert.equal(costs[paint].cost + costs['qa-paint-pearl'].cost, pearl - 3000); // 獎金維持 3,000
+    assert.equal(costs[paint].cost + costs['qa-paintm'].cost, matte - 3000);
+  }
 });

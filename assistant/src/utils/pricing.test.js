@@ -635,9 +635,9 @@ test('seeds the latest supplier sheet costs from sale price minus bonus', () => 
   assert.equal(catalog.addons['qa-star-led-tail'].cost, 2000);
   assert.equal(catalog.addons['qa-star-led-fog'].cost, 1400);
   assert.equal(catalog.addons['qa-puddle-lamp'].cost, 2500); // 2027 配件清單：獎金 1,000
-  assert.equal(catalog.addons['qa-interior-led-single'], undefined);
-  assert.equal(catalog.addons['qa-interior-led-double'], undefined);
-  assert.equal(catalog.addons['qa-turn'], undefined);
+  assert.equal(catalog.addons['qa-interior-led-single'].cost, 500); // 2027 清單 2026-12-04 補上
+  assert.equal(catalog.addons['qa-interior-led-double'].cost, 600);
+  assert.equal(catalog.addons['qa-turn'].cost, 1000);
   assert.equal(catalog.addons['qa-phone-basic'].cost, 1040);
   assert.equal(catalog.addons['qa-phone-a-pillar'].cost, 1200);
   assert.equal(catalog.addons['qa-phone'].cost, 2300);
@@ -781,9 +781,9 @@ test('customized bundle uses retained component costs instead of the package cos
     costCatalog: null,
   });
   assert.equal(record.lines[0].salePrice, 35000);
-  assert.equal(record.lines[0].cost, 25000);
+  assert.equal(record.lines[0].cost, 25500); // 2027 清單 2026-12-04：9吋安卓機成本 25,500
   assert.equal(record.lines[0].costSource, 'bundle-components');
-  assert.equal(record.profit, 10000);
+  assert.equal(record.profit, 9500);
 });
 
 test('customized bundle keeps cost unknown when any retained component has no cost', () => {
@@ -792,7 +792,7 @@ test('customized bundle keeps cost unknown when any retained component has no co
       id: 'q-custom-bundle-missing-cost',
       items: [{
         id: 'bundle', kind: 'addon', catalogId: 'qa-double-cab-package', name: '雙廂高階套裝', price: 45800,
-        bundlePricingMode: 'components', bundleIncludedIds: ['qa-omega', 'qa-interior-led-double', 'qa-tail'],
+        bundlePricingMode: 'components', bundleIncludedIds: ['qa-omega', 'qa-reverse-radar', 'qa-tail'],
       }],
     },
     costCatalog: null,
@@ -865,7 +865,7 @@ test('upgrades unchanged supplier prices and costs while preserving manual edits
 test('matches every known latest-sheet cost to sale price minus bonus', () => {
   const costs = normalizeCostCatalog(null).addons;
   const rows = [
-    ['qa-android-surround', 35000, 10000], ['qa-tpms-6', 5000, 1000],
+    ['qa-android-surround', 35000, 9500], ['qa-tpms-6', 5000, 1000],
     ['qa-cruise', 8000, 5000], ['qa-media-controls', 12000, 4000],
     ['qa-lip', 9500, 2000], ['qa-mcover', 2800, 800],
     ['qa-tlsound', 9500, 2000], ['qa-led', 15000, 6000],
@@ -887,9 +887,9 @@ test('matches every known latest-sheet cost to sale price minus bonus', () => {
     assert.equal(DEFAULT_QUOTE_PRESETS.addons.find((item) => item.id === id)?.price, sale, `${id} sale`);
     assert.equal(costs[id]?.cost, sale - bonus, `${id} cost`);
   }
-  assert.equal(costs['qa-turn'], undefined);
-  assert.equal(costs['qa-interior-led-single'], undefined);
-  assert.equal(costs['qa-interior-led-double'], undefined);
+  assert.equal(costs['qa-turn'].cost, 1000); // 清單 2026-12-04 補上：售價 1,200、獎金 200
+  assert.equal(costs['qa-interior-led-single'].cost, 500);
+  assert.equal(costs['qa-interior-led-double'].cost, 600);
 });
 
 test('upgrades warranty, lamp choices and supplier notes without replacing customized prices', () => {
@@ -1442,12 +1442,12 @@ test('新增 BOSS 白鐵擋泥板、DR 漫反射後防撞桿（RGB）、12.3吋�
   }
 });
 
-test('12.3吋安卓四錄旗艦機成本 34,800：依 2027 配件清單（獎金 9,000），舊成本表升級也換成 34,800', async () => {
+test('12.3吋安卓四錄旗艦機成本 35,300：依 2027 配件清單 2026-12-04（獎金 8,500），舊成本表升級也換成 35,300', async () => {
   const cat = normalizeCostCatalog(null);
-  assert.equal(cat.addons['qa-android-flagship'].cost, 34800);
-  assert.equal(43800 - cat.addons['qa-android-flagship'].cost, 9000);
+  assert.equal(cat.addons['qa-android-flagship'].cost, 35300);
+  assert.equal(43800 - cat.addons['qa-android-flagship'].cost, 8500);
   const up = normalizeCostCatalog({ version: 15, models: {}, addons: { 'qa-android-surround': { cost: 25000 } } });
-  assert.equal(up.addons['qa-android-flagship'].cost, 34800);
+  assert.equal(up.addons['qa-android-flagship'].cost, 35300);
 });
 
 test('貨斗橡膠墊：全封／只鋪底面（並列兩種做法）× 單廂／大單廂／雙廂 6 種，成本＋利潤 2,000；特仕版鎖住；舊選單與舊成本表升級後正確', async () => {
@@ -1524,14 +1524,14 @@ test('升降帆布炬方規格：售價 130,000（成本 120,000＋利潤 10,000
   assert.ok(!old.pendingPrice);
 });
 
-test('4G GPS 車輛定位器：駕駛科技、售價 9,900、成本與獎金還沒提供所以待補成本；舊選單升級會補上', async () => {
+test('4G GPS 車輛定位器：駕駛科技、售價 9,900、成本 8,400（2027 清單 2026-12-04）；舊選單升級會補上', async () => {
   const { resolveQuotePresets } = await import('./crm.js');
   const it = resolveQuotePresets(null).addons.find((a) => a.id === 'qa-gps-a18');
   assert.equal(it.cat, '駕駛科技');
   assert.equal(it.price, 9900);
   assert.ok(!it.pendingPrice);
   assert.match(it.desc, /永久保固/);
-  assert.equal(normalizeCostCatalog(null).addons['qa-gps-a18'], undefined);
+  assert.equal(normalizeCostCatalog(null).addons['qa-gps-a18'].cost, 8400);
   const old = resolveQuotePresets({ _catalog: 'kavan-2026-v50', addonCategories: ['駕駛科技'], addons: [
     { id: 'qa-tpms-6', cat: '駕駛科技', name: '6輪胎壓偵測器', price: 5000 },
   ] }).addons;
