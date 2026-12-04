@@ -386,3 +386,27 @@ export function applyBindings(items = [], rules = []) {
   });
   return { items: out, changed };
 }
+
+/**
+ * 依廠商分區（一家一區，方便一次聯絡同一家）：只看使用者「指定」的廠商；沒指定的放最前面「未指定廠商」。
+ * 公司自己處理的已不在 stockByCase 內。每列帶客戶與等車資訊（同 stockByKind）。
+ */
+export function stockBySupplier(entries = [], suppliers = []) {
+  const groups = new Map();
+  for (const entry of entries) {
+    for (const row of entry.rows) {
+      const sup = row.supplierId ? suppliers.find((x) => x.id === row.supplierId) : null;
+      const key = sup ? `s:${sup.id}` : row.supplierId ? 's:gone' : 'none';
+      const g = groups.get(key) || { key, supplier: sup || null, label: sup ? sup.name : row.supplierId ? '（廠商已刪除）' : '⚠ 未指定廠商', rows: [] };
+      g.rows.push({ ...row, caseId: entry.caseId, dealId: entry.dealId, deal: entry.deal, clientName: entry.clientName,
+        awaiting: entry.awaiting, expectedCarMonth: entry.expectedCarMonth, urgent: entry.urgent, days: entry.days });
+      groups.set(key, g);
+    }
+  }
+  return [...groups.values()].map((g) => ({
+    ...g,
+    rows: g.rows.sort((a, b) => Number(b.urgent) - Number(a.urgent) || (a.days == null) - (b.days == null) || (a.days ?? 0) - (b.days ?? 0)
+      || a.clientName.localeCompare(b.clientName, 'zh-Hant')),
+    missing: g.rows.filter((r) => !isSettledStock(r)).length,
+  })).sort((a, b) => (a.key === 'none' ? -1 : 0) - (b.key === 'none' ? -1 : 0) || a.label.localeCompare(b.label, 'zh-Hant'));
+}

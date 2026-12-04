@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { getStageTiming, getWaitingOn, normalizeDeliveryWorkflow } from './delivery.js';
-import { stockAlert } from './stock.js';
+import { stockAlert, isFinishedStock } from './stock.js';
 
 /** 沒排追蹤日、又這麼多天沒動靜的案件，視為「太久沒追」。 */
 export const STALE_CASE_DAYS = 14;
@@ -452,6 +452,16 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
         names.push(item.name);
         inquiriesByDate.set(item.followUpDate, names);
       });
+      // 預計安裝日（使用者排的）：到那天進今天；做完／公司處理／隱藏的不提醒
+      const installByDate = new Map();
+      (deal.stockItems || []).filter((item) => item.installDate && !isFinishedStock(item)).forEach((item) => {
+        const names = installByDate.get(item.installDate) || [];
+        names.push(item.name);
+        installByDate.set(item.installDate, names);
+      });
+      for (const [due, names] of installByDate) push({ id: `stock-install:${deal.id}:${due}`, sourceType: 'stock-alert', sourceId: deal.id,
+        title: `預計安裝：${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}`,
+        due, state: 'todo', caseId: linkedCase.id, clientId: deal.clientId, clientName, caseTitle: linkedCase.title || '' });
       for (const [due, names] of inquiriesByDate) push({ id: `stock-followup:${deal.id}:${due}`, sourceType: 'stock-alert', sourceId: deal.id,
         title: `追問廠商：${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}`,
         due, state: 'todo', caseId: linkedCase.id, clientId: deal.clientId, clientName, caseTitle: linkedCase.title || '' });

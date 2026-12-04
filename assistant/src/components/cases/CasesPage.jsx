@@ -19,7 +19,7 @@ import ClientPhotos from '../crm/ClientPhotos';
 import { sheetHasContent, normalizeSheet } from '../../utils/optionSheet';
 import { ClientPicker, ConfirmDeleteButton, ChipSelect } from '../ui';
 import {
-  stockAlert, stockByCase, stockByKind, unlistedStockItems, vendorSequence, supplierForItem, isCompanyHandled, statusOptions, stockStatus, displayStatus, statusLabel, nextStatus, isSettledStock, stockTrack, switchTrack, statusPatch, TRACK_LABELS,
+  stockAlert, stockByCase, stockByKind, unlistedStockItems, vendorSequence, supplierForItem, isCompanyHandled, stockBySupplier, needsSupplier, statusOptions, stockStatus, displayStatus, statusLabel, nextStatus, isSettledStock, stockTrack, switchTrack, statusPatch, TRACK_LABELS,
 } from '../../utils/stock';
 
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
@@ -217,6 +217,13 @@ function VendorInfo({ row, seq, disabled, onChange }) {
     <div>
       {seq ? <p className="mt-1"><span className="badge border border-copper/50 bg-copper/10 text-[11px] font-bold text-copper">第 {seq} 步</span></p> : null}
       <SupplierPicker row={row} disabled={disabled} onUpdate={onChange} />
+      {!isCompanyHandled(row) && (
+        <label className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-ink-3">📅 預計安裝日
+          <input type="date" value={row.installDate || ''} disabled={disabled} aria-label={`${row.name}預計安裝日`}
+            onChange={(e) => onChange({ installDate: e.target.value })} className="min-h-10 min-w-0 flex-1 text-sm font-normal" />
+          {row.installDate && <button type="button" disabled={disabled} onClick={() => onChange({ installDate: '' })} className="min-h-10 px-2 text-ink-3 underline">清除</button>}
+        </label>
+      )}
     </div>
   );
 }
@@ -232,12 +239,16 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
   const [mode, setMode] = useState('customer');
   const [who, setWho] = useState(''); // 只看某位客戶（案件 id）；空白＝全部
   const [onlyUrgent, setOnlyUrgent] = useState(false);
+  const [onlyNoSupplier, setOnlyNoSupplier] = useState(false);
   const [saving, setSaving] = useState('');
   const [error, setError] = useState('');
   const [batch, setBatch] = useState(null); // { key, status }：等待確認的整區批次
   const all = useMemo(() => stockByCase(deals, cases), [deals, cases]);
-  const list = useMemo(() => all.filter((entry) => (!who || entry.caseId === who) && (!onlyUrgent || entry.urgent)), [all, who, onlyUrgent]);
+  const noSupplierCount = all.reduce((n, entry) => n + entry.rows.filter(needsSupplier).length, 0);
+  const list = useMemo(() => all.filter((entry) => (!who || entry.caseId === who) && (!onlyUrgent || entry.urgent))
+    .map((entry) => (onlyNoSupplier ? { ...entry, rows: entry.rows.filter(needsSupplier) } : entry)).filter((entry) => entry.rows.length), [all, who, onlyUrgent, onlyNoSupplier]);
   const groups = useMemo(() => stockByKind(list), [list]);
+  const supplierGroups = useMemo(() => stockBySupplier(list, suppliers), [list, suppliers]);
   const urgentCount = all.filter((entry) => entry.urgent).length;
   // 報價裡有、但配件核對表還沒列入的項目（例：以前「其他費用」裡打的帆布沒被算進來）
   const unlisted = useMemo(() => {
@@ -289,8 +300,8 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
       <div className="card p-4">
         <h2 className="font-bold text-ink">尚缺配件</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-3">只列已指定成交報價、還沒完工的案件。直接在這裡改狀態，不用進案件。外包：未聯繫→已聯繫→廠商已施作→已確認→已回報客戶；改裝部：缺貨中→有庫存尚未安裝→已安裝。</p>
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-bdr bg-s2 p-1">
-          {[['customer', '依客戶'], ['part', '依配件（同類一起處理）']].map(([key, label]) => <button key={key} type="button" onClick={() => setMode(key)} className={`min-h-10 rounded-lg text-xs font-bold ${mode === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-bdr bg-s2 p-1">
+          {[['customer', '依客戶'], ['part', '依配件'], ['supplier', '依廠商']].map(([key, label]) => <button key={key} type="button" onClick={() => setMode(key)} className={`min-h-10 rounded-lg text-xs font-bold ${mode === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <ChipSelect aria-label="只看某位客戶" value={who} onChange={(e) => setWho(e.target.value)} className="min-h-11 min-w-0 flex-1 text-sm">
@@ -299,6 +310,8 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
           </ChipSelect>
           <button type="button" aria-pressed={onlyUrgent} onClick={() => setOnlyUrgent((v) => !v)} disabled={urgentCount === 0 && !onlyUrgent}
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold disabled:opacity-40 ${onlyUrgent ? 'border-danger bg-danger text-white' : 'border-bdr bg-s1 text-ink-2'}`}>只看急件（{urgentCount}）</button>
+          <button type="button" aria-pressed={onlyNoSupplier} onClick={() => setOnlyNoSupplier((v) => !v)} disabled={noSupplierCount === 0 && !onlyNoSupplier}
+            className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold disabled:opacity-40 ${onlyNoSupplier ? 'border-warn bg-warn text-black' : 'border-bdr bg-s1 text-ink-2'}`}>只看未指定廠商（{noSupplierCount}）</button>
         </div>
       </div>
       {unlisted.length > 0 && (
@@ -338,6 +351,36 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
               ))}
             </div>
           </article>
+        )))}
+
+      {mode === 'supplier' && (supplierGroups.length === 0
+        ? <p className="card p-4 text-sm text-ink-2">目前沒有待處理的配件。</p>
+        : supplierGroups.map((group) => (
+          <div key={group.key} className={`card p-4 ${group.key === 'none' ? 'border-warn/60' : ''}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-base font-bold text-ink">{group.key === 'none' ? group.label : `🤝 ${group.label}`}</p>
+                <p className="text-xs text-ink-3">{group.rows.length} 項・{new Set(group.rows.map((row) => row.caseId)).size} 位客戶{group.supplier?.contact ? `・${group.supplier.contact}` : ''}
+                  {group.supplier?.phone ? <a href={`tel:${group.supplier.phone}`} className="ml-1 font-bold text-accent" aria-label={`撥打${group.label}`}>📞 {group.supplier.phone}</a> : null}</p>
+              </div>
+              <strong className={`shrink-0 text-sm ${group.missing ? 'text-danger' : 'text-ok'}`}>{group.missing ? `尚缺 ${group.missing}` : '都到齊了'}</strong>
+            </div>
+            <div className="mt-2 space-y-2">
+              {group.rows.map((row) => (
+                <div key={`${row.dealId}:${row.id}`} className="rounded-xl border border-bdr bg-s2 p-3">
+                  <button type="button" onClick={() => onOpenCase(row.caseId)} className="flex w-full flex-wrap items-center gap-1.5 text-left text-sm font-bold text-ink">
+                    {row.clientName || '未命名客戶'}{row.urgent && <span className="badge bg-danger text-white">急</span>}
+                    {row.awaiting && <CarBadge entry={{ awaiting: true, expectedCarMonth: row.expectedCarMonth }} />}
+                    <span className="ml-auto text-ink-3">›</span>
+                  </button>
+                  <p className="mt-0.5 text-xs text-ink-2">{row.name}{row.specification ? `・${row.specification}` : ''}{(Number(row.quantity) || 1) > 1 ? ` × ${row.quantity}` : ''}</p>
+                  {row.note && <p className="text-[11px] text-ink-3">{row.note}</p>}
+                  <VendorInfo row={row} seq={null} disabled={saving === row.id} onChange={(patch) => change({ deal: row.deal }, row.id, patch)} />
+                  <StockActions row={row} awaiting={row.awaiting} disabled={saving === row.id} onChange={(patch) => change({ deal: row.deal }, row.id, patch)} />
+                </div>
+              ))}
+            </div>
+          </div>
         )))}
 
       {mode === 'part' && (groups.length === 0

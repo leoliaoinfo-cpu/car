@@ -277,3 +277,11 @@ test('指定廠商／公司處理／綁定規則', async () => {
   const r = applyBindings([{ id: '5', name: '燈', track: 'inhouse' }, { id: '6', name: '燈', track: 'inhouse', supplierId: 'a' }, canvas], rules);
   assert.equal(r.items[0].handler, 'company'); assert.equal(r.items[1].supplierId, 'a'); assert.equal(r.items[2], canvas); assert.equal(r.changed, true);
 });
+
+test('依廠商分區：未指定在最前、指定的各一區', async () => {
+  const { stockBySupplier } = await import('./stock.js');
+  const sup = [{ id: 'a', name: '甲' }];
+  const rows = [{ id: '1', name: 'x', supplierId: 'a' }, { id: '2', name: 'y' }, { id: '3', name: 'z', supplierId: 'a' }];
+  const g = stockBySupplier([{ caseId: 'c', dealId: 'd', deal: {}, clientName: '客', rows }], sup);
+  assert.equal(g[0].key, 'none'); assert.equal(g[0].rows.length, 1); assert.equal(g[1].rows.length, 2);
+});
