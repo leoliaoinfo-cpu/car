@@ -110,3 +110,15 @@ test('2027 清單 2026-12-04：消光／珍珠與素色的組合價、成本都�
     assert.equal(costs[paint].cost + costs['qa-paintm'].cost, matte - 3000);
   }
 });
+
+test('12.3吋旗艦機：四錄／環景擇一（清單有 12.3吋環景），舊選單同名同價自動改名並補選項', () => {
+  const a = presets.find((x) => x.id === 'qa-android-flagship');
+  assert.deepEqual(a.choices, ['四錄', '環景']);
+  assert.equal(a.choiceLabel, '影像系統');
+  assert.equal(a.price, 43800);
+  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v65', addonCategories: ['駕駛科技'], addons: [
+    { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓四錄旗艦機（含K2500專用底座）', price: 43800 },
+  ] }).addons.find((x) => x.id === 'qa-android-flagship');
+  assert.deepEqual(old.choices, ['四錄', '環景']);
+  assert.match(old.name, /四錄／環景擇一/);
+});
