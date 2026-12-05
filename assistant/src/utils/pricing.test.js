@@ -792,7 +792,7 @@ test('customized bundle keeps cost unknown when any retained component has no co
       id: 'q-custom-bundle-missing-cost',
       items: [{
         id: 'bundle', kind: 'addon', catalogId: 'qa-double-cab-package', name: '雙廂高階套裝', price: 45800,
-        bundlePricingMode: 'components', bundleIncludedIds: ['qa-omega', 'qa-reverse-radar', 'qa-tail'],
+        bundlePricingMode: 'components', bundleIncludedIds: ['qa-omega', 'qa-spring', 'qa-tail'],
       }],
     },
     costCatalog: null,
@@ -1534,4 +1534,10 @@ test('通用的「貨斗橡膠底板」已刪除：預設選單沒有，舊選�
   ] }).addons;
   assert.equal(old.some((a) => a.id === 'qa-floor-rubber'), false);
   assert.equal(old.filter((a) => a.id.startsWith('qa-floor-rubber-')).length, 6);
+});
+
+test('倒車雷達成本 3,000：新成本表有、舊成本表升級補上、手填過的不蓋', () => {
+  assert.equal(normalizeCostCatalog(null).addons['qa-reverse-radar'].cost, 3000);
+  assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: {} }).addons['qa-reverse-radar'].cost, 3000);
+  assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: { 'qa-reverse-radar': { cost: 2800 } } }).addons['qa-reverse-radar'].cost, 2800);
 });

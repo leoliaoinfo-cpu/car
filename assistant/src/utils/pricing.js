@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 26;
+const COST_CATALOG_VERSION = 27;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -268,6 +268,8 @@ const V26_ADDON_COSTS = {
   'qa-android-flagship': { cost: 35300 },   // 12.3吋（舊 34,800）
   'qa-toolbox-side': { cost: 7180 },        // 清單「PP工具箱 大」8,680／7,180（舊為八折 6,944）
 };
+// 倒車雷達成本 3,000（使用者 2026-12-05，只補沒有的）
+const V27_FILL_ADDON_COSTS = { 'qa-reverse-radar': { cost: 3000 } };
 const V26_FILL_ADDON_COSTS = {
   'qa-toolbox-side-small': { cost: 6000 }, 'qa-side-dr-yellow': { cost: 22800 }, 'qa-reverse-buzzer': { cost: 1300 },
   'qa-gps-a18': { cost: 8400 }, 'qa-turn': { cost: 1000 },
@@ -298,6 +300,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V24_ADDON_COSTS,
   ...V25_ADDON_COSTS,
   ...V26_FILL_ADDON_COSTS,
+  ...V27_FILL_ADDON_COSTS,
   ...V26_ADDON_COSTS,
 };
 
@@ -760,6 +763,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 24 ? V24_ADDON_COSTS : {}),
     ...(row && previousVersion < 25 ? V25_ADDON_COSTS : {}),
     ...(row && previousVersion < 26 ? V26_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 27 ? V27_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
