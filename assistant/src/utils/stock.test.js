@@ -285,3 +285,28 @@ test('依廠商分區：未指定在最前、指定的各一區', async () => {
   const g = stockBySupplier([{ caseId: 'c', dealId: 'd', deal: {}, clientName: '客', rows }], sup);
   assert.equal(g[0].key, 'none'); assert.equal(g[0].rows.length, 1); assert.equal(g[1].rows.length, 2);
 });
+
+test('配件總整理：同種配件合併、含已完成的、隱藏與報價資訊不算、已交車案件不算', async () => {
+  const { stockSummary } = await import('./stock.js');
+  const cases = [
+    { id: 'c1', status: 'active', clientName: '甲' }, { id: 'c2', status: 'active', clientName: '乙', awaitingCar: true },
+    { id: 'c3', status: 'completed', clientName: '丙' },
+  ];
+  const mk = (id, caseId, items) => ({ id, caseId, quoteId: 'q', clientName: caseId, stockItems: items });
+  const deals = [
+    mk('d1', 'c1', [
+      { id: 'a', catalogId: 'qa-android-flagship', name: '旗艦機', track: 'inhouse', status: 'todo' },
+      { id: 'b', catalogId: 'qa-led', name: 'LED', track: 'inhouse', status: 'installed' },
+      { id: 'h', name: '隱藏的', hidden: true }, { id: 'i', name: '領牌費', info: true },
+    ]),
+    mk('d2', 'c2', [{ id: 'a2', catalogId: 'qa-android-flagship', name: '旗艦機', track: 'inhouse', status: 'ready', quantity: 2 }]),
+    mk('d3', 'c3', [{ id: 'x', catalogId: 'qa-android-flagship', name: '旗艦機', track: 'inhouse', status: 'todo' }]),
+  ];
+  const sum = stockSummary(deals, cases);
+  assert.equal(sum.carCount, 2);
+  assert.equal(sum.quantity, 4);
+  assert.deepEqual([sum.done, sum.ready, sum.missing], [1, 2, 1]);
+  const flagship = sum.sections.flatMap((s) => s.parts).find((p) => p.key === 'qa-android-flagship');
+  assert.equal(flagship.quantity, 3);
+  assert.equal(flagship.rows.length, 2);
+});

@@ -410,3 +410,63 @@ export function stockBySupplier(entries = [], suppliers = []) {
     missing: g.rows.filter((r) => !isSettledStock(r)).length,
   })).sort((a, b) => (a.key === 'none' ? -1 : 0) - (b.key === 'none' ? -1 : 0) || a.label.localeCompare(b.label, 'zh-Hant'));
 }
+
+/**
+ * 配件總整理（使用者 2026-12-05）：尚未交車（含等車中）的成交案件，所有配件合計。
+ * 不像「尚缺配件」只列沒做完的——這裡連已完成的也算，才看得出「這種配件總共要幾個、到齊幾個」。
+ * 同一種配件（型錄代碼，沒有就用品名）合併，依 stockKind 分區；每列帶各客戶的明細。
+ * 隱藏的與「報價資訊」（領牌費等）不算。
+ */
+export function stockSummary(deals = [], cases = []) {
+  const activeCases = new Map(cases.filter((item) => !item.deletedAt && !['completed', 'closed'].includes(item.status)).map((item) => [item.id, item]));
+  const parts = new Map();
+  const customers = new Set();
+  for (const deal of deals) {
+    if (!deal.quoteId || deal.caseArchivedAt) continue;
+    const caseItem = activeCases.get(deal.caseId);
+    if (!caseItem) continue;
+    const awaiting = awaitingCar(caseItem);
+    const clientName = deal.clientName || caseItem.clientName || '未命名客戶';
+    for (const item of deal.stockItems || []) {
+      if (item.hidden || item.info) continue;
+      customers.add(caseItem.id);
+      const key = item.catalogId || String(item.name || '').trim();
+      const kind = stockKind(item);
+      const part = parts.get(key) || { key, name: item.name, kind, quantity: 0, done: 0, ready: 0, missing: 0, rows: [] };
+      const qty = Number(item.quantity) || 1;
+      const state = isFinishedStock(item) ? 'done' : isSettledStock(item) ? 'ready' : 'missing';
+      part.quantity += qty;
+      part[state] += qty;
+      part.rows.push({ ...item, quantity: qty, state, caseId: caseItem.id, dealId: deal.id, clientName, awaiting, expectedCarMonth: caseItem.expectedCarMonth || '' });
+      parts.set(key, part);
+    }
+  }
+  const catOrder = DEFAULT_QUOTE_PRESETS.addonCategories || [];
+  const rank = (kind) => {
+    if (kind.track === 'vendor') { const i = VENDOR_KINDS.findIndex(([label]) => label === kind.label); return i < 0 ? VENDOR_KINDS.length : i; }
+    const i = catOrder.indexOf(kind.label);
+    return 100 + (i < 0 ? 999 : i);
+  };
+  const sections = new Map();
+  for (const part of parts.values()) {
+    const section = sections.get(part.kind.key) || { ...part.kind, parts: [] };
+    section.parts.push(part);
+    sections.set(part.kind.key, section);
+  }
+  const list = [...sections.values()].sort((a, b) => rank(a) - rank(b)).map((section) => ({
+    ...section,
+    quantity: section.parts.reduce((n, p) => n + p.quantity, 0),
+    missing: section.parts.reduce((n, p) => n + p.missing, 0),
+    parts: section.parts.sort((a, b) => b.quantity - a.quantity || String(a.name).localeCompare(String(b.name), 'zh-Hant')),
+  }));
+  const all = [...parts.values()];
+  return {
+    sections: list,
+    carCount: customers.size,
+    kinds: all.length,
+    quantity: all.reduce((n, p) => n + p.quantity, 0),
+    done: all.reduce((n, p) => n + p.done, 0),
+    ready: all.reduce((n, p) => n + p.ready, 0),
+    missing: all.reduce((n, p) => n + p.missing, 0),
+  };
+}

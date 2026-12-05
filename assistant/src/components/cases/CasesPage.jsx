@@ -19,7 +19,7 @@ import ClientPhotos from '../crm/ClientPhotos';
 import { sheetHasContent, normalizeSheet } from '../../utils/optionSheet';
 import { ClientPicker, ConfirmDeleteButton, ChipSelect } from '../ui';
 import {
-  stockAlert, stockByCase, stockByKind, unlistedStockItems, vendorSequence, supplierForItem, isCompanyHandled, stockBySupplier, needsSupplier, statusOptions, stockStatus, displayStatus, statusLabel, nextStatus, isSettledStock, stockTrack, switchTrack, statusPatch, TRACK_LABELS,
+  stockAlert, stockByCase, stockByKind, stockSummary, unlistedStockItems, vendorSequence, supplierForItem, isCompanyHandled, stockBySupplier, needsSupplier, statusOptions, stockStatus, displayStatus, statusLabel, nextStatus, isSettledStock, stockTrack, switchTrack, statusPatch, TRACK_LABELS,
 } from '../../utils/stock';
 
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
@@ -248,6 +248,7 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
   const list = useMemo(() => all.filter((entry) => (!who || entry.caseId === who) && (!onlyUrgent || entry.urgent))
     .map((entry) => (onlyNoSupplier ? { ...entry, rows: entry.rows.filter(needsSupplier) } : entry)).filter((entry) => entry.rows.length), [all, who, onlyUrgent, onlyNoSupplier]);
   const groups = useMemo(() => stockByKind(list), [list]);
+  const summary = useMemo(() => stockSummary(deals, cases), [deals, cases]);
   const supplierGroups = useMemo(() => stockBySupplier(list, suppliers), [list, suppliers]);
   const urgentCount = all.filter((entry) => entry.urgent).length;
   // 報價裡有、但配件核對表還沒列入的項目（例：以前「其他費用」裡打的帆布沒被算進來）
@@ -300,10 +301,10 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
       <div className="card p-4">
         <h2 className="font-bold text-ink">尚缺配件</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-3">只列已指定成交報價、還沒完工的案件。直接在這裡改狀態，不用進案件。外包：未聯繫→已聯繫→廠商已施作→已確認→已回報客戶；改裝部：缺貨中→有庫存尚未安裝→已安裝。</p>
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-bdr bg-s2 p-1">
-          {[['customer', '依客戶'], ['part', '依配件'], ['supplier', '依廠商']].map(([key, label]) => <button key={key} type="button" onClick={() => setMode(key)} className={`min-h-10 rounded-lg text-xs font-bold ${mode === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
+        <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-bdr bg-s2 p-1">
+          {[['customer', '依客戶'], ['part', '依配件'], ['supplier', '依廠商'], ['summary', '總整理']].map(([key, label]) => <button key={key} type="button" onClick={() => setMode(key)} className={`min-h-10 rounded-lg text-xs font-bold ${mode === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        {mode !== 'summary' && <div className="mt-2 flex flex-wrap items-center gap-2">
           <ChipSelect aria-label="只看某位客戶" value={who} onChange={(e) => setWho(e.target.value)} className="min-h-11 min-w-0 flex-1 text-sm">
             <option value="">全部客戶（{all.length}）</option>
             {all.map((entry) => <option key={entry.caseId} value={entry.caseId}>{entry.clientName}{entry.urgent ? '・急' : entry.awaiting ? `・等車${entry.expectedCarMonth ? ` ${carMonthLabel(entry.expectedCarMonth)}` : ''}` : ''}</option>)}
@@ -312,7 +313,7 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold disabled:opacity-40 ${onlyUrgent ? 'border-danger bg-danger text-white' : 'border-bdr bg-s1 text-ink-2'}`}>只看急件（{urgentCount}）</button>
           <button type="button" aria-pressed={onlyNoSupplier} onClick={() => setOnlyNoSupplier((v) => !v)} disabled={noSupplierCount === 0 && !onlyNoSupplier}
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold disabled:opacity-40 ${onlyNoSupplier ? 'border-warn bg-warn text-black' : 'border-bdr bg-s1 text-ink-2'}`}>只看未指定廠商（{noSupplierCount}）</button>
-        </div>
+        </div>}
       </div>
       {unlisted.length > 0 && (
         <div className="rounded-xl border border-warn/50 bg-warn/15 p-3 text-xs text-black">
@@ -382,6 +383,50 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
             </div>
           </div>
         )))}
+
+      {mode === 'summary' && (summary.quantity === 0
+        ? <p className="card p-4 text-sm text-ink-2">目前沒有尚未交車的成交配件。</p>
+        : (
+          <>
+            <div className="card p-4">
+              <p className="text-sm font-bold text-ink">尚未交車 {summary.carCount} 台，共 {summary.kinds} 種、{summary.quantity} 件配件</p>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-lg bg-ok/15 p-2"><p className="text-lg font-bold text-ok">{summary.done}</p><p className="text-[11px] text-ink-2">已完成</p></div>
+                <div className="rounded-lg bg-warn/20 p-2"><p className="text-lg font-bold text-black">{summary.ready}</p><p className="text-[11px] text-ink-2">已備妥待裝</p></div>
+                <div className="rounded-lg bg-danger/10 p-2"><p className="text-lg font-bold text-danger">{summary.missing}</p><p className="text-[11px] text-ink-2">尚缺</p></div>
+              </div>
+            </div>
+            {summary.sections.map((section) => (
+              <div key={section.key} className="card p-4">
+                <p className="flex flex-wrap items-center gap-1.5 text-base font-bold text-ink">
+                  <span className={`badge ${section.track === 'vendor' ? 'bg-copper/15 text-copper' : 'bg-teal/15 text-teal'}`}>{TRACK_LABELS[section.track]}</span>{section.label}
+                  <span className="ml-auto text-xs font-normal text-ink-3">{section.quantity} 件{section.missing ? `・尚缺 ${section.missing}` : '・都到齊'}</span>
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {section.parts.map((part) => (
+                    <details key={part.key} className="rounded-xl border border-bdr bg-s2">
+                      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+                        <span className="min-w-0 flex-1 font-bold text-ink">{part.name}</span>
+                        <span className="shrink-0 text-base font-bold text-ink">× {part.quantity}</span>
+                        <span className="shrink-0 text-[11px] text-ink-3">{part.done ? `完成${part.done} ` : ''}{part.ready ? `備妥${part.ready} ` : ''}{part.missing ? <b className="text-danger">缺{part.missing}</b> : ''}</span>
+                      </summary>
+                      <div className="space-y-1 border-t border-bdr px-3 py-2">
+                        {part.rows.map((row) => (
+                          <button key={`${row.dealId}:${row.id}`} type="button" onClick={() => onOpenCase(row.caseId)} className="flex w-full flex-wrap items-center gap-x-2 text-left text-xs text-ink-2">
+                            <span className="font-bold text-ink">{row.clientName}</span>
+                            {row.awaiting && <CarBadge entry={{ awaiting: true, expectedCarMonth: row.expectedCarMonth }} />}
+                            <span>{row.specification ? `${row.specification}・` : ''}{row.quantity > 1 ? `× ${row.quantity}・` : ''}{statusLabel(row)}</span>
+                            <span className={`ml-auto font-bold ${row.state === 'missing' ? 'text-danger' : row.state === 'ready' ? 'text-black' : 'text-ok'}`}>{row.state === 'done' ? '完成' : row.state === 'ready' ? '備妥' : '尚缺'}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </>
+        ))}
 
       {mode === 'part' && (groups.length === 0
         ? <p className="card p-4 text-sm text-ink-2">{who || onlyUrgent ? '這個條件下沒有待處理的配件。' : '目前沒有待備的配件。'}</p>

@@ -460,10 +460,10 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
         installByDate.set(item.installDate, names);
       });
       for (const [due, names] of installByDate) push({ id: `stock-install:${deal.id}:${due}`, sourceType: 'stock-alert', sourceId: deal.id,
-        title: `預計安裝：${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}`,
+        title: `預計安裝（配件）：${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}`,
         due, state: 'todo', caseId: linkedCase.id, clientId: deal.clientId, clientName, caseTitle: linkedCase.title || '' });
       for (const [due, names] of inquiriesByDate) push({ id: `stock-followup:${deal.id}:${due}`, sourceType: 'stock-alert', sourceId: deal.id,
-        title: `追問廠商：${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}`,
+        title: `追廠商（${names.slice(0, 2).join('、')}${names.length > 2 ? `等 ${names.length} 項` : ''}）：問進度`,
         due, state: 'todo', caseId: linkedCase.id, clientId: deal.clientId, clientName, caseTitle: linkedCase.title || '' });
     }
     const workflow = normalizeDeliveryWorkflow(deal);
