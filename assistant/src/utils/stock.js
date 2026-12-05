@@ -421,6 +421,7 @@ export function stockSummary(deals = [], cases = []) {
   const activeCases = new Map(cases.filter((item) => !item.deletedAt && !['completed', 'closed'].includes(item.status)).map((item) => [item.id, item]));
   const parts = new Map();
   const customers = new Set();
+  const cars = new Map();
   for (const deal of deals) {
     if (!deal.quoteId || deal.caseArchivedAt) continue;
     const caseItem = activeCases.get(deal.caseId);
@@ -430,6 +431,10 @@ export function stockSummary(deals = [], cases = []) {
     for (const item of deal.stockItems || []) {
       if (item.hidden || item.info) continue;
       customers.add(caseItem.id);
+      const car = cars.get(caseItem.id) || { caseId: caseItem.id, clientName, awaiting, expectedCarMonth: caseItem.expectedCarMonth || '', quantity: 0, missing: 0 };
+      car.quantity += Number(item.quantity) || 1;
+      if (!isSettledStock(item)) car.missing += Number(item.quantity) || 1;
+      cars.set(caseItem.id, car);
       const key = item.catalogId || String(item.name || '').trim();
       const kind = stockKind(item);
       const part = parts.get(key) || { key, name: item.name, kind, quantity: 0, done: 0, ready: 0, missing: 0, rows: [] };
@@ -462,6 +467,7 @@ export function stockSummary(deals = [], cases = []) {
   const all = [...parts.values()];
   return {
     sections: list,
+    cars: [...cars.values()].sort((a, b) => a.clientName.localeCompare(b.clientName, 'zh-Hant')),
     carCount: customers.size,
     kinds: all.length,
     quantity: all.reduce((n, p) => n + p.quantity, 0),

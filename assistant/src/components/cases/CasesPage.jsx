@@ -390,6 +390,14 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
           <>
             <div className="card p-4">
               <p className="text-sm font-bold text-ink">尚未交車 {summary.carCount} 台，共 {summary.kinds} 種、{summary.quantity} 件配件</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {summary.cars.map((car) => (
+                  <button key={car.caseId} type="button" onClick={() => onOpenCase(car.caseId)} className="flex items-center gap-1 rounded-lg border border-bdr bg-s2 px-2 py-1 text-xs font-bold text-ink">
+                    {car.clientName}{car.awaiting && <CarBadge entry={{ awaiting: true, expectedCarMonth: car.expectedCarMonth }} />}
+                    <span className="font-normal text-ink-3">{car.quantity} 件{car.missing ? <b className="text-danger">・缺{car.missing}</b> : ''}</span>
+                  </button>
+                ))}
+              </div>
               <div className="mt-2 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg bg-ok/15 p-2"><p className="text-lg font-bold text-ok">{summary.done}</p><p className="text-[11px] text-ink-2">已完成</p></div>
                 <div className="rounded-lg bg-warn/20 p-2"><p className="text-lg font-bold text-black">{summary.ready}</p><p className="text-[11px] text-ink-2">已備妥待裝</p></div>
@@ -405,10 +413,13 @@ function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSav
                 <div className="mt-2 space-y-1.5">
                   {section.parts.map((part) => (
                     <details key={part.key} className="rounded-xl border border-bdr bg-s2">
-                      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+                      <summary className="cursor-pointer list-none px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+                        <span className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 font-bold text-ink">{part.name}</span>
                         <span className="shrink-0 text-base font-bold text-ink">× {part.quantity}</span>
                         <span className="shrink-0 text-[11px] text-ink-3">{part.done ? `完成${part.done} ` : ''}{part.ready ? `備妥${part.ready} ` : ''}{part.missing ? <b className="text-danger">缺{part.missing}</b> : ''}</span>
+                        </span>
+                      <span className="mt-0.5 block text-xs text-ink-2">{[...new Set(part.rows.map((row) => row.clientName))].map((n) => { const q = part.rows.filter((row) => row.clientName === n).reduce((t, row) => t + row.quantity, 0); return q > 1 ? `${n}×${q}` : n; }).join('、')}</span>
                       </summary>
                       <div className="space-y-1 border-t border-bdr px-3 py-2">
                         {part.rows.map((row) => (
