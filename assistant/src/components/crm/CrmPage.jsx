@@ -13,6 +13,8 @@ import { Field, ChipSelect } from '../ui';
 import dayjs from 'dayjs';
 import { stockAlert } from '../../utils/stock';
 import { clientStatus, CLIENT_GROUPS } from '../../utils/tracking';
+import { caseColor, caseModelText, purchaseOrdinals } from '../../utils/carTags';
+import CarTags from '../CarTags';
 import { isAwaitingCar, carMonthLabel } from '../../utils/cases';
 
 const SORT_OPTIONS = [
@@ -21,7 +23,7 @@ const SORT_OPTIONS = [
   { value: 'intent', label: '意願度' },
 ];
 
-const ITEM_HEIGHT = 92; // px for desktop row / card（2026-12-07 字放大）
+const ITEM_HEIGHT = 116; // px for desktop row / card（2026-12-07 字放大）
 const STATUS_PILL = {
   new: 'bg-teal text-on-accent', follow_up: 'bg-gold text-black', won: 'bg-copper text-white',
   delivery: 'bg-accent text-on-accent', completed: 'bg-ok text-white', closed: 'bg-ink-3 text-white', none: 'bg-s3 text-ink-2',
@@ -147,6 +149,7 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
       .filter((c) => group === 'all' || statusByClient.get(c.id)?.group === group)
       .sort((a, b) => (GROUP_ORDER[statusByClient.get(a.id)?.group] ?? 9) - (GROUP_ORDER[statusByClient.get(b.id)?.group] ?? 9) || pos.get(a.id) - pos.get(b.id));
   }, [clients, cases, filter, sortKey, search, thresholds, group, statusByClient]);
+  const ordinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
   const groupCounts = useMemo(() => {
     const out = { all: clients.length };
     for (const c of clients) { const g = statusByClient.get(c.id)?.group || 'none'; out[g] = (out[g] || 0) + 1; }
@@ -299,6 +302,9 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
                       stages={stages}
                       cases={cases.filter((item) => item.clientId === client.id && !item.deletedAt)}
                       status={statusByClient.get(client.id)}
+                      deals={deals}
+                      quotes={quoteDrafts}
+                      ordinals={ordinals}
                       selected={selectedId === client.id}
                       selectMode={selectMode}
                       checked={checkedIds.has(client.id)}
@@ -396,16 +402,20 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
 }
 
 // ── ClientRow ─────────────────────────────────────────────────────────────────
-function ClientRow({ client, cats, cases = [], status, selected, selectMode, checked, onClick }) {
+function ClientRow({ client, cats, cases = [], status, deals = [], quotes = [], ordinals = new Map(), selected, selectMode, checked, onClick }) {
   const cat = cats.find((c) => c.id === client.catId);
   const openCases = cases.filter((item) => !['completed', 'closed'].includes(item.status));
   const nextCase = [...openCases].filter((item) => item.nextFollowUpDate).sort((a, b) => a.nextFollowUpDate.localeCompare(b.nextFollowUpDate))[0];
   const main = status?.caseItem;
   const won = status?.group === 'won';
   const awaiting = main && isAwaitingCar(main);
+  const model = main ? caseModelText(main, { deals, quotes }) : '';
+  const color = main ? caseColor(main) : '';
+  const carCount = cases.reduce((n, item) => n + (ordinals.has(item.id) ? 1 : 0), 0);
+  const hasTags = /單廂|雙廂|人座|排/.test(model) || color;
   const detail = [
     client.phone || '',
-    main ? (main.title || CASE_TYPE_LABEL[main.type] || '') : '',
+    main && !hasTags ? (main.title || CASE_TYPE_LABEL[main.type] || '') : '',
     awaiting ? `🚚 等車中${main.expectedCarMonth ? `・${carMonthLabel(main.expectedCarMonth)}` : ''}` : '',
     !won && nextCase ? `下次追蹤 ${formatDate(nextCase.nextFollowUpDate)}` : '',
     openCases.length > 1 ? `${openCases.length} 件進行中` : '',
@@ -428,10 +438,12 @@ function ClientRow({ client, cats, cases = [], status, selected, selectMode, che
           {client.pinned && <span>📌</span>}
           <span className="truncate text-lg font-bold text-ink">{client.name}</span>
           {status && <span className={`shrink-0 rounded-md border-2 border-ink px-2 py-0.5 text-sm font-extrabold leading-tight ${STATUS_PILL[status.pill.tone] || STATUS_PILL.new}`}>{status.pill.text}</span>}
+          {carCount > 1 && <span className="shrink-0 rounded-md bg-ink px-2 py-0.5 text-sm font-extrabold text-white">共 {carCount} 台</span>}
           {client.missedCalls > 0 && (
             <span className={`shrink-0 text-sm px-1 rounded ${client.missedCalls >= 5 ? 'bg-danger/15 text-danger' : 'bg-s3 text-ink-2'}`}>📵{client.missedCalls}</span>
           )}
         </div>
+        {main && <CarTags className="mt-1 max-h-7 overflow-hidden" model={model} color={color} ordinal={ordinals.get(main.id)} />}
         <div className="mt-1 flex items-center gap-2">
           <span className="truncate text-sm text-ink-2">{detail.length ? detail.join('・') : '—'}</span>
           {cat && cat.name !== '一般客戶' && (

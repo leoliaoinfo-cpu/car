@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
+import { caseColor, caseModelText, purchaseOrdinals } from '../../utils/carTags';
+import CarTags from '../CarTags';
 import { CASE_LIST_FILTERS, caseStagePill, caseTrackingParts, compareCaseTracking, getCaseTracking, matchesCaseListFilter } from '../../utils/tracking';
 import { useApp } from '../../context';
 import {
@@ -58,6 +60,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
   }, [startNewToken, onStartConsumed]);
 
   const workQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events }), [workItems, tasks, clients, deals, cases, events]);
+  const carOrdinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const source = filter === 'deleted' ? deletedCases : cases;
@@ -146,6 +149,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                     </div>
                     <h2 className="font-bold text-ink mt-2 truncate">{item.clientName || '未命名客戶'}</h2>
                     <p className="text-sm text-ink-2 truncate">{item.title || '未命名案件'}</p>
+                    <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes: quoteDrafts })} color={caseColor(item)} ordinal={carOrdinals.get(item.id)} />
                   </div>
                   <span className="text-ink-3">›</span>
                 </div>
@@ -943,6 +947,35 @@ function CaseEditSheet({ item, currentPipeline = 'new', workItems = [], hasLinke
   );
 }
 
+// 車型／車色標籤＋填車色（使用者 2026-12-07：車型跟顏色要標籤化一目了然）
+function CarColorCard({ item, deals, quotes, onSaveCase }) {
+  const { cases = [] } = useApp();
+  const current = caseColor(item);
+  const [draft, setDraft] = useState(current);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setDraft(caseColor(item)); }, [item.id, item.carColor, item.optionSheet?.color]);
+  const recent = useMemo(() => [...new Set(cases.map((row) => caseColor(row)).filter(Boolean))].slice(0, 8), [cases]);
+  const ordinal = useMemo(() => purchaseOrdinals(cases, deals).get(item.id), [cases, deals, item.id]);
+  async function save(value) {
+    const next = String(value || '').trim();
+    if (next === String(item.carColor || '').trim()) return;
+    setSaving(true);
+    try { await onSaveCase({ ...item, carColor: next, updatedAt: new Date().toISOString() }); } finally { setSaving(false); }
+  }
+  return (
+    <section className="card p-4">
+      <p className="text-[11px] font-bold text-ink-2">車型・車色</p>
+      <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes })} color={current} ordinal={ordinal} />
+      <div className="mt-2 flex items-center gap-2">
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => save(draft)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+          placeholder="車色（例：珍珠白）" aria-label="車色" className="min-h-11 min-w-0 flex-1" />
+        {saving && <span className="shrink-0 text-xs text-ink-3">儲存中…</span>}
+      </div>
+      {recent.filter((c) => c !== current).length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{recent.filter((c) => c !== current).map((c) => <button key={c} type="button" onClick={() => { setDraft(c); save(c); }} className="min-h-9 rounded-lg border border-bdr bg-s2 px-2.5 text-xs font-bold text-ink-2">{c}</button>)}</div>}
+    </section>
+  );
+}
+
 function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities, deals, quotes, onClose, onSaveCase, onSaveDeal, onDeleteCase, onSaveWorkItem, onSaveActivity, onSaveTask, onUpdateClient, onOpenClient, onOpenQuote, onOpenOperations }) {
   const { quotePresets } = useApp();
   const [newTitle, setNewTitle] = useState('');
@@ -1121,6 +1154,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
         </header>
 
         <div className="p-3 md:p-5 space-y-4 pb-28">
+          {item.type !== 'modification' && <CarColorCard item={item} deals={deals} quotes={quotes} onSaveCase={onSaveCase} />}
           {item.status === 'closed'
             ? <section className="card border-ink-3/40 bg-s2 p-4"><p className="font-bold text-ink">⏹ 已結案・不追蹤{item.closedReason ? `（${item.closedReason}）` : ''}</p><p className="mt-1 text-xs text-ink-3">這筆案件不會再出現在「今天」。客戶又有興趣時，按下面重新追蹤。</p><button type="button" disabled={closeBusy} onClick={reopenCase} className="btn-primary mt-3 min-h-11 w-full disabled:opacity-50">{closeBusy ? '處理中…' : '重新追蹤（3 天後再聯繫）'}</button></section>
             : <section className={`card p-4 ${item.nextFollowUpDate ? 'border-copper/35' : item.status === 'completed' ? '' : 'border-gold/55 bg-gold/5'}`}>

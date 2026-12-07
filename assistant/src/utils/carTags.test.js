@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals } from './carTags.js';
+
+test('車型拆標籤', () => {
+  assert.deepEqual(modelTags('雙廂6人座 5速手自排'), ['雙廂', '6人座', '手自排']);
+  assert.deepEqual(modelTags('大單廂3人座 5速手自排 4WD'), ['大單廂', '3人座', '手自排', '4WD']);
+  assert.deepEqual(modelTags('改裝報價'), []);
+});
+
+test('車型文字：成交報價優先，其次最新報價、案件名稱', () => {
+  const c = { id: 'k', title: '買車案件', quoteIds: ['q1'] };
+  assert.equal(caseModelText(c, { deals: [{ id: 'd', caseId: 'k', quoteId: 'q2' }], quotes: [{ id: 'q2', model: '單廂3人座' }] }), '單廂3人座');
+  assert.equal(caseModelText(c, { quotes: [{ id: 'q1', model: '雙廂6人座', updatedAt: '2' }, { id: 'x', caseId: 'k', model: '舊', updatedAt: '1' }] }), '雙廂6人座');
+  assert.equal(caseModelText(c, {}), '買車案件');
+});
+
+test('車色：自己填的優先，其次選配表；色點', () => {
+  assert.equal(caseColor({ carColor: '珍珠白', optionSheet: { color: '黑' } }), '珍珠白');
+  assert.equal(caseColor({ optionSheet: { color: '黑' } }), '黑');
+  assert.equal(caseColor({}), '');
+  assert.equal(colorSwatch('珍珠白'), '#f4f4f2');
+  assert.equal(colorSwatch('看不懂'), '');
+});
+
+test('第幾台：同客戶已成交的購車案件依成交日排序，改裝與未成交不算', () => {
+  const cases = [
+    { id: 'a', clientId: 'c', type: 'purchase' }, { id: 'b', clientId: 'c', type: 'purchase' },
+    { id: 'm', clientId: 'c', type: 'modification' }, { id: 'n', clientId: 'c', type: 'purchase' },
+    { id: 'o', clientId: 'z', type: 'purchase' },
+  ];
+  const deals = [
+    { id: 'd1', caseId: 'b', date: '2025-03-01' }, { id: 'd2', caseId: 'a', date: '2026-11-01' },
+    { id: 'd3', caseId: 'm', date: '2026-01-01' }, { id: 'd4', caseId: 'o', date: '2026-01-01' },
+  ];
+  const map = purchaseOrdinals(cases, deals);
+  assert.deepEqual(map.get('b'), { nth: 1, total: 2 });
+  assert.deepEqual(map.get('a'), { nth: 2, total: 2 });
+  assert.equal(map.has('m'), false);
+  assert.equal(map.has('n'), false);
+  assert.deepEqual(map.get('o'), { nth: 1, total: 1 });
+});
