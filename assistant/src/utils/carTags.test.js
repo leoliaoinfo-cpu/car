@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals, BASE_COLORS, caseRepaint, repaintLabel, quoteRepaintHint } from './carTags.js';
 
 test('車型拆標籤', () => {
-  assert.deepEqual(modelTags('雙廂6人座 5速手自排'), ['雙廂', '6人座', '手自排']);
-  assert.deepEqual(modelTags('大單廂3人座 5速手自排 4WD'), ['大單廂', '3人座', '手自排', '4WD']);
+  assert.deepEqual(modelTags('雙廂6人座 5速手自排'), ['雙廂', '手自排']);
+  assert.deepEqual(modelTags('大單廂3人座 5速手自排 4WD'), ['大單廂', '手自排', '4WD']);
   assert.deepEqual(modelTags('改裝報價'), []);
 });
 

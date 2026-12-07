@@ -1,14 +1,12 @@
 // 車型／車色標籤、第幾台（使用者 2026-12-07：車型跟顏色要標籤化一目了然；同一人買第二台、第三台要分開算）
 import { findDealForCase } from './cases.js';
 
-/** 從車型文字拆出標籤：車廂、座位、變速、驅動。例：「雙廂6人座 5速手自排」→ ['雙廂','6人座','手自排'] */
+/** 從車型文字拆出標籤：車廂、變速、驅動（不寫幾人座，車廂已看得出來，使用者 2026-12-07）。例：「雙廂6人座 5速手自排」→ ['雙廂','手自排'] */
 export function modelTags(text = '') {
   const s = String(text || '');
   const tags = [];
   const cab = s.match(/大單廂|雙廂|單廂/);
   if (cab) tags.push(cab[0]);
-  const seats = s.match(/(\d+)\s*人座/);
-  if (seats) tags.push(`${seats[1]}人座`);
   const trans = s.match(/手自排|自排|手排/);
   if (trans) tags.push(trans[0]);
   const drive = s.match(/4WD|四驅|2WD|兩驅/i);
