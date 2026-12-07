@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals } from './carTags.js';
+import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals, BASE_COLORS, caseRepaint, repaintLabel, quoteRepaintHint } from './carTags.js';
 
 test('車型拆標籤', () => {
   assert.deepEqual(modelTags('雙廂6人座 5速手自排'), ['雙廂', '6人座', '手自排']);
@@ -39,4 +39,25 @@ test('第幾台：同客戶已成交的購車案件依成交日排序，改裝�
   assert.equal(map.has('m'), false);
   assert.equal(map.has('n'), false);
   assert.deepEqual(map.get('o'), { nth: 1, total: 1 });
+});
+
+test('烤漆改色：案件設定與標籤文字', () => {
+  assert.deepEqual(caseRepaint({}), { on: false, color: '' });
+  assert.deepEqual(caseRepaint({ repaint: { on: false, color: '黑' } }), { on: false, color: '' });
+  assert.equal(repaintLabel({ repaint: { on: true, color: ' 消光黑 ' } }), '烤漆改色：消光黑');
+  assert.equal(repaintLabel({ repaint: { on: true } }), '烤漆改色');
+  assert.deepEqual(BASE_COLORS, ['白色', '藍色']);
+});
+
+test('烤漆改色：從報價找車身烤漆，Logo／輪胎蓋不算', () => {
+  const c = { id: 'c1' };
+  const quotes = [
+    { id: 'q1', caseId: 'c1', updatedAt: '2026-12-01', items: [{ catalogId: 'qa-paint-logo', name: 'Logo', note: '黑' }] },
+  ];
+  assert.equal(quoteRepaintHint(c, { quotes }).found, false);
+  quotes.push({ id: 'q2', caseId: 'c1', updatedAt: '2026-12-02', items: [{ catalogId: 'qa-paint1', name: '車身烤漆改色（單廂）', note: '消光黑' }] });
+  assert.deepEqual(quoteRepaintHint(c, { quotes }), { found: true, color: '消光黑' });
+  // 成交那張優先
+  const deals = [{ id: 'd1', caseId: 'c1', quoteId: 'q1' }];
+  assert.equal(quoteRepaintHint(c, { deals, quotes }).found, false);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { caseColor, caseModelText, purchaseOrdinals } from '../../utils/carTags';
+import { BASE_COLORS, caseColor, caseModelText, caseRepaint, colorSwatch, purchaseOrdinals, quoteRepaintHint, repaintLabel } from '../../utils/carTags';
 import CarTags from '../CarTags';
 import { CASE_LIST_FILTERS, caseStagePill, caseTrackingParts, compareCaseTracking, getCaseTracking, matchesCaseListFilter } from '../../utils/tracking';
 import { useApp } from '../../context';
@@ -149,7 +149,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                     </div>
                     <h2 className="font-bold text-ink mt-2 truncate">{item.clientName || '未命名客戶'}</h2>
                     <p className="text-sm text-ink-2 truncate">{item.title || '未命名案件'}</p>
-                    <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes: quoteDrafts })} color={caseColor(item)} ordinal={carOrdinals.get(item.id)} />
+                    <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes: quoteDrafts })} color={caseColor(item)} repaint={repaintLabel(item)} ordinal={carOrdinals.get(item.id)} />
                   </div>
                   <span className="text-ink-3">›</span>
                 </div>
@@ -947,31 +947,67 @@ function CaseEditSheet({ item, currentPipeline = 'new', workItems = [], hasLinke
   );
 }
 
-// 車型／車色標籤＋填車色（使用者 2026-12-07：車型跟顏色要標籤化一目了然）
+// 車型／車色標籤＋選車色（使用者 2026-12-07：車色只有白色／藍色，另記是否烤漆改色與改成什麼顏色）
 function CarColorCard({ item, deals, quotes, onSaveCase }) {
   const { cases = [] } = useApp();
   const current = caseColor(item);
-  const [draft, setDraft] = useState(current);
+  const repaint = caseRepaint(item);
+  const [paintDraft, setPaintDraft] = useState(repaint.color);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setDraft(caseColor(item)); }, [item.id, item.carColor, item.optionSheet?.color]);
-  const recent = useMemo(() => [...new Set(cases.map((row) => caseColor(row)).filter(Boolean))].slice(0, 8), [cases]);
+  useEffect(() => { setPaintDraft(caseRepaint(item).color); }, [item.id, item.repaint?.color, item.repaint?.on]);
   const ordinal = useMemo(() => purchaseOrdinals(cases, deals).get(item.id), [cases, deals, item.id]);
-  async function save(value) {
-    const next = String(value || '').trim();
-    if (next === String(item.carColor || '').trim()) return;
+  const hint = useMemo(() => quoteRepaintHint(item, { deals, quotes }), [item, deals, quotes]);
+  const colorChoices = current && !BASE_COLORS.includes(current) ? [...BASE_COLORS, current] : BASE_COLORS;
+  async function save(patch) {
     setSaving(true);
-    try { await onSaveCase({ ...item, carColor: next, updatedAt: new Date().toISOString() }); } finally { setSaving(false); }
+    try { await onSaveCase({ ...item, ...patch, updatedAt: new Date().toISOString() }); } finally { setSaving(false); }
+  }
+  const pickColor = (c) => save({ carColor: c === String(item.carColor || '').trim() ? '' : c });
+  const setRepaint = (on, color = paintDraft) => save({ repaint: { on, color: String(color || '').trim() } });
+  function savePaintColor() {
+    const next = String(paintDraft || '').trim();
+    if (next === repaint.color) return;
+    setRepaint(true, next);
   }
   return (
     <section className="card p-4">
-      <p className="text-[11px] font-bold text-ink-2">車型・車色</p>
-      <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes })} color={current} ordinal={ordinal} />
-      <div className="mt-2 flex items-center gap-2">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => save(draft)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-          placeholder="車色（例：珍珠白）" aria-label="車色" className="min-h-11 min-w-0 flex-1" />
-        {saving && <span className="shrink-0 text-xs text-ink-3">儲存中…</span>}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-bold text-ink-2">車型・車色</p>
+        {saving && <span className="text-xs text-ink-3">儲存中…</span>}
       </div>
-      {recent.filter((c) => c !== current).length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{recent.filter((c) => c !== current).map((c) => <button key={c} type="button" onClick={() => { setDraft(c); save(c); }} className="min-h-9 rounded-lg border border-bdr bg-s2 px-2.5 text-xs font-bold text-ink-2">{c}</button>)}</div>}
+      <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes })} color={current} repaint={repaintLabel(item)} ordinal={ordinal} />
+      <p className="mt-3 text-xs font-bold text-ink-2">原廠車色</p>
+      <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="原廠車色">
+        {colorChoices.map((c) => {
+          const on = current === c;
+          const swatch = colorSwatch(c);
+          return (
+            <button key={c} type="button" role="radio" aria-checked={on} onClick={() => pickColor(c)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold ${on ? 'border-ink bg-ink text-white' : 'border-bdr bg-s1 text-ink'}`}>
+              {swatch && <span aria-hidden="true" className="inline-block h-4 w-4 rounded-full border border-ink/40" style={{ background: swatch }} />}
+              {c}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs font-bold text-ink-2">有沒有烤漆改色？</p>
+      <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="烤漆改色">
+        {[[false, '沒有'], [true, '有烤漆改色']].map(([val, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={repaint.on === val} onClick={() => { if (repaint.on !== val) setRepaint(val); }}
+            className={`min-h-11 rounded-xl border-2 px-4 text-base font-bold ${repaint.on === val ? (val ? 'border-warn bg-warn text-black' : 'border-ink bg-ink text-white') : 'border-bdr bg-s1 text-ink'}`}>
+            {val ? '🎨 ' : ''}{label}
+          </button>
+        ))}
+      </div>
+      {repaint.on && (
+        <input value={paintDraft} onChange={(e) => setPaintDraft(e.target.value)} onBlur={savePaintColor} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+          placeholder="改成什麼顏色（例：消光黑）" aria-label="烤漆顏色名稱" className="mt-2 min-h-11 w-full" />
+      )}
+      {hint.found && !repaint.on && (
+        <button type="button" onClick={() => setRepaint(true, hint.color || paintDraft)} className="mt-2 w-full rounded-xl border border-warn bg-warn/15 px-3 py-2 text-left text-sm font-bold text-black">
+          報價裡有車身烤漆改色{hint.color ? `（${hint.color}）` : ''} → 點這裡標成「有烤漆改色」
+        </button>
+      )}
     </section>
   );
 }

@@ -65,3 +65,46 @@ export function purchaseOrdinals(cases = [], deals = []) {
   }
   return out;
 }
+
+/** 原廠車色只有白色、藍色兩種（使用者 2026-12-07）。 */
+export const BASE_COLORS = ['白色', '藍色'];
+
+/** 烤漆改色：{ on, color }。沒設定回傳 { on:false, color:'' }。 */
+export function caseRepaint(caseItem) {
+  const r = caseItem?.repaint;
+  if (!r || !r.on) return { on: false, color: '' };
+  return { on: true, color: String(r.color || '').trim() };
+}
+
+/** 標籤上的烤漆文字：「烤漆改色：消光黑」／沒寫顏色就「烤漆改色」。 */
+export function repaintLabel(caseItem) {
+  const r = caseRepaint(caseItem);
+  if (!r.on) return '';
+  return r.color ? `烤漆改色：${r.color}` : '烤漆改色';
+}
+
+const isBodyPaint = (item = {}) => {
+  const name = String(item.name || '');
+  const id = String(item.catalogId || '');
+  if (item.cat === '烤漆周邊' || /^qa-paint-(logo|wheel-cap)$/.test(id) || /Logo|標誌|輪胎蓋/i.test(name)) return false;
+  return item.cat === '車身改色' || /^qa-paint/.test(id) || /烤漆|改色|珍珠漆/.test(name);
+};
+
+/**
+ * 報價裡有沒有車身烤漆改色（成交那張優先，否則最新一張）。
+ * 回傳 { found, color }，color 取該項的規格或備註（沒有就空白，不猜）。
+ */
+export function quoteRepaintHint(caseItem, { deals = [], quotes = [] } = {}) {
+  if (!caseItem) return { found: false, color: '' };
+  const deal = findDealForCase(deals, caseItem);
+  let quote = deal && (deal.quoteSnapshot || quotes.find((q) => q.id === deal.quoteId));
+  if (!quote) {
+    const ids = new Set(caseItem.quoteIds || []);
+    quote = quotes.filter((q) => !q.archivedAt && (q.caseId === caseItem.id || ids.has(q.id)))
+      .sort((a, b) => String(b.updatedAt || b.date || '').localeCompare(String(a.updatedAt || a.date || '')))[0];
+  }
+  const hits = (quote?.items || []).filter(isBodyPaint);
+  if (!hits.length) return { found: false, color: '' };
+  const color = hits.map((it) => String(it.optionValue || it.note || '').trim()).find(Boolean) || '';
+  return { found: true, color };
+}

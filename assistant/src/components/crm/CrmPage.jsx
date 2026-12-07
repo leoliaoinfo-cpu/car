@@ -13,7 +13,7 @@ import { Field, ChipSelect } from '../ui';
 import dayjs from 'dayjs';
 import { stockAlert } from '../../utils/stock';
 import { clientStatus, CLIENT_GROUPS } from '../../utils/tracking';
-import { caseColor, caseModelText, purchaseOrdinals } from '../../utils/carTags';
+import { caseColor, caseModelText, purchaseOrdinals, repaintLabel } from '../../utils/carTags';
 import CarTags from '../CarTags';
 import { isAwaitingCar, carMonthLabel } from '../../utils/cases';
 
@@ -443,7 +443,7 @@ function ClientRow({ client, cats, cases = [], status, deals = [], quotes = [], 
             <span className={`shrink-0 text-sm px-1 rounded ${client.missedCalls >= 5 ? 'bg-danger/15 text-danger' : 'bg-s3 text-ink-2'}`}>📵{client.missedCalls}</span>
           )}
         </div>
-        {main && <CarTags className="mt-1 max-h-7 overflow-hidden" model={model} color={color} ordinal={ordinals.get(main.id)} />}
+        {main && <CarTags compact className="mt-1 max-h-7 overflow-hidden" model={model} color={color} repaint={repaintLabel(main)} ordinal={ordinals.get(main.id)} />}
         <div className="mt-1 flex items-center gap-2">
           <span className="truncate text-sm text-ink-2">{detail.length ? detail.join('・') : '—'}</span>
           {cat && cat.name !== '一般客戶' && (
