@@ -26,7 +26,14 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
     workItems, tasks, clients, deals, cases, events, quoteDrafts = [],
     saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal,
   } = useApp();
-  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events }), [workItems, tasks, clients, deals, cases, events]);
+  const fullQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
+  // 追客／已成交分開（使用者 2026-12-07：混在一起很亂）
+  const [lane, setLane] = useState('follow');
+  const laneCounts = useMemo(() => ({
+    follow: fullQueue.filter((row) => !row.won && ['overdue', 'today'].includes(row.group)).length,
+    won: fullQueue.filter((row) => row.won && ['overdue', 'today'].includes(row.group)).length,
+  }), [fullQueue]);
+  const queue = useMemo(() => fullQueue.filter((row) => (lane === 'won' ? row.won : !row.won)), [fullQueue, lane]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([key]) => [key, queue.filter((row) => row.group === key).length])), [queue]);
   // 預設把「逾期＋今天」放在同一張清單（一打開就是現在要做的事）；點上方數字可只看某一類，再點一次回到預設。
   const [picked, setPicked] = useState(null);
@@ -290,6 +297,14 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
         <div className="fixed bottom-0 left-0 right-0 bg-s1/95 backdrop-blur border-t border-bdr p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"><div className="max-w-xl mx-auto"><p className="mb-2 text-xs font-bold text-ink-2">已勾 {bulkIds.length} 筆・選原因結案</p><div className="grid grid-cols-4 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" disabled={bulkBusy || bulkIds.length === 0} onClick={() => bulkClose(reason)} className="btn-primary min-h-11 px-1 text-[11px] font-bold disabled:opacity-40">{reason}</button>)}</div></div></div>
       </div></div>}
       {view === 'calendar' ? <CalendarPage embedded onOpenClient={onOpenClient} onOpenCase={onOpenCase} /> : <>
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-bdr bg-s2 p-1" role="tablist" aria-label="追客或已成交">
+        {[['follow', '追客（報價後回追）'], ['won', '已成交・交車準備']].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={lane === key} onClick={() => { setLane(key); setPicked(null); }}
+            className={`min-h-11 rounded-lg px-2 text-sm font-bold ${lane === key ? (key === 'won' ? 'bg-copper text-white' : 'bg-teal text-on-accent') : 'text-ink-2'}`}>
+            {label}{laneCounts[key] > 0 && <span className={`ml-1.5 inline-block min-w-5 rounded-full px-1.5 text-xs ${lane === key ? 'bg-white/25' : 'bg-danger text-white'}`}>{laneCounts[key]}</span>}
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="工作篩選">
         {FILTERS.map(([key, label]) => (
           <button key={key} type="button" onClick={() => setFilter(key)}

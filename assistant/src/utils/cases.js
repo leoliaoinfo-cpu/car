@@ -374,9 +374,17 @@ export function buildDayOccasionRows({ events = [], clients = [] } = {}, date) {
  * 包含：案件追蹤日、案件工作、中央待辦、客戶待辦、客戶追蹤日（沒有同日案件追蹤時）、
  * 預計交車日、配件再追日、施工階段、今天的活動、太久沒追的案件。
  */
-export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals = [], cases = [], events = [], today: todayOverride = null } = {}) {
+export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals = [], cases = [], events = [], quotes = null, today: todayOverride = null } = {}) {
   const todayString = todayOverride || dayjs().format('YYYY-MM-DD');
   const caseMap = new Map(cases.map((row) => [row.id, row]));
+  // 已成交的案件（有成交紀錄）：今天頁要和「追客」分開放（使用者 2026-12-07）
+  const wonCaseIds = new Set(cases.filter((row) => findDealForCase(deals, row)).map((row) => row.id));
+  // 只回追「給過報價」的案件（使用者 2026-12-07：純詢問沒下文的不想記錄）。沒傳 quotes 時照舊全部列（相容舊呼叫）。
+  const quotedCaseIds = Array.isArray(quotes) ? new Set([
+    ...quotes.filter((q) => !q.archivedAt && q.caseId).map((q) => q.caseId),
+    ...cases.filter((row) => (row.quoteIds || []).some((id) => quotes.some((q) => q.id === id && !q.archivedAt))).map((row) => row.id),
+  ]) : null;
+  const shouldFollow = (row) => !quotedCaseIds || wonCaseIds.has(row.id) || quotedCaseIds.has(row.id);
   const clientMap = new Map(clients.map((row) => [row.id, row]));
   const rows = [];
   const activeCasesByClient = new Map();
@@ -393,7 +401,7 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
     .map((row) => row.caseNumber).filter(Boolean).sort((a, b) => a - b);
   const push = (row) => rows.push({ ...row, urgent: Boolean(caseMap.get(row.caseId)?.urgent), group: dueGroup(row.due, row.state, row.waitingOn, row.followUpReminder, todayString) });
 
-  cases.filter((row) => isOpenCase(row) && row.nextFollowUpDate).forEach((row) => {
+  cases.filter((row) => isOpenCase(row) && row.nextFollowUpDate && shouldFollow(row)).forEach((row) => {
     push({
       id: `case-follow-up:${row.id}`, sourceType: 'case-follow-up', sourceId: row.id,
       // 建案時寫的「要確認什麼」只當第一次聯繫前的提示；聯繫過後回到一般的「聯繫客戶」。
@@ -507,7 +515,7 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
 
   // 太久沒追：沒排追蹤日、也沒有任何排了日期的工作，且超過 STALE_CASE_DAYS 天沒動靜。
   const datedCaseIds = new Set(rows.filter((row) => row.caseId && row.due).map((row) => row.caseId));
-  cases.filter((row) => isOpenCase(row) && !row.deletedAt && !row.nextFollowUpDate && !datedCaseIds.has(row.id) && !isAwaitingCar(row)).forEach((row) => {
+  cases.filter((row) => isOpenCase(row) && !row.deletedAt && !row.nextFollowUpDate && !datedCaseIds.has(row.id) && !isAwaitingCar(row) && shouldFollow(row)).forEach((row) => {
     const touchedAt = getCaseLastTouchedAt(row);
     if (!touchedAt) return;
     const staleDays = dayjs(todayString).startOf('day').diff(dayjs(touchedAt).startOf('day'), 'day');
@@ -519,6 +527,8 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
     });
   });
 
+  const WON_SOURCES = ['stock-alert', 'delivery', 'car-arrival', 'client-delivery'];
+  rows.forEach((row) => { row.won = WON_SOURCES.includes(row.sourceType) || Boolean(row.caseId && wonCaseIds.has(row.caseId)); });
   const order = { overdue: 0, today: 1, waiting: 2, next: 3 };
   return rows.sort((a, b) => (order[a.group] - order[b.group]) || Number(Boolean(a.stale)) - Number(Boolean(b.stale)) || Number(b.urgent) - Number(a.urgent) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || String(a.title).localeCompare(String(b.title)));
 }

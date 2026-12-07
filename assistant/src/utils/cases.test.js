@@ -347,3 +347,26 @@ test('等車中：施工步驟與廠商追問都不進今天，只在預計月�
   assert.equal(contract.group, 'today');
   assert.equal(contract.due, '2026-12-10');
 });
+
+test('今天只追給過報價的案件，已成交的標 won（使用者 2026-12-07）', async () => {
+  const { buildWorkQueue } = await import('./cases.js');
+  const cases = [
+    { id: 'noq', status: 'active', clientName: '沒報價', nextFollowUpDate: '2026-12-01' },
+    { id: 'q', status: 'active', clientName: '有報價', nextFollowUpDate: '2026-12-01' },
+    { id: 'old', status: 'active', clientName: '舊關聯', quoteIds: ['q2'], nextFollowUpDate: '2026-12-01' },
+    { id: 'arch', status: 'active', clientName: '報價在回收筒', nextFollowUpDate: '2026-12-01' },
+    { id: 'w', status: 'active', clientName: '成交', nextFollowUpDate: '2026-12-01', awaitingCar: true, expectedCarMonth: '2026-12' },
+  ];
+  const quotes = [{ id: 'q1', caseId: 'q' }, { id: 'q2' }, { id: 'q3', caseId: 'arch', archivedAt: '2026-12-02' }];
+  const deals = [{ id: 'd', caseId: 'w', quoteId: 'qw' }];
+  const rows = buildWorkQueue({ cases, quotes, deals, today: '2026-12-07' });
+  const names = rows.map((r) => `${r.clientName}:${r.sourceType}:${r.won}`);
+  assert.ok(!names.some((n) => n.startsWith('沒報價')));
+  assert.ok(!names.some((n) => n.startsWith('報價在回收筒')));
+  assert.ok(names.includes('有報價:case-follow-up:false'));
+  assert.ok(names.includes('舊關聯:case-follow-up:false'));
+  assert.ok(names.includes('成交:case-follow-up:true'));
+  assert.ok(names.includes('成交:car-arrival:true'));
+  // 沒傳 quotes：照舊全部列
+  assert.ok(buildWorkQueue({ cases, deals, today: '2026-12-07' }).some((r) => r.clientName === '沒報價'));
+});

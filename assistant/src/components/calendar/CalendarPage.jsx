@@ -17,14 +17,14 @@ const EV = {
 const FOLLOW_TYPES = new Set(['case-follow-up', 'client-follow', 'case-stale']);
 
 export default function CalendarPage({ onOpenClient, onOpenCase, embedded = false }) {
-  const { clients, timers, deals, cases, workItems, events, tasks, saveEvent, deleteEvent } = useApp();
+  const { clients, timers, deals, cases, workItems, events, tasks, saveEvent, deleteEvent, quoteDrafts = [] } = useApp();
   const todayStr = today();
   const [monthKey, setMonthKey] = useState(dayjs().format('YYYY-MM'));
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [eventModal, setEventModal] = useState(null); // null | {date} 新增 | event 物件 編輯
   const [exportMsg, setExportMsg] = useState('');
 
-  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events }), [workItems, tasks, clients, deals, cases, events]);
+  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
 
   // 月曆格子：從該月第一週的週一到最後一週的週日
   const weeks = useMemo(() => {
