@@ -12,6 +12,8 @@ import ClientDetail from './ClientDetail';
 import { Field, ChipSelect } from '../ui';
 import dayjs from 'dayjs';
 import { stockAlert } from '../../utils/stock';
+import { clientStatus, CLIENT_GROUPS } from '../../utils/tracking';
+import { isAwaitingCar, carMonthLabel } from '../../utils/cases';
 
 const SORT_OPTIONS = [
   { value: 'createdAt', label: '建立時間' },
@@ -19,7 +21,12 @@ const SORT_OPTIONS = [
   { value: 'intent', label: '意願度' },
 ];
 
-const ITEM_HEIGHT = 72; // px for desktop row / card
+const ITEM_HEIGHT = 92; // px for desktop row / card（2026-12-07 字放大）
+const STATUS_PILL = {
+  new: 'bg-teal text-on-accent', follow_up: 'bg-gold text-black', won: 'bg-copper text-white',
+  delivery: 'bg-accent text-on-accent', completed: 'bg-ok text-white', closed: 'bg-ink-3 text-white', none: 'bg-s3 text-ink-2',
+};
+const GROUP_ORDER = { won: 0, talking: 1, done: 2, closed: 3, none: 4 };
 
 function useVirtualList(items, containerRef, itemHeight = ITEM_HEIGHT) {
   const [scrollTop, setScrollTop] = useState(0);
@@ -53,6 +60,7 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
     [workItems, tasks, clients, deals, cases],
   );
   const filter = 'all';
+  const [group, setGroup] = useState('all');
   const [sortKey, setSortKey] = useState('createdAt');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -105,6 +113,13 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
     }
   }, [startNewToken, onStartConsumed]);
 
+  const statusByClient = useMemo(() => {
+    const byClient = new Map();
+    for (const item of cases) { if (!item.clientId || item.deletedAt) continue; const list = byClient.get(item.clientId) || []; list.push(item); byClient.set(item.clientId, list); }
+    const ctx = { deals, quotes: quoteDrafts, queue: caseWorkQueue };
+    return new Map(clients.map((c) => [c.id, clientStatus(byClient.get(c.id) || [], ctx)]));
+  }, [clients, cases, deals, quoteDrafts, caseWorkQueue]);
+
   const filteredSorted = useMemo(() => {
     let list = clients.filter((c) => clientMatchesFilter(c, filter, thresholds));
     if (search.trim()) {
@@ -125,8 +140,18 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
         )
       );
     }
-    return sortClients(list, sortKey);
-  }, [clients, cases, filter, sortKey, search, thresholds]);
+    // 已成交（未交車）排最前，其次洽談中、已交車…；同一組內照原本的排序
+    const sorted = sortClients(list, sortKey);
+    const pos = new Map(sorted.map((c, i) => [c.id, i]));
+    return sorted
+      .filter((c) => group === 'all' || statusByClient.get(c.id)?.group === group)
+      .sort((a, b) => (GROUP_ORDER[statusByClient.get(a.id)?.group] ?? 9) - (GROUP_ORDER[statusByClient.get(b.id)?.group] ?? 9) || pos.get(a.id) - pos.get(b.id));
+  }, [clients, cases, filter, sortKey, search, thresholds, group, statusByClient]);
+  const groupCounts = useMemo(() => {
+    const out = { all: clients.length };
+    for (const c of clients) { const g = statusByClient.get(c.id)?.group || 'none'; out[g] = (out[g] || 0) + 1; }
+    return out;
+  }, [clients, statusByClient]);
 
   const { visibleItems, totalHeight, offsetY } = useVirtualList(filteredSorted, listRef);
 
@@ -235,6 +260,16 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
           )}
         </div>
 
+        {!selectMode && (
+          <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 md:px-4" role="tablist" aria-label="客戶狀態">
+            {[['all', '全部'], ...CLIENT_GROUPS].map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={group === key} onClick={() => setGroup(key)}
+                className={`min-h-11 shrink-0 rounded-xl border-2 px-3 text-sm font-bold ${group === key ? (key === 'won' ? 'border-copper bg-copper text-white' : 'border-teal bg-teal text-on-accent') : key === 'won' ? 'border-copper/50 bg-copper/10 text-copper' : 'border-bdr bg-s1 text-ink-2'}`}>
+                {label} {groupCounts[key] || 0}
+              </button>
+            ))}
+          </div>
+        )}
         {effectiveView === 'board' ? (
           /* 案件流程看板：類型是標籤，欄位只表示案件進度 */
           <BoardView
@@ -254,7 +289,7 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
               ref={listRef}
               className={`overflow-y-auto ${selectedClient ? (focusDetail ? 'hidden' : 'hidden md:block md:w-64 xl:w-96') : 'flex-1'}`}
             >
-              <div style={{ height: totalHeight, position: 'relative' }}>
+              <div style={{ height: totalHeight, position: 'relative' }} className={selectedClient ? '' : 'mx-auto max-w-3xl'}>
                 <div style={{ transform: `translateY(${offsetY}px)` }}>
                   {visibleItems.map((client) => (
                     <ClientRow
@@ -263,6 +298,7 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
                       cats={cats}
                       stages={stages}
                       cases={cases.filter((item) => item.clientId === client.id && !item.deletedAt)}
+                      status={statusByClient.get(client.id)}
                       selected={selectedId === client.id}
                       selectMode={selectMode}
                       checked={checkedIds.has(client.id)}
@@ -360,66 +396,51 @@ export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocus
 }
 
 // ── ClientRow ─────────────────────────────────────────────────────────────────
-function ClientRow({ client, cats, cases = [], selected, selectMode, checked, onClick }) {
+function ClientRow({ client, cats, cases = [], status, selected, selectMode, checked, onClick }) {
   const cat = cats.find((c) => c.id === client.catId);
   const openCases = cases.filter((item) => !['completed', 'closed'].includes(item.status));
   const nextCase = [...openCases].filter((item) => item.nextFollowUpDate).sort((a, b) => a.nextFollowUpDate.localeCompare(b.nextFollowUpDate))[0];
+  const main = status?.caseItem;
+  const won = status?.group === 'won';
+  const awaiting = main && isAwaitingCar(main);
+  const detail = [
+    client.phone || '',
+    main ? (main.title || CASE_TYPE_LABEL[main.type] || '') : '',
+    awaiting ? `🚚 等車中${main.expectedCarMonth ? `・${carMonthLabel(main.expectedCarMonth)}` : ''}` : '',
+    !won && nextCase ? `下次追蹤 ${formatDate(nextCase.nextFollowUpDate)}` : '',
+    openCases.length > 1 ? `${openCases.length} 件進行中` : '',
+  ].filter(Boolean);
 
   return (
     <div
       onClick={onClick}
-      className={`flex items-center gap-3 px-3 py-3 cursor-pointer border-b border-bdr/50 transition-colors relative ${
-        selected || checked ? 'bg-accent/8' : 'hover:bg-s2'
+      className={`flex items-center gap-3 px-3 cursor-pointer border-b border-bdr/60 transition-colors relative ${
+        selected || checked ? 'bg-accent/10' : won ? 'bg-danger/10 hover:bg-danger/15' : 'hover:bg-s2'
       }`}
       style={{ height: ITEM_HEIGHT }}
     >
-      <div className="absolute left-0 top-0 bottom-0 w-1 rounded-r bg-teal" />
-
-      {/* 批次選取 checkbox */}
+      <div className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-r ${won ? 'bg-copper' : status?.group === 'talking' ? 'bg-teal' : 'bg-bdr'}`} />
       {selectMode && (
-        <input
-          type="checkbox"
-          checked={!!checked}
-          readOnly
-          className="w-4 h-4 shrink-0 ml-1 accent-[#7291a8] pointer-events-none"
-        />
+        <input type="checkbox" checked={!!checked} readOnly className="w-5 h-5 shrink-0 ml-1 accent-[#7291a8] pointer-events-none" />
       )}
-
-      <div className="flex-1 min-w-0 pl-1">
-        <div className="flex items-center gap-1.5">
-          {client.pinned && <span className="text-xs">📌</span>}
-          <span className="font-medium text-sm text-ink truncate">{client.name}</span>
+      <div className="flex-1 min-w-0 pl-1.5">
+        <div className="flex items-center gap-2">
+          {client.pinned && <span>📌</span>}
+          <span className="truncate text-lg font-bold text-ink">{client.name}</span>
+          {status && <span className={`shrink-0 rounded-md border-2 border-ink px-2 py-0.5 text-sm font-extrabold leading-tight ${STATUS_PILL[status.pill.tone] || STATUS_PILL.new}`}>{status.pill.text}</span>}
           {client.missedCalls > 0 && (
-            <span className={`text-xs px-1 rounded ${client.missedCalls >= 5 ? 'bg-danger/15 text-danger' : 'bg-s3 text-ink-2'}`}>
-              📵{client.missedCalls}
-            </span>
+            <span className={`shrink-0 text-sm px-1 rounded ${client.missedCalls >= 5 ? 'bg-danger/15 text-danger' : 'bg-s3 text-ink-2'}`}>📵{client.missedCalls}</span>
           )}
         </div>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-xs text-ink-3 truncate">{client.phone || '—'}</span>
-          {cat && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
-              style={{ background: CAT_COLORS[cat.colorIdx % CAT_COLORS.length] + '20', color: CAT_COLORS[cat.colorIdx % CAT_COLORS.length] }}
-            >
-              {cat.name}
-            </span>
-          )}
-          {client.industry && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
-              style={{ background: '#9a9a6f20', color: '#9a9a6f' }}>
-              {client.industry}
-            </span>
+        <div className="mt-1 flex items-center gap-2">
+          <span className="truncate text-sm text-ink-2">{detail.length ? detail.join('・') : '—'}</span>
+          {cat && cat.name !== '一般客戶' && (
+            <span className="shrink-0 rounded-full px-2 py-0.5 text-xs"
+              style={{ background: CAT_COLORS[cat.colorIdx % CAT_COLORS.length] + '20', color: CAT_COLORS[cat.colorIdx % CAT_COLORS.length] }}>{cat.name}</span>
           )}
         </div>
       </div>
-
-      <div className="text-right shrink-0">
-        <div className="text-xs font-medium text-teal">{openCases.length} 件進行中</div>
-        <div className="text-[10px] text-ink-3 mt-0.5">
-          {nextCase ? `${nextCase.title || CASE_TYPE_LABEL[nextCase.type]}・${formatDate(nextCase.nextFollowUpDate)}` : '沒有案件追蹤'}
-        </div>
-      </div>
+      <span className="shrink-0 text-xl text-ink-3">›</span>
     </div>
   );
 }

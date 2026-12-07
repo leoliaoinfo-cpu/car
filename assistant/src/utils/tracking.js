@@ -142,3 +142,25 @@ export function compareCaseTracking(a, b) {
   if (a.tracking.rank === 3) return String(a.item.nextFollowUpDate).localeCompare(String(b.item.nextFollowUpDate));
   return String(b.item.updatedAt || '').localeCompare(String(a.item.updatedAt || ''));
 }
+
+/**
+ * 客戶清單用：一位客戶「目前走到哪」（使用者 2026-12-07：已成交要自動辨識、看得出階段）。
+ * 取最前面的案件：已成交未交車（成交、準備交車）＞洽談中／追蹤中＞已交車＞不追蹤＞沒有案件。
+ * 回傳 { group, pill:{text,tone}, caseItem, tracking }；group＝won｜talking｜done｜closed｜none。
+ */
+export const CLIENT_GROUPS = [
+  ['won', '已成交（未交車）'], ['talking', '洽談中'], ['done', '已交車'], ['closed', '不追蹤'], ['none', '沒有案件'],
+];
+export function clientStatus(clientCases = [], ctx = {}) {
+  const rank = { won: 0, talking: 1, done: 2, closed: 3 };
+  let best = null;
+  for (const item of clientCases) {
+    if (!item || item.deletedAt) continue;
+    const tracking = getCaseTracking(item, ctx);
+    const group = tracking.closed ? 'closed' : tracking.completed ? 'done' : ['won', 'delivery'].includes(tracking.stageId) ? 'won' : 'talking';
+    const candidate = { group, caseItem: item, tracking, pill: caseStagePill(item, tracking) };
+    if (!best || rank[group] < rank[best.group]
+      || (rank[group] === rank[best.group] && String(item.updatedAt || '') > String(best.caseItem.updatedAt || ''))) best = candidate;
+  }
+  return best || { group: 'none', pill: { text: '沒有案件', tone: 'none' }, caseItem: null, tracking: null };
+}

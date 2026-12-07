@@ -186,3 +186,15 @@ test('狀態標籤：階段白話字與代號；不追蹤帶原因', () => {
   const c = getCaseTracking({ id: 'c', status: 'closed', closedReason: '買別家了' }, {}, new Date('2026-11-19'));
   assert.deepEqual(caseStagePill({ closedReason: '買別家了' }, c), { text: '不追蹤・買別家了', tone: 'closed' });
 });
+
+test('客戶狀態：已成交未交車優先，其次洽談中、已交車、不追蹤', async () => {
+  const { clientStatus } = await import('./tracking.js');
+  const deals = [{ id: 'd1', caseId: 'a', quoteId: 'q1' }];
+  const won = clientStatus([{ id: 'b', status: 'active' }, { id: 'a', status: 'active' }], { deals, quotes: [] });
+  assert.equal(won.group, 'won');
+  assert.equal(won.caseItem.id, 'a');
+  assert.equal(clientStatus([{ id: 'b', status: 'active' }], {}).group, 'talking');
+  assert.equal(clientStatus([{ id: 'c', status: 'completed' }], {}).group, 'done');
+  assert.equal(clientStatus([{ id: 'x', status: 'closed' }], {}).group, 'closed');
+  assert.equal(clientStatus([], {}).group, 'none');
+});
