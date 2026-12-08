@@ -124,9 +124,15 @@ function QuoteHeightMetric({ label, value, emphasis = false }) {
 }
 
 const PACKAGE_ADDON_IDS = new Set([
-  'qa-double-cab-package', 'qa-pkg1', 'qa-pkg2', 'qa-pkg3',
+  'qa-double-cab-package', 'qa-single-cab-package', 'qa-pkg1', 'qa-pkg2', 'qa-pkg3',
   'qa-aero', 'qa-led', 'qa-tlsound', 'qa-phone',
 ]);
+
+// 車廂套裝：卡片上一行摘要＋列出內含每一項與原價
+const CAB_PACKAGE_SUMMARY = {
+  'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元',
+  'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,680 元',
+};
 
 function isPackageAddon(addon) {
   return PACKAGE_ADDON_IDS.has(addon.id)
@@ -185,6 +191,7 @@ function AddonCategoryCard({
         '雙手機架', '室內牌照燈', '側邊照地燈', 'OMEGA 鋁圈', 'HALO 光環尾燈', 'KDM 擾流前下巴',
       ];
     }
+    if (addon.id === 'qa-single-cab-package') return ['單廂旗艦套裝'];
     const separators = isPackageAddon(addon) ? /[\uff1b\u3001]/ : /\uff1b/;
     return addon.desc.split(separators).map((part) => part.trim()).filter(Boolean);
   };
@@ -264,12 +271,12 @@ function AddonCategoryCard({
                     {descriptionLines.length > 0 && (
                       packageAddon ? (
                         <>
-                          {addon.id === 'qa-double-cab-package' && (
+                          {CAB_PACKAGE_SUMMARY[addon.id] && (
                             <p className="mt-1.5 text-[11px] leading-relaxed text-black">
-                              雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元
+                              {CAB_PACKAGE_SUMMARY[addon.id]}
                             </p>
                           )}
-                          {addon.id !== 'qa-double-cab-package' && (
+                          {!CAB_PACKAGE_SUMMARY[addon.id] && (
                             <ol className="mt-1.5 space-y-1 text-[11px] leading-relaxed text-black list-none">
                               {descriptionLines.map((line, index) => (
                                 <li key={`${addon.id}-desc-${index}`} className="flex items-start gap-1.5">
@@ -279,7 +286,7 @@ function AddonCategoryCard({
                               ))}
                             </ol>
                           )}
-                          {addon.id === 'qa-double-cab-package' && bundleParts.length > 0 && (
+                          {CAB_PACKAGE_SUMMARY[addon.id] && bundleParts.length > 0 && (
                             <div className="mt-2 space-y-1">
                               {bundleParts.map((part, index) => (
                                 <div key={part.id} className="flex items-start justify-between gap-2 text-[11px] leading-relaxed text-black">

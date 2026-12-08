@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 27;
+const COST_CATALOG_VERSION = 28;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -270,6 +270,8 @@ const V26_ADDON_COSTS = {
 };
 // 倒車雷達成本 3,000（使用者 2026-12-05，只補沒有的）
 const V27_FILL_ADDON_COSTS = { 'qa-reverse-radar': { cost: 3000 } };
+// 單廂旗艦套裝（使用者 2026-12-08）：成本＝16 項配件成本加總 180,180（只補沒有的）
+const V28_FILL_ADDON_COSTS = { 'qa-single-cab-package': { cost: 180180 } };
 const V26_FILL_ADDON_COSTS = {
   'qa-toolbox-side-small': { cost: 6000 }, 'qa-side-dr-yellow': { cost: 22800 }, 'qa-reverse-buzzer': { cost: 1300 },
   'qa-gps-a18': { cost: 8400 }, 'qa-turn': { cost: 1000 },
@@ -301,6 +303,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V25_ADDON_COSTS,
   ...V26_FILL_ADDON_COSTS,
   ...V27_FILL_ADDON_COSTS,
+  ...V28_FILL_ADDON_COSTS,
   ...V26_ADDON_COSTS,
 };
 
@@ -764,6 +767,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 25 ? V25_ADDON_COSTS : {}),
     ...(row && previousVersion < 26 ? V26_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 27 ? V27_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 28 ? V28_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本

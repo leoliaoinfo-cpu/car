@@ -5,6 +5,7 @@ export const ADDON_FIT = {
   'qa-omega': { drive: '2WD' },
   'qa-skid': { drive: '4WD' },
   'qa-side': { cabs: ['雙廂'] },
+  'qa-single-cab-package': { cabs: ['單廂', '大單廂'] },
   'qa-roof': { cabs: ['雙廂'] },
   'qa-side-dr-yellow': { cabs: ['大單廂'] },
   'qa-interior-led-single': { cabs: ['單廂', '大單廂'] },

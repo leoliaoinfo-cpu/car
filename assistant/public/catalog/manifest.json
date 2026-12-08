@@ -1,5 +1,6 @@
 [
   { "slug": "01-premium-package", "label": "雙廂高階套裝", "w": 961, "h": 1280 },
+  { "slug": "16-single-cab-package", "label": "單廂旗艦套裝", "w": 1024, "h": 1280 },
   { "slug": "02-body-color", "label": "車身改色與防刮漆料", "w": 1024, "h": 1280 },
   { "slug": "03-model-prices", "label": "2027 年式車型與售價", "w": 1096, "h": 1280 },
   { "slug": "04-equipment-packages", "label": "配備升級套裝", "w": 960, "h": 1280 },

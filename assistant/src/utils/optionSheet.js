@@ -142,7 +142,11 @@ const DOUBLE_CAB_IDS = [
 ];
 // 套裝的顏色／規格選項 → 寫在選配表哪一格旁邊
 const CHOICE_TO_SHEET = { '後照鏡顏色': 'led-mirror', 'X7魚眼霧燈顏色': 'fish-fog', '尿素桶防撞桿顏色': 'urea', '手機架固定方式': 'phone', 'OMEGA鋁圈配色': 'og' };
+// 單廂旗艦套裝（16 項）：雙廂版拿掉側踏、Travel 橫桿；BOSS 擋泥板紙本沒有對應格（改寫進客戶需求）
+const SINGLE_CAB_IDS = DOUBLE_CAB_IDS.filter((id) => !['step', 'rack'].includes(id));
+const isSingleCabPackage = (item) => item?.catalogId === 'qa-single-cab-package' || /單廂旗艦套裝/.test(String(item?.name || ''));
 const isDoubleCabPackage = (item) => item?.catalogId === 'qa-double-cab-package' || /雙廂高階套裝/.test(String(item?.name || ''));
+const isCabPackage = (item) => isDoubleCabPackage(item) || isSingleCabPackage(item);
 
 /** 「影像系統：四錄；後照鏡顏色：黑」→ { 影像系統: '四錄', 後照鏡顏色: '黑' }（舊格式或沒有組名就回空）。 */
 function labeledChoices(value) {
@@ -231,6 +235,7 @@ export function matchSheetIds(item) {
   if (catalog?.cat === '烤漆周邊' || /logo|標誌|輪胎蓋|輪框蓋/i.test(name)) return [];
   // 9吋安卓機、安全科技版：四錄／環景只能二選一，只勾客人選的那一格；看不出來就兩格都不勾（帶入時提醒自己勾）
   const choice = androidChoice(item);
+  if (isSingleCabPackage(item)) return choice ? [choice, ...SINGLE_CAB_IDS] : [...SINGLE_CAB_IDS];
   if (isDoubleCabPackage(item)) return choice ? [choice, ...DOUBLE_CAB_IDS] : [...DOUBLE_CAB_IDS];
   if (/安全科技版/.test(name)) return choice ? [choice, 'tpms6'] : ['tpms6'];
   if (item?.catalogId === 'qa-android-surround' || /擇一.*專用底座|安卓.*四錄.*環景|安卓.*環景.*四錄/.test(name)) {
@@ -289,12 +294,12 @@ export function prefillFromQuote(sheet, quote, layout = null) {
     const cut = deductedIds(item);
     const note = noteOf(item);
     // 四錄／環景是二選一：報價明確選了一個，就把另一格取消（那格自己寫過字的不動）
-    const isAndroidPick = /安全科技版|安卓/.test(name) || item.catalogId === 'qa-android-surround' || isDoubleCabPackage(item);
+    const isAndroidPick = /安全科技版|安卓/.test(name) || item.catalogId === 'qa-android-surround' || isCabPackage(item);
     if (isAndroidPick) {
       const pick = androidChoice(item);
       const other = pick === 'android-4rec' ? 'android-around' : pick === 'android-around' ? 'android-4rec' : null;
       if (other && items[other]?.on && !String(items[other].note || '').trim()) items[other] = { ...items[other], on: false };
-      if (!pick && (/安全科技版|擇一/.test(name) || isDoubleCabPackage(item))) noteLines.push({ key: `${compactName(name)}：四錄還是環景`, text: `${compactName(name)}：四錄還是環景？（報價沒選，請自己勾）` });
+      if (!pick && (/安全科技版|擇一/.test(name) || isCabPackage(item))) noteLines.push({ key: `${compactName(name)}：四錄還是環景`, text: `${compactName(name)}：四錄還是環景？（報價沒選，請自己勾）` });
     }
     const isPkg = ids.length > 1 || PACKAGES.some(([re]) => re.test(name));
     let placed = false;
@@ -306,7 +311,7 @@ export function prefillFromQuote(sheet, quote, layout = null) {
       items[id] = { on: true, note: cur.note || (isPkg ? '' : (note || fallback)) };
       if (ownNote && items[id].note.includes(ownNote)) placed = true;
     }
-    if (isDoubleCabPackage(item)) {
+    if (isCabPackage(item)) {
       // 顏色／規格寫在對應的格子旁邊（只補、不蓋掉已經寫的字）；GTR 魚眼頭燈沒有對應格，寫進客戶需求
       for (const [groupLabel, picked] of Object.entries(labeledChoices(item.optionValue))) {
         const target = CHOICE_TO_SHEET[groupLabel];
@@ -315,8 +320,11 @@ export function prefillFromQuote(sheet, quote, layout = null) {
           if (!cur.note) items[target] = { ...cur, on: true, note: picked };
         }
       }
-      if (!cut.has('gtr-none') && !(item.deductions || []).some((d) => /GTR|魚眼頭燈/.test(String(d?.name || '')))) {
-        noteLines.push({ key: '雙廂高階套裝另含：GTR魚眼頭燈', text: '雙廂高階套裝另含：GTR魚眼頭燈（選配表沒有這格）' });
+      const pkgLabel = isSingleCabPackage(item) ? '單廂旗艦套裝' : '雙廂高階套裝';
+      const extras = isSingleCabPackage(item) ? [['GTR魚眼頭燈', /GTR|魚眼頭燈/], ['BOSS白鐵擋泥板', /BOSS|擋泥板/]] : [['GTR魚眼頭燈', /GTR|魚眼頭燈/]];
+      for (const [label, re] of extras) {
+        if ((item.deductions || []).some((d) => re.test(String(d?.name || '')))) continue;
+        noteLines.push({ key: `${pkgLabel}另含：${label}`, text: `${pkgLabel}另含：${label}（選配表沒有這格）` });
       }
     }
     if (ownNote && !placed) pending.push({ label: compactName(name), note: ownNote, pkgIds: ids.filter((id) => !cut.has(id)) });
