@@ -9,6 +9,7 @@ import { Field, ConfirmDeleteButton, ChipSelect } from '../ui';
 import ChoicePicker from './ChoicePicker';
 import { addonFitWarning } from '../../utils/addonFit';
 import { choiceGroupsOf, hasChoices, isChoiceComplete, choiceLabelOf, missingChoiceLabels } from '../../utils/choices';
+import { tailgateSupportMissing } from '../../utils/addonRules';
 import ProductCatalog from '../catalog/ProductCatalog';
 import {
   buildPricingRecord, calculateQuoteTotals, includedQuoteItems, mergeQuoteDiscounts, normalizeDiscount, normalizeQuoteItems,
@@ -539,6 +540,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
 
   const selectedItems = includedQuoteItems(items, excludeVehiclePrice)
     .filter((it) => it.name.trim() && (it.pending || it.gift || Number(it.price) > 0));
+  const tailgateRuleMessage = tailgateSupportMissing(selectedItems, quotePresets.addons);
+  useEffect(() => { if (!tailgateRuleMessage && exportError.startsWith('加了尾門')) setExportError(''); }, [tailgateRuleMessage, exportError]);
   const selectedBodyItems = selectedItems.map((item) => ({
     item,
     addon: quotePresets.addons.find((addon) => addon.id === item.catalogId) || null,
@@ -936,6 +939,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
     if (missingChoice) {
       const addon = quotePresets.addons.find((candidate) => candidate.id === missingChoice.catalogId);
       setExportError(`請先選擇「${missingChoice.name}」的${missingChoiceLabels(addon, missingChoice.optionValue).join('、')}。`);
+      return false;
+    }
+    const ruleMessage = tailgateSupportMissing(selectedItems, quotePresets.addons);
+    if (ruleMessage) {
+      setExportError(ruleMessage);
       return false;
     }
     // 不再逐一確認 27 個配件分類，也不跳原生確認視窗。
@@ -1533,6 +1541,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
             </div>
               </div>
             </details>
+            {tailgateRuleMessage && <p role="alert" className="rounded-lg border-2 border-danger/60 bg-danger/10 px-3 py-2 text-sm font-bold text-danger">⚠️ {tailgateRuleMessage}</p>}
             {selectedItems.length > 0 && <p className="text-xs font-bold text-ink-2">已選項目（可改價、給優惠、選規格、扣項）</p>}
             {includedQuoteItems(items, excludeVehiclePrice).map((it, itemIndex) => {
               const selected = it.name.trim() && (it.pending || it.gift || Number(it.price) > 0);
