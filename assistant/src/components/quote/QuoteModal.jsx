@@ -16,7 +16,7 @@ import {
   buildPricingRecord, calculateQuoteTotals, includedQuoteItems, mergeQuoteDiscounts, normalizeDiscount, normalizeQuoteItems,
   synchronizeQuoteDiscounts,
 } from '../../utils/pricing';
-import { buildQuoteMessage, DEFAULT_QUOTE_MODEL_YEAR, packageSaving } from '../../utils/quoteText';
+import { buildQuoteMessage, DEFAULT_QUOTE_MODEL_YEAR, quoteBenefits } from '../../utils/quoteText';
 import { addonHeightImpact, calculateHeightCapacity } from '../../utils/reception';
 import { getVehicleVariant } from '../../utils/vehicles';
 
@@ -576,7 +576,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const suspensionPlan = hasShock && hasLeaf ? '避震＋葉片' : hasShock ? '改避震' : hasLeaf ? '加葉片' : '原廠高度';
   const selectedModelName = quotePresets.models?.find((row) => row.id === modelId)?.name || model;
   const selectedVehicleVariant = getVehicleVariant(modelId);
-  // 套餐原價（型錄 marketPrice）與套餐優惠：報價圖、LINE 文字共用 packageSaving
+  // 套餐原價與套餐優惠（含套餐附送的贈品）：報價圖、LINE 文字共用 quoteBenefits
   const presetLookup = (id) => quotePresets.addons.find((addon) => addon.id === id);
   // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
   const autoBundleNoticeRef = useRef(null);
@@ -625,7 +625,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const validGeneralDiscounts = generalDiscounts
     .filter((row) => row.name.trim() && Number(row.amount) > 0);
   const totals = calculateQuoteTotals(pricedItems, validGeneralDiscounts);
-  const packageSavingTotal = pricedItems.reduce((sum, it) => sum + (packageSaving(it, presetLookup)?.saving || 0), 0);
+  const benefits = quoteBenefits(pricedItems, totals, presetLookup);
+  const packageSavingTotal = benefits.packageSavingTotal;
   const total = totals.total;
   const textQuote = buildQuoteMessage({
     customerName,
@@ -1930,9 +1931,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                                   市場價 {formatMoney(presetLookup(item.catalogId).marketPrice)}
                                 </span>
                               )}
-                              {packageSaving(item, presetLookup) && (
+                              {benefits.byItemId.get(item.id) && (
                                 <span style={{ display: 'block', color: '#b23b3b', fontSize: 10.5, fontWeight: 700, marginTop: 2 }}>
-                                  原價 {formatMoney(packageSaving(item, presetLookup).list)}，套餐優惠 {formatMoney(packageSaving(item, presetLookup).saving)}
+                                  原價 {formatMoney(benefits.byItemId.get(item.id).list)}{benefits.byItemId.get(item.id).giftValue ? `（含贈品 ${formatMoney(benefits.byItemId.get(item.id).giftValue)}）` : ''}，套餐優惠 {formatMoney(benefits.byItemId.get(item.id).saving)}
                                 </span>
                               )}
                               {itemDescription && (
@@ -2033,13 +2034,17 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
               {/* 客戶版只顯示售價、優惠折扣與專案價；細項優惠仍列在各項目下方。 */}
               <div style={{ borderTop: '1px solid #e8ecef', marginTop: 14, paddingTop: 10 }}>
                 {[
-                  ['原價', totals.originalTotal + packageSavingTotal],
-                  ...(packageSavingTotal > 0 ? [['套餐優惠', -packageSavingTotal]] : []),
-                  ['價格折扣', -totals.discountTotal],
-                  ...(totals.giftValueTotal > 0 ? [['贈品價值', totals.giftValueTotal]] : []),
-                  ...(totals.giftValueTotal > 0 || packageSavingTotal > 0 ? [
-                    [packageSavingTotal > 0 ? '總優惠（套餐＋折扣＋贈品）' : '總優惠（折扣＋贈品）', totals.customerBenefitTotal + packageSavingTotal],
-                  ] : []),
+                  ...(packageSavingTotal > 0 ? [
+                    [benefits.packageGiftTotal > 0 ? '原價（含贈品）' : '原價', benefits.originalWithGifts],
+                    ['套餐優惠', -packageSavingTotal],
+                    ...(totals.discountTotal > 0 ? [['價格折扣', -totals.discountTotal]] : []),
+                    ...(benefits.otherGiftTotal > 0 ? [['贈品優惠', -benefits.otherGiftTotal]] : []),
+                    ['總優惠', benefits.benefitTotal],
+                  ] : [
+                    ['原價', totals.originalTotal],
+                    ['價格折扣', -totals.discountTotal],
+                    ...(totals.giftValueTotal > 0 ? [['贈品價值', totals.giftValueTotal], ['總優惠（折扣＋贈品）', totals.customerBenefitTotal]] : []),
+                  ]),
                 ].map(([label, value]) => (
                   <div key={label} style={{ display: 'flex', justifyContent: 'space-between', color: value < 0 ? '#6f957a' : '#8b98a1', fontSize: 10.5, padding: '2px 2px' }}>
                     <span>{label}</span><span>{value < 0 ? '−' : ''}{formatMoney(Math.abs(value))}</span>

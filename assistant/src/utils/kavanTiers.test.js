@@ -44,8 +44,25 @@ test('LINE 文字：套餐寫原價，贈品寫規格', () => {
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
     { id: 'b', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '卡旺方向盤皮革套', price: 600, gift: true, optionValue: '石墨灰【NAPPA皮革款】' },
   ] });
-  assert.match(text, /入門套餐（四錄）：\+7 萬\n　市場價：8\.6 萬/);
-  assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）/);
+  assert.match(text, /入門套餐（四錄）：\+7 萬（原價 7\.06 萬，含贈品 600 元）\n　市場價：8\.6 萬/);
+  assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）（價值 600 元）（入門套餐附贈）/);
+});
+
+test('套餐附送的贈品算進套餐原價與套餐優惠，不重複算贈品優惠；成交價不變', () => {
+  const items = [
+    { id: 'v', kind: 'vehicle', name: '卡旺', price: 978000 },
+    { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
+    { id: 'g1', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '方向盤套', price: 600, gift: true, giftFrom: 'qa-tier-entry' },
+    { id: 'g2', kind: 'addon', catalogId: 'qa-dashboard-mat', name: '避光墊', price: 590, gift: true, giftFrom: 'qa-tier-entry' },
+    { id: 'g3', kind: 'addon', catalogId: 'qa-k2500-sunshade', name: '遮陽簾', price: 1279, gift: true, giftFrom: 'qa-tier-entry' },
+    { id: 'g4', kind: 'addon', name: '鑰匙圈', price: 300, gift: true },
+  ];
+  const text = buildQuoteMessage({ customerName: '王先生', items, generalDiscounts: [{ name: '專案折價', amount: 10000 }] });
+  assert.match(text, /原價總計：1,050,769 元|原價總計：105\.0769 萬/);
+  assert.match(text, /入門套餐優惠：-2,469 元（原價 72,469 元 → 7 萬，含贈品 2,469 元）/);
+  assert.match(text, /贈品優惠：-0.03 萬/);
+  assert.match(text, /總優惠 12,769 元/);
+  assert.match(text, /最終優惠成交價：103\.8 萬元/);
 });
 
 test('選配表帶入：高階版展開成特仕版、安全科技版、方向盤、音響、手機架、尿素桶的格子', () => {
