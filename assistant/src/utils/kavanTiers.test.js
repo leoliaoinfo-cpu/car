@@ -1,4 +1,4 @@
-// 入門／進階／高階版（使用者 2026-12-08 提供海報）：卡旺價、市場價、內含配件、贈品、成本
+// 入門／進階／高階套餐（使用者 2026-12-08 提供海報）：卡旺價、市場價、內含配件、贈品、成本
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveQuotePresets } from './crm.js';
@@ -41,27 +41,27 @@ test('舊選單升級會補上三個版本（含贈品與市場價）', () => {
 
 test('LINE 文字：版本下面寫市場價，贈品寫規格', () => {
   const text = buildQuoteMessage({ customerName: '王先生', items: [
-    { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門版（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
+    { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
     { id: 'b', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '卡旺方向盤皮革套', price: 600, gift: true, optionValue: '石墨灰【NAPPA皮革款】' },
   ] });
-  assert.match(text, /入門版（四錄）：\+7 萬\n　市場價：8\.6 萬/);
+  assert.match(text, /入門套餐（四錄）：\+7 萬\n　市場價：8\.6 萬/);
   assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）/);
 });
 
 test('選配表帶入：高階版展開成特仕版、安全科技版、方向盤、音響、手機架、尿素桶的格子', () => {
-  const ids = matchSheetIds({ catalogId: 'qa-tier-top', name: '高階版（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：黑色' });
+  const ids = matchSheetIds({ catalogId: 'qa-tier-top', name: '高階套餐（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：黑色' });
   for (const x of ['android-around', 'recorder', 'tpms6', 'cruise', 'audio', 'phone', 'urea']) assert.ok(ids.includes(x), x);
   assert.ok(!ids.includes('android-4rec'));
-  assert.deepEqual(matchSheetIds({ catalogId: 'qa-tier-entry', name: '入門版（特仕版＋安全科技版）', optionValue: '四錄' }).sort(),
+  assert.deepEqual(matchSheetIds({ catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', optionValue: '四錄' }).sort(),
     ['android-4rec', 'buzzer', 'rain', 'recorder', 'rubber', 'tint', 'tpms6'].sort());
 });
 
 import { autoBundle } from './autoBundle.js';
 const pick = (id, extra = {}) => ({ id: `i-${id}`, kind: 'addon', catalogId: id, name: byId(id).name, price: String(byId(id).price), gift: false, pending: false, ...extra });
 
-test('自動換套餐：特仕版＋安全科技版 → 入門版（規格帶過去、贈品帶入，金額不變）', () => {
+test('自動換套餐：特仕版＋安全科技版 → 入門套餐（規格帶過去、贈品帶入，金額不變）', () => {
   const { items, converted } = autoBundle([pick('qa-pkg1'), pick('qa-pkg2', { optionValue: '環景' })], addons);
-  assert.deepEqual(converted, ['入門版（特仕版＋安全科技版）']);
+  assert.deepEqual(converted, ['入門套餐（特仕版＋安全科技版）']);
   const tier = items.find((it) => it.catalogId === 'qa-tier-entry');
   assert.equal(tier.optionValue, '環景');
   assert.equal(items.filter((it) => !it.gift).reduce((s, it) => s + Number(it.price), 0), 70000);
@@ -99,9 +99,18 @@ test('自動換套餐：單廂車把單廂旗艦套裝 16 項都選了 → 換�
 
 test('LINE 文字：套餐逐項列出內容，客人選的規格換進去', () => {
   const text = buildQuoteMessage({ items: [
-    { id: 'a', kind: 'addon', catalogId: 'qa-tier-top', name: '高階版（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：橘色' },
+    { id: 'a', kind: 'addon', catalogId: 'qa-tier-top', name: '高階套餐（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：橘色' },
   ] });
-  assert.match(text, /・高階版（環景／磁吸／橘色）：\+13\.69 萬\n　市場價：15\.82 萬\n　✔ 特仕版：前後行車紀錄器/);
+  assert.match(text, /・高階套餐（環景／磁吸／橘色）：\+13\.69 萬\n　市場價：15\.82 萬\n　✔ 特仕版：前後行車紀錄器/);
   assert.match(text, /✔ 安全科技版：九吋安卓機、無線CarPlay、環景、6輪胎壓偵測/);
   assert.match(text, /✔ 雙手機架組（磁吸）\n　✔ 尿素桶防撞桿（橘色）/);
+});
+
+test('舊名「入門版／進階版／高階版」升級改成「○○套餐」', () => {
+  const up = resolveQuotePresets({ _catalog: 'kavan-2026-v71', addonCategories: ['配備版本'], addons: [
+    { id: 'qa-tier-plus', cat: '配備版本', name: '進階版（入門版＋多功能方向盤＋音響升級）', price: 99500, desc: '含入門版全部配備' },
+  ] }).addons;
+  const plus = up.find((a) => a.id === 'qa-tier-plus');
+  assert.equal(plus.name, '進階套餐（入門套餐＋多功能方向盤＋音響升級）');
+  assert.ok(!/版全部/.test(plus.desc));
 });

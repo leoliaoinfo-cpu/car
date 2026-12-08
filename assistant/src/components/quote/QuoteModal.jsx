@@ -450,8 +450,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       ? dedupedInitialItems.map((it) => {
         const catalogItem = quotePresets.addons.find((addon) => addon.id === it.catalogId);
         const restorePackage = catalogItem && isPackageAddon(catalogItem) && it.bundlePricingMode === 'components';
+        // 舊報價裡的「入門版／進階版／高階版」改叫「○○套餐」（使用者 2026-12-08）
+        const renamedTier = /^qa-tier-/.test(it.catalogId || '') && /^(入門版|進階版|高階版)（/.test(it.name || '') && catalogItem ? catalogItem.name : null;
         return {
           ...it,
+          ...(renamedTier ? { name: renamedTier } : {}),
           price: String(restorePackage ? catalogItem.price : it.price),
           description: restorePackage ? (catalogItem.desc || '') : it.description,
           pending: !!it.pending,

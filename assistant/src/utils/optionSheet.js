@@ -146,13 +146,13 @@ const CHOICE_TO_SHEET = { '後照鏡顏色': 'led-mirror', 'X7魚眼霧燈顏色
 const SINGLE_CAB_IDS = DOUBLE_CAB_IDS.filter((id) => !['step', 'rack'].includes(id));
 const isSingleCabPackage = (item) => item?.catalogId === 'qa-single-cab-package' || /單廂旗艦套裝/.test(String(item?.name || ''));
 const isDoubleCabPackage = (item) => item?.catalogId === 'qa-double-cab-package' || /雙廂高階套裝/.test(String(item?.name || ''));
-// 入門／進階／高階版（2026-12-08）：展開成選配表格子；GTR 魚眼大燈紙本沒有對應格（改寫進客戶需求）
+// 入門／進階／高階套餐（2026-12-08）：展開成選配表格子；GTR 魚眼大燈紙本沒有對應格（改寫進客戶需求）
 const TIER_IDS = {
   'qa-tier-entry': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6'],
   'qa-tier-plus': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6', 'cruise', 'media', 'audio'],
   'qa-tier-top': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6', 'cruise', 'media', 'audio', 'phone', 'urea'],
 };
-const TIER_NAMES = [['qa-tier-top', /^高階版/], ['qa-tier-plus', /^進階版/], ['qa-tier-entry', /^入門版/]];
+const TIER_NAMES = [['qa-tier-top', /^高階(版|套餐)/], ['qa-tier-plus', /^進階(版|套餐)/], ['qa-tier-entry', /^入門(版|套餐)/]];
 const tierOf = (item) => (TIER_IDS[item?.catalogId] ? item.catalogId : (TIER_NAMES.find(([, re]) => re.test(String(item?.name || '').trim()))?.[0] || null));
 const isCabPackage = (item) => isDoubleCabPackage(item) || isSingleCabPackage(item) || !!tierOf(item);
 

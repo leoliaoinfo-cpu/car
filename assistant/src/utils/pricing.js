@@ -274,7 +274,7 @@ const V27_FILL_ADDON_COSTS = { 'qa-reverse-radar': { cost: 3000 } };
 const V28_FILL_ADDON_COSTS = { 'qa-single-cab-package': { cost: 180180 } };
 // 45W 車用快充頭（使用者 2026-12-08，以最新清單為準）：成本 1,264 → 1,580，升級時直接覆蓋
 const V29_ADDON_COSTS = { 'qa-dual-fast-charger': { cost: 1580 } };
-// 入門／進階／高階版（使用者 2026-12-08）：成本＝內含配件成本加總（贈品另外各自算成本）；只補沒有的
+// 入門／進階／高階套餐（使用者 2026-12-08）：成本＝內含配件成本加總（贈品另外各自算成本）；只補沒有的
 const V30_FILL_ADDON_COSTS = {
   'qa-tier-entry': { cost: 40000 }, // 特仕版 11,000＋安全科技版 29,000
   'qa-tier-plus': { cost: 58500 }, // ＋多功能方向盤 11,000＋音響升級 7,500

@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v71';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v72';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -332,7 +332,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
   { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；內含中央置物盒；1 年保固' },
   { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', parentIds: ['qa-pkg2', 'qa-double-cab-package', 'qa-single-cab-package', 'qa-tier-entry', 'qa-tier-plus', 'qa-tier-top'], name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
-    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
+    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
   { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
   { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納；尾門車無法安裝' },
@@ -366,10 +366,10 @@ const LATEST_CATALOG_ADDONS = [
     id: 'qa-travel-crossbar', cat: '金屬製研', name: 'Travel 鋁合金行李橫桿（兩支一組）', price: 12000,
     desc: '兩支一組；法規認證合法變更；雙廂專用',
   },
-  // 入門／進階／高階版（使用者 2026-12-08 海報）：卡旺價＝內含配件原價加總；marketPrice＝海報上的市場價（LINE 文字、報價圖會寫）；
+  // 入門／進階／高階套餐（使用者 2026-12-08 海報）：卡旺價＝內含配件原價加總；marketPrice＝海報上的市場價（LINE 文字、報價圖會寫）；
   // gifts＝選了就自動帶入的贈品（gift:true，取消版本時一起拿掉）。三個版本擇一（group），與雙廂／單廂套裝互鎖。
   {
-    id: 'qa-tier-entry', cat: '配備版本', group: 'g-kavan-tier', name: '入門版（特仕版＋安全科技版）', price: 70000, marketPrice: 86000,
+    id: 'qa-tier-entry', cat: '配備版本', group: 'g-kavan-tier', name: '入門套餐（特仕版＋安全科技版）', price: 70000, marketPrice: 86000,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     desc: '特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙；安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測。加贈好禮（價值 2,469 元）：卡旺方向盤套、專用避光墊、專用遮陽簾',
     // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
@@ -379,9 +379,9 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-tier-plus', cat: '配備版本', group: 'g-kavan-tier', name: '進階版（入門版＋多功能方向盤＋音響升級）', price: 99500, marketPrice: 117800,
+    id: 'qa-tier-plus', cat: '配備版本', group: 'g-kavan-tier', name: '進階套餐（入門套餐＋多功能方向盤＋音響升級）', price: 99500, marketPrice: 117800,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
-    desc: '含入門版全部配備；多功能方向盤（定速巡航＋音控鍵）；音響升級（四顆喇叭升級組：6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）。加贈好禮（價值 5,969 元）：入門版好禮全部＋LED側邊照地燈',
+    desc: '含入門套餐全部配備；多功能方向盤（定速巡航＋音控鍵）；音響升級（四顆喇叭升級組：6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）。加贈好禮（價值 5,969 元）：入門套餐好禮全部＋LED側邊照地燈',
     // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
     lineContents: ['特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙', '安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測', '多功能方向盤：定速巡航＋音控鍵', '音響升級：四顆喇叭升級組（6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）'],
     includes: ['qa-pkg1', 'qa-pkg2', 'qa-pkg3', 'qa-tlsound'],
@@ -389,14 +389,14 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-tier-top', cat: '配備版本', group: 'g-kavan-tier', name: '高階版（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, marketPrice: 158200,
+    id: 'qa-tier-top', cat: '配備版本', group: 'g-kavan-tier', name: '高階套餐（進階套餐＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, marketPrice: 158200,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
       { label: '影像系統', choices: ['四錄', '環景'] },
       { label: '手機架固定方式', choices: ['重力', '磁吸'] },
       { label: '尿素桶防撞桿顏色', choices: ['橘色', '黑色'] },
     ],
-    desc: '含進階版全部配備；GTR魚眼大燈（黑化）；雙手機架組（重力或磁吸）；尿素桶防撞桿（橘色或黑色）。加贈好禮（價值 12,349 元）：進階版好禮全部＋GUDE警示喇叭＋BOSS白鐵擋泥板',
+    desc: '含進階套餐全部配備；GTR魚眼大燈（黑化）；雙手機架組（重力或磁吸）；尿素桶防撞桿（橘色或黑色）。加贈好禮（價值 12,349 元）：進階套餐好禮全部＋GUDE警示喇叭＋BOSS白鐵擋泥板',
     // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
     lineContents: ['特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙', '安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測', '多功能方向盤：定速巡航＋音控鍵', '音響升級：四顆喇叭升級組（6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）', 'GTR魚眼大燈（黑化）', '雙手機架組（重力或磁吸）', '尿素桶防撞桿（橘色或黑色）'],
     includes: ['qa-pkg1', 'qa-pkg2', 'qa-pkg3', 'qa-tlsound', 'qa-gtr', 'qa-phone', 'qa-urea'],
@@ -550,7 +550,7 @@ const V16_PREVIOUS_ADDON_DEFAULTS = {
 };
 
 const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
-  'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
+  'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
   'qa-star-led-fog': '黃金／白光；6 個月保固',
   'qa-puddle-lamp': '有裝防水快速開關；6 個月保固',
   'qa-tail': '原車尾燈模組3D開模、KIA K2500卡旺專用型。符合驗車規範：後尾燈-煞車燈-後方向燈-雙倒車燈-反光片；6 個月保固',
@@ -813,6 +813,12 @@ export function resolveQuotePresets(row) {
     if (migrated.id === 'qa-interior-led-single' && Number(migrated.price) === 500) migrated = { ...migrated, price: 600 };
     if (migrated.id === 'qa-rear-dr-rgb' && migrated.warrantyMonths == null) migrated = { ...migrated, warrantyMonths: 6 };
     if (migrated.id === 'qa-single-cab-package' && typeof migrated.desc === 'string') migrated = { ...migrated, desc: migrated.desc.replace('原配件價值 243,680 元', '原配件價值 243,780 元') };
+    // 「入門版／進階版／高階版」改名「入門套餐／進階套餐／高階套餐」（使用者 2026-12-08）：還是舊名的自動換
+    if (/^qa-tier-/.test(migrated.id)) {
+      const tierDefault = REQUIRED_QUOTE_ADDONS.find((candidate) => candidate.id === migrated.id);
+      if (tierDefault && /^(入門版|進階版|高階版)（/.test(migrated.name || '')) migrated = { ...migrated, name: tierDefault.name };
+      if (tierDefault && /入門版|進階版|高階版/.test(migrated.desc || '')) migrated = { ...migrated, desc: tierDefault.desc };
+    }
     // 45W 車用快充頭（使用者 2026-12-08）：舊預設名稱／價格 1,580 換成新的；自己改過的不動
     if (migrated.id === 'qa-dual-fast-charger') {
       const chargerDefault = REQUIRED_QUOTE_ADDONS.find((candidate) => candidate.id === 'qa-dual-fast-charger');

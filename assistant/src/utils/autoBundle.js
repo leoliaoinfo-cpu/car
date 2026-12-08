@@ -47,7 +47,7 @@ function mergedOption(pkg, removed) {
  * 找出已選配件剛好湊滿的套裝，換成套裝（挑內含最多的那個，換完再找一次）。
  * - 只算付費的配件（贈品、待報價不算）；有優惠或扣項的配件不動（避免丟掉金額設定）
  * - 套裝和目前選的東西重疊鎖定、或不適用這台車型的，不換
- * - 已選的小套裝（例：入門版）被大套裝完整包含時一起換掉（連同它附送的贈品）
+ * - 已選的小套裝（例：入門套餐）被大套裝完整包含時一起換掉（連同它附送的贈品）
  * 回傳 { items, converted: [套裝名稱] }
  */
 export function autoBundle(items, addons, { fitVariant = null } = {}) {
@@ -75,7 +75,7 @@ export function autoBundle(items, addons, { fitVariant = null } = {}) {
       // 要被換掉的配件：本身在套裝裡，或是完全被套裝包含的小套裝
       const removed = paid.filter((it) => it.catalogId !== pkg.id && (inside.has(it.catalogId)
         || ((byId.get(it.catalogId)?.includes || []).length > 0 && bundledAddonIds(addons, it.catalogId).every((x) => inside.has(x)))));
-      // 提供覆蓋的已選項目必須全部會被換掉（例：已選雙廂套裝時不會「換成」入門版）
+      // 提供覆蓋的已選項目必須全部會被換掉（例：已選雙廂套裝時不會「換成」入門套餐）
       const providers = paid.filter((it) => [...expanded(it.catalogId)].some((x) => pkg.includes.includes(x) || inside.has(x)));
       if (providers.some((it) => !removed.includes(it))) continue;
       if (!removed.length || removed.some(hasMoneyTweaks)) continue;
