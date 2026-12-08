@@ -85,6 +85,22 @@ function warrantyText(item) {
   return months % 12 === 0 ? `${months / 12} 年保固` : `${months} 個月保固`;
 }
 
+/** 套餐內容（客人選的規格會換進去，例：雙手機架組（磁吸））。 */
+function packageContentLines(item) {
+  const catalog = CATALOG_BY_ID.get(item.catalogId);
+  if (!catalog) return [];
+  const picked = String(item.optionValue || '').split('；').map((part) => part.slice(part.indexOf('：') + 1).trim()).filter(Boolean);
+  const withPick = (line) => line.replace(/（([^（）]+?或[^（）]+?)）/, (whole, alts) => {
+    const hit = alts.split('或').map((x) => x.trim()).find((x) => picked.includes(x));
+    return hit ? `（${hit}）` : whole;
+  }).replace(/四錄或環景二選一/, (whole) => ['四錄', '環景'].find((x) => picked.includes(x)) || whole);
+  if (Array.isArray(catalog.lineContents) && catalog.lineContents.length) return catalog.lineContents.map(withPick);
+  if (Array.isArray(catalog.includes) && catalog.includes.length > 2) {
+    return catalog.includes.map((id) => CATALOG_BY_ID.get(id)?.name).filter(Boolean);
+  }
+  return [];
+}
+
 const BAR = '━━━━━━━━━━';
 const INDENT = '　';
 
@@ -136,11 +152,17 @@ export function buildQuoteMessage({
         rows.push(`・車輛售價：${formatLineWan(item.price)}`);
         continue;
       }
-      const option = String(item.optionValue || '').trim();
+      // 套餐的規格已寫進下面的內容，品名後只寫選的值（四錄／磁吸／橘色），不寫一長串組名
+      const rawOption = String(item.optionValue || '').trim();
+      const option = CATALOG_BY_ID.get(item.catalogId)?.lineContents?.length
+        ? rawOption.split('；').map((part) => part.slice(part.indexOf('：') + 1).trim()).filter(Boolean).join('／')
+        : rawOption;
       const name = `${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}`;
       rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}`);
       const marketPrice = money(CATALOG_BY_ID.get(item.catalogId)?.marketPrice);
       if (marketPrice > 0 && !item.pending) rows.push(`${INDENT}市場價：${formatLineWan(marketPrice)}`);
+      // 套餐要介紹裡面有什麼：有寫好的內容（lineContents）就用；否則有內含配件的套裝列出內含品名
+      for (const line of packageContentLines(item)) rows.push(`${INDENT}✔ ${line}`);
       const itemNote = String(item.note || '').trim();
       if (itemNote) rows.push(`${INDENT}備註：${itemNote}`);
       const cut = (Array.isArray(item.deductions) ? item.deductions : [])

@@ -96,3 +96,12 @@ test('自動換套餐：單廂車把單廂旗艦套裝 16 項都選了 → 換�
   const r = autoBundle(parts, addons, { fitVariant: getVehicleVariant('qm-1') });
   assert.deepEqual(r.items.filter((it) => !it.gift).map((it) => it.catalogId), ['qa-single-cab-package']);
 });
+
+test('LINE 文字：套餐逐項列出內容，客人選的規格換進去', () => {
+  const text = buildQuoteMessage({ items: [
+    { id: 'a', kind: 'addon', catalogId: 'qa-tier-top', name: '高階版（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：橘色' },
+  ] });
+  assert.match(text, /・高階版（環景／磁吸／橘色）：\+13\.69 萬\n　市場價：15\.82 萬\n　✔ 特仕版：前後行車紀錄器/);
+  assert.match(text, /✔ 安全科技版：九吋安卓機、無線CarPlay、環景、6輪胎壓偵測/);
+  assert.match(text, /✔ 雙手機架組（磁吸）\n　✔ 尿素桶防撞桿（橘色）/);
+});

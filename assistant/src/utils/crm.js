@@ -372,6 +372,8 @@ const LATEST_CATALOG_ADDONS = [
     id: 'qa-tier-entry', cat: '配備版本', group: 'g-kavan-tier', name: '入門版（特仕版＋安全科技版）', price: 70000, marketPrice: 86000,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     desc: '特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙；安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測。加贈好禮（價值 2,469 元）：卡旺方向盤套、專用避光墊、專用遮陽簾',
+    // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
+    lineContents: ['特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙', '安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測'],
     includes: ['qa-pkg1', 'qa-pkg2'],
     gifts: ['qa-steering-leather-cover', 'qa-dashboard-mat', 'qa-k2500-sunshade'],
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
@@ -380,6 +382,8 @@ const LATEST_CATALOG_ADDONS = [
     id: 'qa-tier-plus', cat: '配備版本', group: 'g-kavan-tier', name: '進階版（入門版＋多功能方向盤＋音響升級）', price: 99500, marketPrice: 117800,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     desc: '含入門版全部配備；多功能方向盤（定速巡航＋音控鍵）；音響升級（四顆喇叭升級組：6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）。加贈好禮（價值 5,969 元）：入門版好禮全部＋LED側邊照地燈',
+    // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
+    lineContents: ['特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙', '安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測', '多功能方向盤：定速巡航＋音控鍵', '音響升級：四顆喇叭升級組（6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）'],
     includes: ['qa-pkg1', 'qa-pkg2', 'qa-pkg3', 'qa-tlsound'],
     gifts: ['qa-steering-leather-cover', 'qa-dashboard-mat', 'qa-k2500-sunshade', 'qa-puddle-lamp'],
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
@@ -393,6 +397,8 @@ const LATEST_CATALOG_ADDONS = [
       { label: '尿素桶防撞桿顏色', choices: ['橘色', '黑色'] },
     ],
     desc: '含進階版全部配備；GTR魚眼大燈（黑化）；雙手機架組（重力或磁吸）；尿素桶防撞桿（橘色或黑色）。加贈好禮（價值 12,349 元）：進階版好禮全部＋GUDE警示喇叭＋BOSS白鐵擋泥板',
+    // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
+    lineContents: ['特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙', '安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測', '多功能方向盤：定速巡航＋音控鍵', '音響升級：四顆喇叭升級組（6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）', 'GTR魚眼大燈（黑化）', '雙手機架組（重力或磁吸）', '尿素桶防撞桿（橘色或黑色）'],
     includes: ['qa-pkg1', 'qa-pkg2', 'qa-pkg3', 'qa-tlsound', 'qa-gtr', 'qa-phone', 'qa-urea'],
     gifts: ['qa-steering-leather-cover', 'qa-dashboard-mat', 'qa-k2500-sunshade', 'qa-puddle-lamp', 'qa-speaker', 'qa-boss-mudflap'],
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
@@ -577,11 +583,14 @@ export const DEFAULT_QUOTE_PRESETS = {
     // 配備版本升級
     { id: 'qa-pkg1', cat: '配備版本', name: '特仕版套件（行車紀錄器/GPS/踏墊/晴雨窗/隔熱紙…）', price: 30000,
       locks: ['qa-floor-rubber-full-s', 'qa-floor-rubber-full-l', 'qa-floor-rubber-full-d', 'qa-floor-rubber-only-s', 'qa-floor-rubber-only-l', 'qa-floor-rubber-only-d'], // 特仕版已含貨斗橡膠墊 5mm，不可再單選橡膠墊（含依車型分的全封／只鋪底面 6 種）
+      lineContents: ['前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙'],
       desc: '電子式前後行車紀錄器、GPS天眼測速、PVC格紋防水踏墊、Kia卡旺深黑晴雨窗(組)、專用倒車蜂鳴器、貨斗橡膠墊5mm加厚、SmithBella奈米隔熱紙' },
     { id: 'qa-pkg2', cat: '配備版本', name: NEW_SAFETY_PACKAGE_NAME, price: 40000, choiceLabel: '影像系統', choices: ['四錄', '環景'],
+      lineContents: ['九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測'],
       desc: SAFETY_PACKAGE_DESC,
       includes: ['qa-android-surround', 'qa-tpms-6'] },
     { id: 'qa-pkg3', cat: '配備版本', name: '原裝多功能方向盤（定速巡航/音控鍵）', price: 20000,
+      lineContents: ['定速巡航＋音控鍵'],
       desc: '定速巡航套件；多媒體音控鍵（音量控制/切換/免持/Mode）',
       includes: ['qa-cruise', 'qa-media-controls'] },
     // 外觀空力（NLD灣岸）
@@ -914,6 +923,7 @@ export function resolveQuotePresets(row) {
     if (latestDefault?.allowQuantity) migrated = { ...migrated, allowQuantity: true };
     // 版本附送的贈品與海報市場價也是系統資料（設定畫面不能改）
     if (Array.isArray(latestDefault?.gifts)) migrated = { ...migrated, gifts: [...latestDefault.gifts] };
+    if (Array.isArray(latestDefault?.lineContents)) migrated = { ...migrated, lineContents: [...latestDefault.lineContents] };
     if (latestDefault?.marketPrice) migrated = { ...migrated, marketPrice: latestDefault.marketPrice };
     // 可加購的上層套裝（parentIds）同為系統規則。
     if (Array.isArray(latestDefault?.parentIds)) {
