@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v73';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v74';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -404,7 +404,7 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000, marketPrice: 275000, // 原價＝原配件價值標示（LINE／報價圖寫「原價」並列套餐優惠）
+    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000,
     // 套裝內含的配件有顏色／規格要跟客戶確認，每一組都要選（choiceLabel／choices 保留第一組給舊程式用）
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
@@ -415,7 +415,7 @@ const LATEST_CATALOG_ADDONS = [
       { label: '手機架固定方式', choices: ['重力', '磁吸'] },
       { label: 'OMEGA鋁圈配色', choices: ['全銀', '內黑'] },
     ],
-    desc: '雙廂專用。型錄方案價 250,000 元，原配件價值標示 275,000 元；包含特仕版、多功能方向盤、安全科技版（四錄／環景二選一）、LED後照鏡、GTR魚眼頭燈、X7魚眼霧燈、TS避震、音響升級、延長側踏、Travel橫桿、尿素桶防撞桿、雙手機架、室內牌照燈、側邊照地燈、OMEGA鋁圈、HALO光環尾燈及KDM擾流前下巴',
+    desc: '雙廂專用。方案價 250,000 元，原配件價值 271,200 元；包含特仕版、多功能方向盤、安全科技版（四錄／環景二選一）、LED後照鏡、GTR魚眼頭燈、X7魚眼霧燈、TS避震、音響升級、延長側踏、Travel橫桿、尿素桶防撞桿、雙手機架、室內牌照燈、側邊照地燈、OMEGA鋁圈、HALO光環尾燈及KDM擾流前下巴',
     includes: [
       'qa-pkg1', 'qa-pkg3', 'qa-pkg2', 'qa-mirror1', 'qa-gtr', 'qa-fog', 'qa-ts', 'qa-tlsound',
       'qa-side', 'qa-travel-crossbar', 'qa-urea', 'qa-phone', 'qa-interior-led-double', 'qa-puddle-lamp',
@@ -425,7 +425,7 @@ const LATEST_CATALOG_ADDONS = [
   },
   {
     // 單廂旗艦套裝（使用者 2026-12-08）：雙廂高階套裝拿掉雙廂專用的滑行側踏、Travel 橫桿，室內牌照燈換單廂版，加 BOSS 白鐵擋泥板
-    id: 'qa-single-cab-package', cat: '配備版本', name: '單廂旗艦套裝（16項配備）', price: 225000, marketPrice: 243780,
+    id: 'qa-single-cab-package', cat: '配備版本', name: '單廂旗艦套裝（16項配備）', price: 225000,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
       { label: '影像系統', choices: ['四錄', '環景'] },
@@ -550,6 +550,7 @@ const V16_PREVIOUS_ADDON_DEFAULTS = {
 };
 
 const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
+  'qa-double-cab-package': '雙廂專用。型錄方案價 250,000 元，原配件價值標示 275,000 元；包含特仕版、多功能方向盤、安全科技版（四錄／環景二選一）、LED後照鏡、GTR魚眼頭燈、X7魚眼霧燈、TS避震、音響升級、延長側踏、Travel橫桿、尿素桶防撞桿、雙手機架、室內牌照燈、側邊照地燈、OMEGA鋁圈、HALO光環尾燈及KDM擾流前下巴',
   'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
   'qa-star-led-fog': '黃金／白光；6 個月保固',
   'qa-puddle-lamp': '有裝防水快速開關；6 個月保固',
@@ -931,6 +932,7 @@ export function resolveQuotePresets(row) {
     if (Array.isArray(latestDefault?.gifts)) migrated = { ...migrated, gifts: [...latestDefault.gifts] };
     if (Array.isArray(latestDefault?.lineContents)) migrated = { ...migrated, lineContents: [...latestDefault.lineContents] };
     if (latestDefault?.marketPrice) migrated = { ...migrated, marketPrice: latestDefault.marketPrice };
+    else if (latestDefault && migrated.marketPrice) { const { marketPrice: _drop, ...rest } = migrated; migrated = rest; }
     // 可加購的上層套裝（parentIds）同為系統規則。
     if (Array.isArray(latestDefault?.parentIds)) {
       migrated = { ...migrated, parentIds: [...latestDefault.parentIds] };

@@ -86,13 +86,17 @@ function warrantyText(item) {
 }
 
 /**
- * 套餐原價與套餐優惠（使用者 2026-12-08：套餐優惠要放進優惠裡）。原價＝型錄 marketPrice（海報市場價／原配件價值）。
- * 套餐價以「扣項前」計（客人不要的項目另寫「不含」）；原價不高於套餐價就不算。
+ * 套餐原價與套餐優惠（使用者 2026-12-08：要以實際價格為準、不准騙人）。
+ * 原價＝套裝內含配件「實際售價」加總（型錄 includes，用目前報價選單的價格），不是海報市場價；
+ * 套餐價以扣項前計（客人不要的另寫「不含」）。原價不高於套餐價就沒有套餐優惠。
  */
 export function packageSaving(item, lookup = (id) => CATALOG_BY_ID.get(id)) {
   if (!item || item.gift || item.pending || item.kind === 'vehicle') return null;
-  const list = money(lookup(item.catalogId)?.marketPrice);
-  if (!list) return null;
+  const includes = lookup(item.catalogId)?.includes;
+  if (!Array.isArray(includes) || !includes.length) return null;
+  const parts = includes.map((id) => lookup(id));
+  if (parts.some((part) => !part || part.pendingPrice)) return null;
+  const list = parts.reduce((sum, part) => sum + money(part.price), 0);
   const deducted = (Array.isArray(item.deductions) ? item.deductions : []).reduce((sum, row) => sum + money(row?.amount), 0);
   const base = money(item.price) + deducted;
   if (list <= base) return null;
@@ -126,7 +130,10 @@ export function buildQuoteMessage({
   modelYear = '',
   items = [],
   generalDiscounts = [],
+  addons = null,
 } = {}) {
+  const presetById = Array.isArray(addons) ? new Map(addons.map((addon) => [addon.id, addon])) : null;
+  const lookup = (id) => presetById?.get(id) || CATALOG_BY_ID.get(id);
   const selectedItems = (Array.isArray(items) ? items : [])
     .filter((item) => String(item?.name || '').trim() && (item?.pending || item?.gift || money(item?.price) > 0));
   const pricedItems = selectedItems.filter((item) => !item.pending && (item.gift || money(item.price) > 0));
@@ -172,9 +179,12 @@ export function buildQuoteMessage({
         ? rawOption.split('；').map((part) => part.slice(part.indexOf('：') + 1).trim()).filter(Boolean).join('／')
         : rawOption;
       const name = `${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}`;
-      const saving = packageSaving(item);
+      const saving = packageSaving(item, lookup);
       rows.push(item.pending ? `・${name}：待廠商報價`
         : `・${name}：+${formatLineWan(item.price)}${saving ? `（原價 ${formatLineWan(saving.list)}）` : ''}`);
+      // 海報市場價只是參考，單獨一行、不算進原價與優惠
+      const marketPrice = money(lookup(item.catalogId)?.marketPrice);
+      if (marketPrice > 0 && !item.pending) rows.push(`${INDENT}市場價：${formatLineWan(marketPrice)}`);
       // 套餐要介紹裡面有什麼：有寫好的內容（lineContents）就用；否則有內含配件的套裝列出內含品名
       for (const line of packageContentLines(item)) rows.push(`${INDENT}✔ ${line}`);
       const itemNote = String(item.note || '').trim();
@@ -199,7 +209,7 @@ export function buildQuoteMessage({
   }
 
   // 原價總計含贈品價值；贈品價值再以「贈品優惠」扣回，最終成交價仍是不含贈品的應付金額。
-  const savings = pricedItems.map((item) => [item, packageSaving(item)]).filter(([, saving]) => saving);
+  const savings = pricedItems.map((item) => [item, packageSaving(item, lookup)]).filter(([, saving]) => saving);
   const packageSavingTotal = savings.reduce((sum, [, saving]) => sum + saving.saving, 0);
   lines.push('----------', `原價總計：${formatLineWan(totals.originalTotal + totals.giftValueTotal + packageSavingTotal)}`, '----------');
 

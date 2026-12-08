@@ -132,10 +132,10 @@ const PACKAGE_ADDON_IDS = new Set([
 
 // 車廂套裝：卡片上一行摘要＋列出內含每一項與原價
 const CAB_PACKAGE_SUMMARY = {
-  'qa-tier-entry': '套餐價 70,000 元｜原價 86,000 元｜加贈好禮價值 2,469 元',
-  'qa-tier-plus': '套餐價 99,500 元｜原價 117,800 元｜加贈好禮價值 5,969 元',
-  'qa-tier-top': '套餐價 136,900 元｜原價 158,200 元｜加贈好禮價值 12,349 元',
-  'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元',
+  'qa-tier-entry': '套餐價 70,000 元｜市場價 86,000 元｜加贈好禮價值 2,469 元',
+  'qa-tier-plus': '套餐價 99,500 元｜市場價 117,800 元｜加贈好禮價值 5,969 元',
+  'qa-tier-top': '套餐價 136,900 元｜市場價 158,200 元｜加贈好禮價值 12,349 元',
+  'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值 271,200 元',
   'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,780 元',
 };
 
@@ -365,7 +365,7 @@ function AddonCategoryCard({
                     </span>
                     <span className="shrink-0 text-right text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
                       {addon.marketPrice > 0 && !lockedBy && (
-                        <span className={`block text-[10px] font-semibold line-through ${picked ? 'text-white/80' : 'text-ink-3'}`}>原價 {formatMoney(addon.marketPrice)}</span>
+                        <span className={`block text-[10px] font-semibold ${picked ? 'text-white/80' : 'text-ink-3'}`}>市場價 {formatMoney(addon.marketPrice)}</span>
                       )}
                       {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
                       {addon.gifts?.length > 0 && !lockedBy && (
@@ -634,6 +634,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
     modelYear,
     items: selectedItems,
     generalDiscounts: validGeneralDiscounts,
+    addons: quotePresets.addons,
   });
 
   // 報價單編號：由日期＋此單 id 推導（同一張單編號固定，看起來更正式）
@@ -1922,6 +1923,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                               {itemName.detail && (
                                 <span style={{ display: 'block', color: '#7f8d97', fontSize: 9.5, lineHeight: 1.5, marginTop: 2 }}>
                                   {itemName.detail}
+                                </span>
+                              )}
+                              {!item.gift && Number(presetLookup(item.catalogId)?.marketPrice) > 0 && (
+                                <span style={{ display: 'block', color: '#8b98a1', fontSize: 10, marginTop: 2 }}>
+                                  市場價 {formatMoney(presetLookup(item.catalogId).marketPrice)}
                                 </span>
                               )}
                               {packageSaving(item, presetLookup) && (
