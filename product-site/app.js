@@ -1,6 +1,6 @@
 (function () {
   var IMGS = {
-    price: 'K2500 車型售價表', package: '雙廂高階套裝',
+    price: 'K2500 車型售價表',
     equip: '配備升級', android: '12.3 吋安卓四錄旗艦機', audio: '音響升級',
     lights: '燈組升級', tail: 'LED 光環尾燈組', fog: '魚眼霧燈升級', gtr: 'GTR 大燈升級',
     'gtr-cut': '三階切線說明', 'gtr-plus': 'GTR plus 雙切驗車模組',
@@ -11,14 +11,14 @@
   };
   // 原圖尺寸（先佔好版面，載入時畫面不會跳動）
   var SIZE = {
-    price: [1024, 1535], package: [1080, 1438], equip: [1080, 1440], android: [1024, 1536], audio: [1060, 1484],
+    price: [1024, 1535], equip: [1080, 1440], android: [1024, 1536], audio: [1060, 1484],
     lights: [1060, 1484], tail: [1050, 1498], fog: [1080, 1440], gtr: [1071, 1469], 'gtr-cut': [1080, 1451],
     'gtr-plus': [1080, 1482], aero: [1080, 1350], paint: [1080, 1350], wheel: [1080, 1441], chassis: [1080, 1350], metal: [1080, 1440],
     boss: [1080, 1528], dr: [1080, 1528],
     'flag-double': [1087, 1446], 'flag-single': [1122, 1402]
   };
   var DEFAULT = [
-    { t: '車型與套裝', i: ['price', 'flag-double', 'flag-single', 'equip', 'lights', 'package'] },
+    { t: '車型與套裝', i: ['price', 'flag-double', 'flag-single', 'equip', 'lights'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr'] },
     { t: '配備與影音', i: ['android', 'audio'] },
