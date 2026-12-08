@@ -139,6 +139,8 @@ export function buildQuoteMessage({
       const option = String(item.optionValue || '').trim();
       const name = `${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}`;
       rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}`);
+      const marketPrice = money(CATALOG_BY_ID.get(item.catalogId)?.marketPrice);
+      if (marketPrice > 0 && !item.pending) rows.push(`${INDENT}市場價：${formatLineWan(marketPrice)}`);
       const itemNote = String(item.note || '').trim();
       if (itemNote) rows.push(`${INDENT}備註：${itemNote}`);
       const cut = (Array.isArray(item.deductions) ? item.deductions : [])
@@ -155,7 +157,8 @@ export function buildQuoteMessage({
     pushSection('🎁 贈品', giftItems.map((item) => {
       const value = money(item.price);
       const extra = [value > 0 ? `價值 ${formatTwd(value)} 元` : '', warrantyText(item)].filter(Boolean).join('，');
-      return `・${compactQuoteItemName(item.name)}${extra ? `（${extra}）` : ''}`;
+      const option = String(item.optionValue || '').trim();
+      return `・${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}${extra ? `（${extra}）` : ''}`;
     }));
   }
 

@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 29;
+const COST_CATALOG_VERSION = 30;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -274,6 +274,12 @@ const V27_FILL_ADDON_COSTS = { 'qa-reverse-radar': { cost: 3000 } };
 const V28_FILL_ADDON_COSTS = { 'qa-single-cab-package': { cost: 180180 } };
 // 45W 車用快充頭（使用者 2026-12-08，以最新清單為準）：成本 1,264 → 1,580，升級時直接覆蓋
 const V29_ADDON_COSTS = { 'qa-dual-fast-charger': { cost: 1580 } };
+// 入門／進階／高階版（使用者 2026-12-08）：成本＝內含配件成本加總（贈品另外各自算成本）；只補沒有的
+const V30_FILL_ADDON_COSTS = {
+  'qa-tier-entry': { cost: 40000 }, // 特仕版 11,000＋安全科技版 29,000
+  'qa-tier-plus': { cost: 58500 }, // ＋多功能方向盤 11,000＋音響升級 7,500
+  'qa-tier-top': { cost: 91200 }, // ＋GTR 25,900＋雙手機架 2,300＋尿素桶防撞桿 4,500
+};
 const V26_FILL_ADDON_COSTS = {
   'qa-toolbox-side-small': { cost: 6000 }, 'qa-side-dr-yellow': { cost: 22800 }, 'qa-reverse-buzzer': { cost: 1300 },
   'qa-gps-a18': { cost: 8400 }, 'qa-turn': { cost: 1000 },
@@ -308,6 +314,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V28_FILL_ADDON_COSTS,
   ...V26_ADDON_COSTS,
   ...V29_ADDON_COSTS,
+  ...V30_FILL_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -771,6 +778,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 26 ? V26_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 27 ? V27_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 28 ? V28_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 30 ? V30_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本

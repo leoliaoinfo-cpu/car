@@ -10,6 +10,7 @@ import ChoicePicker from './ChoicePicker';
 import { addonFitWarning } from '../../utils/addonFit';
 import { choiceGroupsOf, hasChoices, isChoiceComplete, choiceLabelOf, missingChoiceLabels } from '../../utils/choices';
 import { tailgateSupportMissing } from '../../utils/addonRules';
+import { autoBundle, addPackageGifts } from '../../utils/autoBundle';
 import ProductCatalog from '../catalog/ProductCatalog';
 import {
   buildPricingRecord, calculateQuoteTotals, includedQuoteItems, mergeQuoteDiscounts, normalizeDiscount, normalizeQuoteItems,
@@ -131,6 +132,9 @@ const PACKAGE_ADDON_IDS = new Set([
 
 // 車廂套裝：卡片上一行摘要＋列出內含每一項與原價
 const CAB_PACKAGE_SUMMARY = {
+  'qa-tier-entry': '卡旺價 70,000 元｜市場價 86,000 元｜加贈好禮價值 2,469 元',
+  'qa-tier-plus': '卡旺價 99,500 元｜市場價 117,800 元｜加贈好禮價值 5,969 元',
+  'qa-tier-top': '卡旺價 136,900 元｜市場價 158,200 元｜加贈好禮價值 12,349 元',
   'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元',
   'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,780 元',
 };
@@ -193,6 +197,7 @@ function AddonCategoryCard({
       ];
     }
     if (addon.id === 'qa-single-cab-package') return ['單廂旗艦套裝'];
+    if (/^qa-tier-/.test(addon.id)) return [addon.name];
     const separators = isPackageAddon(addon) ? /[\uff1b\u3001]/ : /\uff1b/;
     return addon.desc.split(separators).map((part) => part.trim()).filter(Boolean);
   };
@@ -297,6 +302,11 @@ function AddonCategoryCard({
                               ))}
                             </div>
                           )}
+                          {addon.gifts?.length > 0 && (
+                            <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-ok">
+                              🎁 加贈：{addon.gifts.map((id) => allAddons.find((x) => x.id === id)?.name).filter(Boolean).join('、')}
+                            </p>
+                          )}
                         </>
                       ) : (
                         <p className="text-[11px] text-black mt-1.5 leading-relaxed">{addon.desc}</p>
@@ -353,8 +363,14 @@ function AddonCategoryCard({
                     {heightImpact && <span className={`text-[9px] font-bold ${picked ? '' : 'text-warn'}`}>⚠️ {heightImpact.shortLabel}</span>}
                     {addonFitWarning(addon.id, fitVariant) && <span className={`rounded px-1 py-0.5 text-[9px] font-bold ${picked ? 'bg-white/25 text-white' : 'bg-warn/15 text-black'}`}>⚠️ {addonFitWarning(addon.id, fitVariant)}</span>}
                     </span>
-                    <span className="shrink-0 text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
+                    <span className="shrink-0 text-right text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
+                      {addon.marketPrice > 0 && !lockedBy && (
+                        <span className={`block text-[10px] font-semibold line-through ${picked ? 'text-white/80' : 'text-ink-3'}`}>市場價 {formatMoney(addon.marketPrice)}</span>
+                      )}
                       {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
+                      {addon.gifts?.length > 0 && !lockedBy && (
+                        <span className={`block text-[10px] font-semibold ${picked ? 'text-white/90' : 'text-ok'}`}>🎁 送 {addon.gifts.length} 項</span>
+                      )}
                     </span>
                   </button>
                   {choiceBlock(addon)}
@@ -557,6 +573,14 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const suspensionPlan = hasShock && hasLeaf ? '避震＋葉片' : hasShock ? '改避震' : hasLeaf ? '加葉片' : '原廠高度';
   const selectedModelName = quotePresets.models?.find((row) => row.id === modelId)?.name || model;
   const selectedVehicleVariant = getVehicleVariant(modelId);
+  // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
+  const autoBundleNoticeRef = useRef(null);
+  const [autoBundleNotice, setAutoBundleNotice] = useState(null);
+  useEffect(() => {
+    if (!autoBundleNotice) return undefined;
+    const timer = setTimeout(() => setAutoBundleNotice(null), 8000);
+    return () => clearTimeout(timer);
+  }, [autoBundleNotice]);
   const inferredDrive = /4WD|四輪/u.test(selectedModelName) ? '4WD' : selectedModelName.trim() ? '2WD' : '';
   const effectiveDrive = heightEstimateSettings.drive || inferredDrive;
   const heightCapacity = calculateHeightCapacity({
@@ -739,9 +763,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         const dependentIds = new Set(quotePresets.addons
           .filter((addon) => addon.parentId === catalogId || (addon.parentIds || []).includes(catalogId))
           .map((addon) => addon.id));
+        // 版本附送的贈品（giftFrom）跟著版本一起拿掉
         const next = list.filter((it) => it.catalogId !== catalogId
           && it.name.trim() !== name
-          && !dependentIds.has(it.catalogId));
+          && !dependentIds.has(it.catalogId)
+          && it.giftFrom !== catalogId);
         return next.length ? next : [{ id: generateId('qi'), name: '', price: '', pending: false, gift: false, kind: 'other', catalogId: null, discounts: [] }];
       }
       let base = list;
@@ -753,8 +779,10 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         base = base.filter((item) => !includedIds.has(item.catalogId));
       }
       if (group) {
-        const siblings = quotePresets.addons.filter((x) => x.group === group).map((x) => x.name);
-        base = base.filter((it) => !siblings.includes(it.name.trim()));
+        const siblingAddons = quotePresets.addons.filter((x) => x.group === group);
+        const siblings = siblingAddons.map((x) => x.name);
+        const siblingIds = new Set(siblingAddons.map((x) => x.id));
+        base = base.filter((it) => !siblings.includes(it.name.trim()) && !siblingIds.has(it.giftFrom));
       }
       const emptyIdx = base.findIndex((it) => !it.name.trim() && !Number(it.price));
       const value = {
@@ -772,9 +800,21 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         vendorInquiryNote: '',
         discounts: [],
       };
-      if (emptyIdx !== -1) return base.map((it, i) => (i === emptyIdx ? { ...it, ...value } : it));
-      return [...base, { id: generateId('qi'), ...value }];
+      let next = emptyIdx !== -1
+        ? base.map((it, i) => (i === emptyIdx ? { ...it, ...value } : it))
+        : [...base, { id: generateId('qi'), ...value }];
+      // 版本附送的贈品自動帶入（排在版本後面）
+      if (addon.gifts?.length) next = addPackageGifts(next, addon, quotePresets.addons);
+      // 選配剛好湊滿某個套餐 → 自動換成套餐（不用自己發現）
+      const bundled = autoBundle(next, quotePresets.addons, { fitVariant: selectedVehicleVariant });
+      if (bundled.converted.length) autoBundleNoticeRef.current = bundled.converted;
+      return bundled.items;
     });
+    setTimeout(() => {
+      if (!autoBundleNoticeRef.current) return;
+      setAutoBundleNotice(autoBundleNoticeRef.current);
+      autoBundleNoticeRef.current = null;
+    }, 0);
   }
 
   function setItem(id, patch) {
@@ -877,6 +917,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         price: it.pending ? 0 : (Number(it.price) || 0),
         pending: !!it.pending,
         gift: !!it.gift,
+        ...(it.giftFrom ? { giftFrom: it.giftFrom } : {}),
         quantity: Math.max(1, Math.floor(Number(it.quantity) || 1)),
         description: withWarrantyDescription(
           quotePresets.addons.find((addon) => addon.id === it.catalogId),
@@ -1868,6 +1909,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                                   {itemName.detail}
                                 </span>
                               )}
+                              {!item.gift && Number(quotePresets.addons.find((addon) => addon.id === item.catalogId)?.marketPrice) > 0 && (
+                                <span style={{ display: 'block', color: '#b23b3b', fontSize: 10.5, fontWeight: 700, marginTop: 2 }}>
+                                  市場價 {formatMoney(quotePresets.addons.find((addon) => addon.id === item.catalogId).marketPrice)}
+                                </span>
+                              )}
                               {itemDescription && (
                                 <span style={{ display: 'block', color: '#8b98a1', fontSize: 9.2, lineHeight: 1.55, marginTop: 3 }}>
                                   {itemDescription}
@@ -2034,6 +2080,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
           <div className="sticky -bottom-4 -mx-4 md:-mx-5 -mb-4 md:-mb-5 mt-4 px-4 md:px-5 pt-2 pb-[calc(1rem+max(0.5rem,env(safe-area-inset-bottom)))] bg-s1/95 backdrop-blur border-t border-bdr rounded-b-2xl z-10 space-y-2">
             {/* 錯誤一律顯示在固定列上，不論目前捲到哪裡都看得到 */}
             {(recordError || exportError || caseError || customerError) && <p role="alert" className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs font-semibold text-danger">{recordError || exportError || caseError || customerError}</p>}
+            {autoBundleNotice && (
+              <p role="status" className="rounded-lg border-2 border-ok/60 bg-ok/10 px-3 py-2 text-sm font-bold text-ok">
+                ✨ 配件剛好湊滿套餐，已自動換成「{autoBundleNotice.join('」「')}」（套餐贈品已帶入）
+              </p>
+            )}
             {selectedItems.length === 0 && <p className="text-[11px] text-ink-3 text-center">先選車型或配件，才能儲存、出圖</p>}
             {selectedItems.length > 0 && <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-xs text-ink-2">已選 {selectedItems.length} 項{pendingItems.length > 0 ? `・${pendingItems.length} 項待報價` : ''}</p>

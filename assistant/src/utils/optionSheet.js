@@ -146,7 +146,15 @@ const CHOICE_TO_SHEET = { '後照鏡顏色': 'led-mirror', 'X7魚眼霧燈顏色
 const SINGLE_CAB_IDS = DOUBLE_CAB_IDS.filter((id) => !['step', 'rack'].includes(id));
 const isSingleCabPackage = (item) => item?.catalogId === 'qa-single-cab-package' || /單廂旗艦套裝/.test(String(item?.name || ''));
 const isDoubleCabPackage = (item) => item?.catalogId === 'qa-double-cab-package' || /雙廂高階套裝/.test(String(item?.name || ''));
-const isCabPackage = (item) => isDoubleCabPackage(item) || isSingleCabPackage(item);
+// 入門／進階／高階版（2026-12-08）：展開成選配表格子；GTR 魚眼大燈紙本沒有對應格（改寫進客戶需求）
+const TIER_IDS = {
+  'qa-tier-entry': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6'],
+  'qa-tier-plus': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6', 'cruise', 'media', 'audio'],
+  'qa-tier-top': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6', 'cruise', 'media', 'audio', 'phone', 'urea'],
+};
+const TIER_NAMES = [['qa-tier-top', /^高階版/], ['qa-tier-plus', /^進階版/], ['qa-tier-entry', /^入門版/]];
+const tierOf = (item) => (TIER_IDS[item?.catalogId] ? item.catalogId : (TIER_NAMES.find(([, re]) => re.test(String(item?.name || '').trim()))?.[0] || null));
+const isCabPackage = (item) => isDoubleCabPackage(item) || isSingleCabPackage(item) || !!tierOf(item);
 
 /** 「影像系統：四錄；後照鏡顏色：黑」→ { 影像系統: '四錄', 後照鏡顏色: '黑' }（舊格式或沒有組名就回空）。 */
 function labeledChoices(value) {
@@ -235,6 +243,8 @@ export function matchSheetIds(item) {
   if (catalog?.cat === '烤漆周邊' || /logo|標誌|輪胎蓋|輪框蓋/i.test(name)) return [];
   // 9吋安卓機、安全科技版：四錄／環景只能二選一，只勾客人選的那一格；看不出來就兩格都不勾（帶入時提醒自己勾）
   const choice = androidChoice(item);
+  const tier = tierOf(item);
+  if (tier) return choice ? [choice, ...TIER_IDS[tier]] : [...TIER_IDS[tier]];
   if (isSingleCabPackage(item)) return choice ? [choice, ...SINGLE_CAB_IDS] : [...SINGLE_CAB_IDS];
   if (isDoubleCabPackage(item)) return choice ? [choice, ...DOUBLE_CAB_IDS] : [...DOUBLE_CAB_IDS];
   if (/安全科技版/.test(name)) return choice ? [choice, 'tpms6'] : ['tpms6'];
@@ -320,8 +330,10 @@ export function prefillFromQuote(sheet, quote, layout = null) {
           if (!cur.note) items[target] = { ...cur, on: true, note: picked };
         }
       }
-      const pkgLabel = isSingleCabPackage(item) ? '單廂旗艦套裝' : '雙廂高階套裝';
-      const extras = isSingleCabPackage(item) ? [['GTR魚眼頭燈', /GTR|魚眼頭燈/], ['BOSS白鐵擋泥板', /BOSS|擋泥板/]] : [['GTR魚眼頭燈', /GTR|魚眼頭燈/]];
+      const tier = tierOf(item);
+      const pkgLabel = tier ? compactName(name) : isSingleCabPackage(item) ? '單廂旗艦套裝' : '雙廂高階套裝';
+      const extras = tier ? (tier === 'qa-tier-top' ? [['GTR魚眼大燈', /GTR|魚眼/]] : [])
+        : isSingleCabPackage(item) ? [['GTR魚眼頭燈', /GTR|魚眼頭燈/], ['BOSS白鐵擋泥板', /BOSS|擋泥板/]] : [['GTR魚眼頭燈', /GTR|魚眼頭燈/]];
       for (const [label, re] of extras) {
         if ((item.deductions || []).some((d) => re.test(String(d?.name || '')))) continue;
         noteLines.push({ key: `${pkgLabel}另含：${label}`, text: `${pkgLabel}另含：${label}（選配表沒有這格）` });

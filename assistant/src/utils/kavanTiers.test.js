@@ -1,0 +1,98 @@
+// 入門／進階／高階版（使用者 2026-12-08 提供海報）：卡旺價、市場價、內含配件、贈品、成本
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveQuotePresets } from './crm.js';
+import { normalizeCostCatalog } from './pricing.js';
+import { buildQuoteMessage } from './quoteText.js';
+import { matchSheetIds } from './optionSheet.js';
+
+const addons = resolveQuotePresets(null).addons;
+const costs = normalizeCostCatalog(null).addons;
+const byId = (id) => addons.find((a) => a.id === id);
+const TIERS = [
+  ['qa-tier-entry', 70000, 86000, 2469],
+  ['qa-tier-plus', 99500, 117800, 5969],
+  ['qa-tier-top', 136900, 158200, 12349],
+];
+
+test('三個版本：卡旺價＝內含配件原價加總、市場價與贈品價值照海報、成本＝內含配件成本加總', () => {
+  for (const [id, price, market, giftValue] of TIERS) {
+    const tier = byId(id);
+    assert.ok(tier, id);
+    assert.equal(tier.price, price, `${id} 卡旺價`);
+    assert.equal(tier.marketPrice, market, `${id} 市場價`);
+    assert.equal(tier.includes.reduce((sum, x) => sum + byId(x).price, 0), price, `${id} 內含加總`);
+    assert.equal(tier.gifts.reduce((sum, x) => sum + byId(x).price, 0), giftValue, `${id} 贈品價值`);
+    assert.equal(costs[id].cost, tier.includes.reduce((sum, x) => sum + costs[x].cost, 0), `${id} 成本`);
+    assert.equal(tier.group, 'g-kavan-tier');
+  }
+  assert.ok(byId('qa-double-cab-package').locks.includes('qa-tier-top'));
+  assert.ok(byId('qa-pkg2-flagship-upgrade').parentIds.includes('qa-tier-entry'));
+});
+
+test('舊選單升級會補上三個版本（含贈品與市場價）', () => {
+  const up = resolveQuotePresets({ _catalog: 'kavan-2026-v70', addonCategories: ['配備版本'], addons: [
+    { id: 'qa-pkg1', cat: '配備版本', name: '特仕版套件（行車紀錄器/GPS/踏墊/晴雨窗/隔熱紙…）', price: 30000 },
+  ] }).addons;
+  const top = up.find((a) => a.id === 'qa-tier-top');
+  assert.equal(top?.marketPrice, 158200);
+  assert.equal(top?.gifts?.length, 6);
+});
+
+test('LINE 文字：版本下面寫市場價，贈品寫規格', () => {
+  const text = buildQuoteMessage({ customerName: '王先生', items: [
+    { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門版（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
+    { id: 'b', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '卡旺方向盤皮革套', price: 600, gift: true, optionValue: '石墨灰【NAPPA皮革款】' },
+  ] });
+  assert.match(text, /入門版（四錄）：\+7 萬\n　市場價：8\.6 萬/);
+  assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）/);
+});
+
+test('選配表帶入：高階版展開成特仕版、安全科技版、方向盤、音響、手機架、尿素桶的格子', () => {
+  const ids = matchSheetIds({ catalogId: 'qa-tier-top', name: '高階版（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：黑色' });
+  for (const x of ['android-around', 'recorder', 'tpms6', 'cruise', 'audio', 'phone', 'urea']) assert.ok(ids.includes(x), x);
+  assert.ok(!ids.includes('android-4rec'));
+  assert.deepEqual(matchSheetIds({ catalogId: 'qa-tier-entry', name: '入門版（特仕版＋安全科技版）', optionValue: '四錄' }).sort(),
+    ['android-4rec', 'buzzer', 'rain', 'recorder', 'rubber', 'tint', 'tpms6'].sort());
+});
+
+import { autoBundle } from './autoBundle.js';
+const pick = (id, extra = {}) => ({ id: `i-${id}`, kind: 'addon', catalogId: id, name: byId(id).name, price: String(byId(id).price), gift: false, pending: false, ...extra });
+
+test('自動換套餐：特仕版＋安全科技版 → 入門版（規格帶過去、贈品帶入，金額不變）', () => {
+  const { items, converted } = autoBundle([pick('qa-pkg1'), pick('qa-pkg2', { optionValue: '環景' })], addons);
+  assert.deepEqual(converted, ['入門版（特仕版＋安全科技版）']);
+  const tier = items.find((it) => it.catalogId === 'qa-tier-entry');
+  assert.equal(tier.optionValue, '環景');
+  assert.equal(items.filter((it) => !it.gift).reduce((s, it) => s + Number(it.price), 0), 70000);
+  assert.equal(items.filter((it) => it.gift).length, 3);
+  assert.ok(!items.some((it) => it.catalogId === 'qa-pkg1' || it.catalogId === 'qa-pkg2'));
+});
+
+test('自動換套餐：入門版再加多功能方向盤（拆開的定速＋音控）＋音響 → 進階版；再加 GTR、手機架、尿素桶 → 高階版', () => {
+  let r = autoBundle([pick('qa-tier-entry'), pick('qa-cruise'), pick('qa-media-controls'), pick('qa-tlsound')], addons);
+  assert.ok(r.items.some((it) => it.catalogId === 'qa-tier-plus'));
+  assert.ok(!r.items.some((it) => ['qa-tier-entry', 'qa-cruise', 'qa-media-controls', 'qa-tlsound'].includes(it.catalogId)));
+  r = autoBundle([...r.items, pick('qa-gtr'), pick('qa-phone', { optionValue: '磁吸' }), pick('qa-urea', { optionValue: '黑色' })], addons);
+  const top = r.items.find((it) => it.catalogId === 'qa-tier-top');
+  assert.ok(top);
+  assert.equal(top.optionValue, '手機架固定方式：磁吸；尿素桶防撞桿顏色：黑色');
+  assert.equal(r.items.filter((it) => it.gift).length, 6);
+  assert.ok(!r.items.some((it) => it.catalogId === 'qa-tier-plus'));
+});
+
+test('自動換套餐：不夠就不換；有優惠的不動；已選雙廂套裝時不會被換成入門版；限定車廂的套裝沒選車型不換', () => {
+  assert.equal(autoBundle([pick('qa-pkg1')], addons).converted.length, 0);
+  assert.equal(autoBundle([pick('qa-pkg1', { discounts: [{ name: 'x', amount: '1000' }] }), pick('qa-pkg2')], addons).converted.length, 0);
+  assert.equal(autoBundle([pick('qa-double-cab-package')], addons).converted.length, 0);
+  const singleParts = byId('qa-single-cab-package').includes.map((id) => pick(id));
+  const noModel = autoBundle(singleParts, addons);
+  assert.ok(!noModel.items.some((it) => it.catalogId === 'qa-single-cab-package'));
+});
+
+test('自動換套餐：單廂車把單廂旗艦套裝 16 項都選了 → 換成單廂旗艦套裝（不是高階版）', async () => {
+  const { getVehicleVariant } = await import('./vehicles.js');
+  const parts = byId('qa-single-cab-package').includes.map((id) => pick(id));
+  const r = autoBundle(parts, addons, { fitVariant: getVehicleVariant('qm-1') });
+  assert.deepEqual(r.items.filter((it) => !it.gift).map((it) => it.catalogId), ['qa-single-cab-package']);
+});
