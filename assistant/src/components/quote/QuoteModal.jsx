@@ -575,6 +575,15 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const selectedVehicleVariant = getVehicleVariant(modelId);
   // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
   const autoBundleNoticeRef = useRef(null);
+  // 舊報價（或改完規格後）目前的選配已經湊滿套餐：提示一鍵換（不自動改，避免打開舊報價就被動到）
+  const [dismissedBundleKey, setDismissedBundleKey] = useState('');
+  const bundleSuggestion = autoBundle(items, quotePresets.addons, { fitVariant: selectedVehicleVariant });
+  const bundleSuggestionKey = bundleSuggestion.converted.join('|');
+  const bundleGiftCount = bundleSuggestion.items.filter((it) => it.gift).length - items.filter((it) => it.gift).length;
+  function applyBundleSuggestion() {
+    setItems(bundleSuggestion.items);
+    setAutoBundleNotice(bundleSuggestion.converted);
+  }
   const [autoBundleNotice, setAutoBundleNotice] = useState(null);
   useEffect(() => {
     if (!autoBundleNotice) return undefined;
@@ -2080,6 +2089,17 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
           <div className="sticky -bottom-4 -mx-4 md:-mx-5 -mb-4 md:-mb-5 mt-4 px-4 md:px-5 pt-2 pb-[calc(1rem+max(0.5rem,env(safe-area-inset-bottom)))] bg-s1/95 backdrop-blur border-t border-bdr rounded-b-2xl z-10 space-y-2">
             {/* 錯誤一律顯示在固定列上，不論目前捲到哪裡都看得到 */}
             {(recordError || exportError || caseError || customerError) && <p role="alert" className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs font-semibold text-danger">{recordError || exportError || caseError || customerError}</p>}
+            {!autoBundleNotice && bundleSuggestionKey && bundleSuggestionKey !== dismissedBundleKey && (
+              <div role="status" className="rounded-lg border-2 border-ok/60 bg-ok/10 px-3 py-2">
+                <p className="text-sm font-bold text-ok">
+                  💡 目前的選配已經湊滿「{bundleSuggestion.converted.join('」「')}」{bundleGiftCount > 0 ? `，換了多送 ${bundleGiftCount} 項贈品` : ''}
+                </p>
+                <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+                  <button type="button" onClick={applyBundleSuggestion} className="btn-primary min-h-11 text-sm">一鍵換成套餐</button>
+                  <button type="button" onClick={() => setDismissedBundleKey(bundleSuggestionKey)} className="btn-outline min-h-11 px-4 text-sm">不用</button>
+                </div>
+              </div>
+            )}
             {autoBundleNotice && (
               <p role="status" className="rounded-lg border-2 border-ok/60 bg-ok/10 px-3 py-2 text-sm font-bold text-ok">
                 ✨ 配件剛好湊滿套餐，已自動換成「{autoBundleNotice.join('」「')}」（套餐贈品已帶入）
