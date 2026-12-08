@@ -1,4 +1,4 @@
-// 入門／進階／高階套餐（使用者 2026-12-08 提供海報）：卡旺價、市場價、內含配件、贈品、成本
+// 入門／進階／高階套餐（使用者 2026-12-08 提供海報）：卡旺價、內含配件、贈品、成本
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveQuotePresets } from './crm.js';
@@ -15,12 +15,12 @@ const TIERS = [
   ['qa-tier-top', 136900, 158200, 12349],
 ];
 
-test('三個版本：卡旺價＝內含配件原價加總、市場價與贈品價值照海報、成本＝內含配件成本加總', () => {
+test('三個版本：卡旺價＝內含配件原價加總、贈品價值照海報、市場價已刪、成本＝內含配件成本加總', () => {
   for (const [id, price, market, giftValue] of TIERS) {
     const tier = byId(id);
     assert.ok(tier, id);
     assert.equal(tier.price, price, `${id} 卡旺價`);
-    assert.equal(tier.marketPrice, market, `${id} 市場價`);
+    assert.equal(tier.marketPrice, undefined, `${id} 市場價已刪`);
     assert.equal(tier.includes.reduce((sum, x) => sum + byId(x).price, 0), price, `${id} 內含加總`);
     assert.equal(tier.gifts.reduce((sum, x) => sum + byId(x).price, 0), giftValue, `${id} 贈品價值`);
     assert.equal(costs[id].cost, tier.includes.reduce((sum, x) => sum + costs[x].cost, 0), `${id} 成本`);
@@ -30,12 +30,12 @@ test('三個版本：卡旺價＝內含配件原價加總、市場價與贈品�
   assert.ok(byId('qa-pkg2-flagship-upgrade').parentIds.includes('qa-tier-entry'));
 });
 
-test('舊選單升級會補上三個版本（含贈品與市場價）', () => {
+test('舊選單升級會補上三個版本（含贈品，市場價已刪）', () => {
   const up = resolveQuotePresets({ _catalog: 'kavan-2026-v70', addonCategories: ['配備版本'], addons: [
     { id: 'qa-pkg1', cat: '配備版本', name: '特仕版套件（行車紀錄器/GPS/踏墊/晴雨窗/隔熱紙…）', price: 30000 },
   ] }).addons;
   const top = up.find((a) => a.id === 'qa-tier-top');
-  assert.equal(top?.marketPrice, 158200);
+  assert.equal(top?.marketPrice, undefined);
   assert.equal(top?.gifts?.length, 6);
 });
 
@@ -44,7 +44,7 @@ test('LINE 文字：套餐寫原價，贈品寫規格', () => {
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
     { id: 'b', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '卡旺方向盤皮革套', price: 600, gift: true, optionValue: '石墨灰【NAPPA皮革款】' },
   ] });
-  assert.match(text, /入門套餐（四錄）：\+7 萬（原價 7\.06 萬，含贈品 600 元）\n　市場價：8\.6 萬/);
+  assert.match(text, /入門套餐（四錄）：\+7 萬（原價 7\.06 萬，含贈品 600 元）/);
   assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）（價值 600 元）（入門套餐附贈）/);
 });
 
@@ -118,7 +118,7 @@ test('LINE 文字：套餐逐項列出內容，客人選的規格換進去', () 
   const text = buildQuoteMessage({ items: [
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-top', name: '高階套餐（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：橘色' },
   ] });
-  assert.match(text, /・高階套餐（環景／磁吸／橘色）：\+13\.69 萬\n　市場價：15\.82 萬\n　✔ 特仕版：前後行車紀錄器/);
+  assert.match(text, /・高階套餐（環景／磁吸／橘色）：\+13\.69 萬\n　✔ 特仕版：前後行車紀錄器/);
   assert.match(text, /✔ 安全科技版：九吋安卓機、無線CarPlay、環景、6輪胎壓偵測/);
   assert.match(text, /✔ 雙手機架組（磁吸）\n　✔ 尿素桶防撞桿（橘色）/);
 });
@@ -144,10 +144,11 @@ test('LINE 文字：套餐優惠放進優惠區，原價總計含套餐原價，
   assert.match(text, /最終優惠成交價：125\.97 萬元/);
 });
 
-test('市場價只是參考：三套餐原價＝內含實際售價加總＝套餐價，所以不算套餐優惠、原價總計不含市場價', () => {
+test('市場價已刪：不出現在 LINE 文字；沒有贈品時三套餐不算套餐優惠', () => {
   const text = buildQuoteMessage({ items: [
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-plus', name: '進階套餐（入門套餐＋多功能方向盤＋音響升級）', price: 99500, optionValue: '四錄' },
   ] });
   assert.doesNotMatch(text, /套餐優惠/);
   assert.match(text, /原價總計：9\.95 萬/);
+  assert.doesNotMatch(text, /市場價/);
 });

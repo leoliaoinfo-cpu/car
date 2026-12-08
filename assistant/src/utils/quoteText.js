@@ -88,7 +88,7 @@ function warrantyText(item) {
 /**
  * 套餐原價與套餐優惠（使用者 2026-12-08：要以實際價格為準、不准騙人；有贈品要把贈品價格算進去）。
  * 原價＝套裝內含配件「目前實際售價」加總（不足套餐價時以套餐價計）＋這個套餐附送的贈品價格；
- * 套餐價以扣項前計（客人不要的另寫「不含」）。海報市場價不算。
+ * 套餐價以扣項前計（客人不要的另寫「不含」）。
  * 套餐附送的贈品：贈品項目 giftFrom＝套餐，或品項在套餐的 gifts 清單裡（每個贈品只算給一個套餐）。
  */
 export function quoteBenefits(items = [], totals = {}, lookup = (id) => CATALOG_BY_ID.get(id)) {
@@ -208,9 +208,6 @@ export function buildQuoteMessage({
       const saving = benefits.byItemId.get(item.id);
       const listText = saving ? `（原價 ${formatLineWan(saving.list)}${saving.giftValue ? `，含贈品 ${formatTwd(saving.giftValue)} 元` : ''}）` : '';
       rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}${listText}`);
-      // 海報市場價只是參考，單獨一行、不算進原價與優惠
-      const marketPrice = money(lookup(item.catalogId)?.marketPrice);
-      if (marketPrice > 0 && !item.pending) rows.push(`${INDENT}市場價：${formatLineWan(marketPrice)}`);
       // 套餐要介紹裡面有什麼：有寫好的內容（lineContents）就用；否則有內含配件的套裝列出內含品名
       for (const line of packageContentLines(item)) rows.push(`${INDENT}✔ ${line}`);
       const itemNote = String(item.note || '').trim();

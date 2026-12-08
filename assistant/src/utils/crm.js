@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v74';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v75';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -366,10 +366,10 @@ const LATEST_CATALOG_ADDONS = [
     id: 'qa-travel-crossbar', cat: '金屬製研', name: 'Travel 鋁合金行李橫桿（兩支一組）', price: 12000,
     desc: '兩支一組；法規認證合法變更；雙廂專用',
   },
-  // 入門／進階／高階套餐（使用者 2026-12-08 海報）：卡旺價＝內含配件原價加總；marketPrice＝海報上的市場價（LINE 文字、報價圖會寫）；
+  // 入門／進階／高階套餐（使用者 2026-12-08 海報）：卡旺價＝內含配件原價加總；海報市場價已依使用者 2026-12-08 要求刪除（不顯示）；
   // gifts＝選了就自動帶入的贈品（gift:true，取消版本時一起拿掉）。三個版本擇一（group），與雙廂／單廂套裝互鎖。
   {
-    id: 'qa-tier-entry', cat: '配備版本', group: 'g-kavan-tier', name: '入門套餐（特仕版＋安全科技版）', price: 70000, marketPrice: 86000,
+    id: 'qa-tier-entry', cat: '配備版本', group: 'g-kavan-tier', name: '入門套餐（特仕版＋安全科技版）', price: 70000,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     desc: '特仕版：前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙；安全科技版：九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測。加贈好禮（價值 2,469 元）：卡旺方向盤套、專用避光墊、專用遮陽簾',
     // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
@@ -379,7 +379,7 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-tier-plus', cat: '配備版本', group: 'g-kavan-tier', name: '進階套餐（入門套餐＋多功能方向盤＋音響升級）', price: 99500, marketPrice: 117800,
+    id: 'qa-tier-plus', cat: '配備版本', group: 'g-kavan-tier', name: '進階套餐（入門套餐＋多功能方向盤＋音響升級）', price: 99500,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     desc: '含入門套餐全部配備；多功能方向盤（定速巡航＋音控鍵）；音響升級（四顆喇叭升級組：6.5吋碳纖維中低音＋高音喇叭、音質處理器＋專用線組）。加贈好禮（價值 5,969 元）：入門套餐好禮全部＋LED側邊照地燈',
     // LINE 文字列出套餐內容（使用者 2026-12-08：要介紹套餐裡有什麼）
@@ -389,7 +389,7 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-tier-top', cat: '配備版本', group: 'g-kavan-tier', name: '高階套餐（進階套餐＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, marketPrice: 158200,
+    id: 'qa-tier-top', cat: '配備版本', group: 'g-kavan-tier', name: '高階套餐（進階套餐＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
       { label: '影像系統', choices: ['四錄', '環景'] },
@@ -928,11 +928,11 @@ export function resolveQuotePresets(row) {
       migrated = { ...migrated, locks: [...latestDefault.locks] };
     }
     if (latestDefault?.allowQuantity) migrated = { ...migrated, allowQuantity: true };
-    // 版本附送的贈品與海報市場價也是系統資料（設定畫面不能改）
+    // 版本附送的贈品也是系統資料（設定畫面不能改）
     if (Array.isArray(latestDefault?.gifts)) migrated = { ...migrated, gifts: [...latestDefault.gifts] };
     if (Array.isArray(latestDefault?.lineContents)) migrated = { ...migrated, lineContents: [...latestDefault.lineContents] };
-    if (latestDefault?.marketPrice) migrated = { ...migrated, marketPrice: latestDefault.marketPrice };
-    else if (latestDefault && migrated.marketPrice) { const { marketPrice: _drop, ...rest } = migrated; migrated = rest; }
+    // 海報市場價已刪除（使用者 2026-12-08）：舊選單存的一律拿掉
+    if (migrated.marketPrice) { const { marketPrice: _drop, ...rest } = migrated; migrated = rest; }
     // 可加購的上層套裝（parentIds）同為系統規則。
     if (Array.isArray(latestDefault?.parentIds)) {
       migrated = { ...migrated, parentIds: [...latestDefault.parentIds] };
