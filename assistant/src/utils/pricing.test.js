@@ -693,7 +693,7 @@ test('backfills the progressive bonus for legacy catalogs while allowing an expl
   assert.equal(normalizeCommissionBonusRule({ bonusPerUnit: 0 }).bonusPerUnit, 0);
 });
 
-test('adds the double-cab package and the confirmed one-piece and two-piece crossbar costs', () => {
+test('adds the confirmed one-piece and two-piece crossbar costs', () => {
   const resolved = resolveQuotePresets({
     ...DEFAULT_QUOTE_PRESETS,
     _catalog: 'kavan-2026-v17',
@@ -704,9 +704,7 @@ test('adds the double-cab package and the confirmed one-piece and two-piece cros
         return legacyItem;
       }),
   });
-  const doubleCabPackage = resolved.addons.find((item) => item.id === 'qa-double-cab-package');
-  assert.equal(doubleCabPackage.price, 250000);
-  assert.equal(doubleCabPackage.includes.length, 17);
+  assert.ok(!resolved.addons.some((item) => item.id === 'qa-double-cab-package')); // 雙廂高階套裝已拿掉（2026-12-08）
   assert.equal(resolved.addons.find((item) => item.id === 'qa-travel-crossbar').price, 12000);
   assert.deepEqual(resolved.addons.find((item) => item.id === 'qa-pkg2').includes,
     ['qa-android-surround', 'qa-tpms-6']);
@@ -805,19 +803,13 @@ test('customized bundle keeps cost unknown when any retained component has no co
 test('removes standalone components already included by a selected package', () => {
   assert.deepEqual(new Set(bundledAddonIds(DEFAULT_QUOTE_PRESETS.addons, 'qa-pkg2')),
     new Set(['qa-android-surround', 'qa-tpms-6']));
-  const doubleCabIncluded = new Set(bundledAddonIds(DEFAULT_QUOTE_PRESETS.addons, 'qa-double-cab-package'));
-  assert.ok(doubleCabIncluded.has('qa-pkg2'));
-  assert.ok(doubleCabIncluded.has('qa-android-surround'));
-  assert.ok(doubleCabIncluded.has('qa-tpms-6'));
-  assert.ok(doubleCabIncluded.has('qa-travel-crossbar'));
 
   const cleaned = removeBundledQuoteItems([
-    { id: 'bundle', catalogId: 'qa-double-cab-package' },
-    { id: 'nested-bundle', catalogId: 'qa-pkg2' },
+    { id: 'bundle', catalogId: 'qa-pkg2' },
     { id: 'android', catalogId: 'qa-android-surround' },
     { id: 'unrelated', catalogId: 'qa-tailgate-step' },
   ], DEFAULT_QUOTE_PRESETS.addons);
-  assert.deepEqual(cleaned.map((item) => item.catalogId), ['qa-double-cab-package', 'qa-tailgate-step']);
+  assert.deepEqual(cleaned.map((item) => item.catalogId), ['qa-pkg2', 'qa-tailgate-step']);
 });
 
 test('adds priced H-rack options to an existing quote menu', () => {
@@ -1382,17 +1374,13 @@ test('安卓機與安全科技版都是四錄／環景二選一，舊設定升�
   }
 });
 
-test('雙廂高階套裝內含的配件有顏色／規格，每一組都要選（影像系統、後照鏡、霧燈、尿素桶、鋁圈），舊設定升級後帶入', async () => {
+test('雙廂高階套裝已拿掉：新選單沒有、舊選單升級也會移除', async () => {
   const { resolveQuotePresets } = await import('./crm.js');
-  const { choiceGroupsOf } = await import('./choices.js');
-  const labels = ['影像系統', '後照鏡顏色', 'X7魚眼霧燈顏色', '尿素桶防撞桿顏色', '手機架固定方式', 'OMEGA鋁圈配色'];
-  const fresh = resolveQuotePresets(null).addons.find((a) => a.id === 'qa-double-cab-package');
-  assert.deepEqual(choiceGroupsOf(fresh).map((g) => g.label), labels);
-  assert.deepEqual(choiceGroupsOf(fresh).map((g) => g.choices), [['四錄', '環景'], ['黑', '白'], ['黃金眼', '6000K 白光'], ['橘色', '黑色'], ['重力', '磁吸'], ['全銀', '內黑']]);
-  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v34', addonCategories: ['配備版本'], addons: [
+  assert.ok(!resolveQuotePresets(null).addons.some((a) => a.id === 'qa-double-cab-package'));
+  const old = resolveQuotePresets({ _catalog: 'kavan-2026-v67', addonCategories: ['配備版本'], addons: [
     { id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000 },
-  ] }).addons.find((a) => a.id === 'qa-double-cab-package');
-  assert.deepEqual(choiceGroupsOf(old).map((g) => g.label), labels);
+  ] }).addons;
+  assert.ok(!old.some((a) => a.id === 'qa-double-cab-package'));
 });
 
 test('尿素桶防撞桿要選顏色（橘色／黑色）、OMEGA 鋁圈要選配色（全銀／內黑），舊選單升級自動補上', async () => {

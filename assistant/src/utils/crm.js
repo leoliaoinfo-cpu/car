@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v67';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v68';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -331,7 +331,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-rear-dr-rgb', cat: '金屬製研', name: 'DR 漫反射後防撞桿（RGB 幻彩變色）', price: 13800, desc: '二次照明警示燈；RGB幻彩變色；APP控色；原車孔位對鎖；鍍鋅鐵製；合法變更申請（變更須依監理規定辦理）；需變更；尾門車無法安裝' },
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
   { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；內含中央置物盒；1 年保固' },
-  { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', parentIds: ['qa-pkg2', 'qa-double-cab-package'], name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
+  { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
     desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
   { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
@@ -365,25 +365,6 @@ const LATEST_CATALOG_ADDONS = [
   {
     id: 'qa-travel-crossbar', cat: '金屬製研', name: 'Travel 鋁合金行李橫桿（兩支一組）', price: 12000,
     desc: '兩支一組；法規認證合法變更；雙廂專用',
-  },
-  {
-    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000,
-    // 套裝內含的配件有顏色／規格要跟客戶確認，每一組都要選（choiceLabel／choices 保留第一組給舊程式用）
-    choiceLabel: '影像系統', choices: ['四錄', '環景'],
-    choiceGroups: [
-      { label: '影像系統', choices: ['四錄', '環景'] },
-      { label: '後照鏡顏色', choices: ['黑', '白'] },
-      { label: 'X7魚眼霧燈顏色', choices: ['黃金眼', '6000K 白光'] },
-      { label: '尿素桶防撞桿顏色', choices: ['橘色', '黑色'] },
-      { label: '手機架固定方式', choices: ['重力', '磁吸'] },
-      { label: 'OMEGA鋁圈配色', choices: ['全銀', '內黑'] },
-    ],
-    desc: '雙廂專用。型錄方案價 250,000 元，原配件價值標示 275,000 元；包含特仕版、多功能方向盤、安全科技版（四錄／環景二選一）、LED後照鏡、GTR魚眼頭燈、X7魚眼霧燈、TS避震、音響升級、延長側踏、Travel橫桿、尿素桶防撞桿、雙手機架、室內牌照燈、側邊照地燈、OMEGA鋁圈、HALO光環尾燈及KDM擾流前下巴',
-    includes: [
-      'qa-pkg1', 'qa-pkg3', 'qa-pkg2', 'qa-mirror1', 'qa-gtr', 'qa-fog', 'qa-ts', 'qa-tlsound',
-      'qa-side', 'qa-travel-crossbar', 'qa-urea', 'qa-phone', 'qa-interior-led-double', 'qa-puddle-lamp',
-      'qa-omega', 'qa-tail', 'qa-lip',
-    ],
   },
 ];
 
@@ -696,6 +677,7 @@ export function resolveQuotePresets(row) {
   const normalizeCurrentAddon = (item) => {
     if (item.id === 'qa-lighting-custom') return null;
     if (item.id === 'qa-android-console-box') return null; // 9吋、12.3吋安卓機都內含中央置物盒（使用者 2026-12-04），加購品項已刪
+    if (item.id === 'qa-double-cab-package') return null; // 雙廂高階套裝已拿掉（使用者 2026-12-08）；舊報價已選的照原樣顯示
     if (item.id === 'qa-pkg2-console-box') return null; // 已併入獨立的「加購中央置物盒」
     if (item.id === 'qa-floor-rubber') return null; // 通用的「貨斗橡膠底板」已刪除（使用者 2026-11-20），只留依車型的 6 種橡膠墊
     const isCargoFloor = item.id?.startsWith('qa-floor-')
