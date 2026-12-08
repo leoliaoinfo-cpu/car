@@ -215,3 +215,16 @@
   render();
   loadOrder().then(function (d) { if (d && d.groups) { groups = normalize(d.groups); render(); } });
 })();
+
+(function () {
+  if (/[?&]edit/.test(location.search)) return;
+  var lb = document.getElementById('lb'); if (!lb) return;
+  var li = lb.querySelector('img'), cap = lb.querySelector('b');
+  function close() { lb.classList.remove('on'); document.body.style.overflow = ''; }
+  document.addEventListener('click', function (e) {
+    var im = e.target.closest && e.target.closest('figure.card .ph');
+    if (im) { var p = im.querySelector('img'); li.src = p.src; li.alt = p.alt; cap.textContent = p.alt; lb.classList.add('on'); document.body.style.overflow = 'hidden'; }
+  });
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
