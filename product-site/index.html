@@ -9,6 +9,7 @@
 <meta name="description" content="KIA 卡旺 K2500 車型售價、配備升級與改裝配件介紹">
 <meta property="og:title" content="KIA 卡旺 K2500 車型與改裝配件介紹">
 <meta property="og:image" content="img/price.jpg">
+<link rel="stylesheet" href="pannellum.css">
 <style>
 :root{
   --bg:#fbf7f1;--bg2:#f5ede1;--card:#ffffff;--bd:#ebe0d0;--ink:#2f2a25;--mute:#7b6f63;
@@ -82,6 +83,14 @@ figure.card figcaption{display:flex;align-items:center;justify-content:space-bet
 figure.card figcaption span{font-size:15.5px;font-weight:700}
 figure.card figcaption i{font-style:normal;font-size:12px;color:var(--ac);white-space:nowrap;font-weight:600}
 
+/* ===== 360 度看車內 ===== */
+#pano{width:100%;height:min(62vh,460px);border-radius:var(--r);overflow:hidden;border:1px solid var(--bd);box-shadow:var(--shadow);background:var(--bg2)}
+.tourtip{margin:10px 2px 0;color:var(--mute);font-size:13.5px;text-align:center}
+#panotabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+#panotabs button{border:1px solid var(--bd);background:#fff;color:#6a5e52;font-size:15px;font-weight:700;padding:9px 18px;border-radius:999px;font-family:inherit}
+#panotabs button.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--ac2),var(--ac))}
+body.edit #tour{display:none}
+
 /* ===== 聯絡 ===== */
 .contact-card{background:linear-gradient(180deg,#fff,#fffaf3);border:1px solid var(--bd);border-radius:26px;padding:24px 18px;box-shadow:var(--shadow)}
 .hello{margin:0 0 16px;color:var(--mute);font-size:14.5px}
@@ -138,7 +147,6 @@ body.edit section h2{font-size:18px;margin:0 0 8px}
 #set input{width:100%;padding:10px;font-size:16px;border:1px solid #ddd0bd;border-radius:8px;margin:4px 0 10px}
 #set button{border:0;border-radius:8px;padding:9px 14px;font-size:15px;font-weight:700;background:var(--ac);color:#fff;margin-right:8px}#set button.g{background:#eee6da;color:#2f2a25}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2f2a25;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%}
-#lb{position:fixed;inset:0;z-index:99;background:rgba(40,28,20,.88);display:none;align-items:center;justify-content:center;touch-action:pinch-zoom}#lb.on{display:flex}#lb img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:8px;background:#fff}#lb b{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-size:15px}#lb u{position:absolute;top:12px;right:14px;width:42px;height:42px;border-radius:50%;background:#fff;color:#333;font:700 22px/42px sans-serif;text-align:center;text-decoration:none}figure.card:not(.ed) .ph{cursor:zoom-in}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}figure.card{transition:none;opacity:1;transform:none}}
 </style>
 </head>
@@ -169,6 +177,13 @@ GitHub 權杖（token）
 <main>
 <div id="groups"></div>
 
+<section id="tour">
+<div class="sh"><h2>360 度看車內</h2></div>
+<div id="panotabs"></div>
+<div id="pano"></div>
+<p class="tourtip">用手指拖著轉，兩指可放大縮小</p>
+</section>
+
 <section id="contact">
 <div class="sh"><h2>有問題，直接問我</h2></div>
 <div class="contact-card">
@@ -196,8 +211,9 @@ GitHub 權杖（token）
 <div id="call"><a href="tel:0979670565">📞 打電話</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE</a></div>
 
 
-<div id="lb"><u>✕</u><img alt=""><b></b></div>
+<div id="lb"><div class="top"><span id="lb-t"></span><button class="x" id="lb-x" aria-label="關閉">✕</button></div><div class="stage"><button class="nv p" id="lb-p" aria-label="上一張">‹</button><img id="lb-i" alt=""><button class="nv n" id="lb-n" aria-label="下一張">›</button></div><div class="hint">兩指可縮放・點 ✕ 關閉</div></div>
 <script src="sortable.min.js"></script>
+<script src="pannellum.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

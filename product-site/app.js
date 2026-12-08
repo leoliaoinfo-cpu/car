@@ -7,7 +7,10 @@
     aero: '外觀空力套件', paint: '車身改色', wheel: '鋁圈升級',
     chassis: '底盤載重強化', metal: '金屬製研',
     boss: 'BOSS 白鐵擋泥板', dr: 'DR 漫反射後防撞桿',
-    'flag-double': '雙廂旗艦套裝', 'flag-single': '單廂旗艦套裝'
+    'cat-1': '駕駛舒適升級 01–04', 'cat-2': '車室實用收納 05–08', 'cat-3': '車室細節升級 09–12', 'cat-4': '車身防護與機能 13–16', 'cat-5': '外觀燈光與警示 17–20',
+    'ver-entry': '入門版 $70,000', 'ver-mid': '進階版 $99,500', 'ver-high': '高階版 $136,900',
+    'flag-double': '雙廂旗艦套裝', 'flag-single': '單廂旗艦套裝',
+    diff: '2026 新卡旺與他牌差異性', gps: '4G GPS 車輛定位器', 'gps-app': 'GPS 智慧定位五大功能'
   };
   // 原圖尺寸（先佔好版面，載入時畫面不會跳動）
   var SIZE = {
@@ -15,14 +18,19 @@
     lights: [1060, 1484], tail: [1050, 1498], fog: [1080, 1440], gtr: [1071, 1469], 'gtr-cut': [1080, 1451],
     'gtr-plus': [1080, 1482], aero: [1080, 1350], paint: [1080, 1350], wheel: [1080, 1441], chassis: [1080, 1350], metal: [1080, 1440],
     boss: [1080, 1528], dr: [1080, 1528],
-    'flag-double': [1087, 1446], 'flag-single': [1122, 1402]
+    'cat-1': [1080, 1350], 'cat-2': [1080, 1350], 'cat-3': [1080, 1350], 'cat-4': [1080, 1350], 'cat-5': [1080, 1350],
+    'ver-entry': [1122, 1402], 'ver-mid': [1122, 1402], 'ver-high': [1122, 1402],
+    'flag-double': [1087, 1446], 'flag-single': [1122, 1402],
+    diff: [1076, 1522], gps: [1055, 1491], 'gps-app': [1414, 2000]
   };
   var DEFAULT = [
-    { t: '車型與套裝', i: ['price', 'flag-double', 'flag-single', 'equip', 'lights'] },
+    { t: '車價與差異', i: ['price', 'diff'] },
+    { t: '套裝', i: ['ver-entry', 'ver-mid', 'ver-high', 'flag-double', 'flag-single', 'equip', 'lights'] },
     { t: '外觀與輪圈', i: ['paint', 'aero', 'wheel'] },
     { t: '底盤與金屬', i: ['chassis', 'metal', 'boss', 'dr'] },
-    { t: '配備與影音', i: ['android', 'audio'] },
-    { t: '燈光', i: ['tail', 'fog', 'gtr', 'gtr-cut', 'gtr-plus'] }
+    { t: '配備與影音', i: ['android', 'audio', 'gps', 'gps-app'] },
+    { t: '燈光', i: ['tail', 'fog', 'gtr', 'gtr-cut', 'gtr-plus'] },
+    { t: '最新配件目錄', i: ['cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5'] }
   ];
   var KEY = 'kp-cfg';
   // 順序存在一個公開的 GitHub Gist（只放照片順序，不含任何系統資料）。
@@ -98,6 +106,7 @@
       root.appendChild(sec);
     });
     if (!edit) {
+      var t = el('a', ''); t.href = '#tour'; t.setAttribute('data-t', 'tour'); t.textContent = '🔄 360 車內'; nav.appendChild(t);
       var c = el('a', 'contact'); c.href = '#contact'; c.setAttribute('data-t', 'contact'); c.textContent = '💬 聯絡我'; nav.appendChild(c);
       observe();
     }
@@ -110,7 +119,7 @@
     if (io1) io1.disconnect(); if (io2) io2.disconnect();
     io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('figure.card').forEach(function (f) { io2.observe(f); });
-    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #contact'));
+    var secs = Array.prototype.slice.call(document.querySelectorAll('#groups section, #tour, #contact'));
     var setOn = function (id) {
       var navEl = $('nav');
       Array.prototype.forEach.call(navEl.children, function (a) {
@@ -214,19 +223,42 @@
     return chain.then(function (d) { return d || getJson('order.json?t=' + t); });
   }
 
+  // 360 度看車內（Pannellum）；新增全景＝在 PANOS 加一行、圖檔放 img/
+  var PANOS = [
+    { t: '大單廂', f: 'img/pano-cab.jpg' },
+    { t: '雙廂前座', f: 'img/pano-double-front.jpg' },
+    { t: '雙廂後座', f: 'img/pano-double-rear.jpg' }
+  ];
+  if (window.pannellum && $('pano') && !edit) {
+    var pv = null, tabs = $('panotabs');
+    var showPano = function (i) {
+      if (pv) pv.destroy();
+      pv = window.pannellum.viewer('pano', { type: 'equirectangular', panorama: PANOS[i].f, autoLoad: true, showControls: true, showFullscreenCtrl: true, hfov: 100, minHfov: 50, maxHfov: 120, compass: false });
+      Array.prototype.forEach.call(tabs.children, function (b, k) { b.classList.toggle('on', k === i); });
+    };
+    PANOS.forEach(function (p, i) { var b = el('button', ''); b.type = 'button'; b.textContent = p.t; b.onclick = function () { showPano(i); }; tabs.appendChild(b); });
+    if (PANOS.length < 2) tabs.style.display = 'none';
+    showPano(0);
+  }
+
   render();
   loadOrder().then(function (d) { if (d && d.groups) { groups = normalize(d.groups); render(); } });
 })();
 
 (function () {
-  if (/[?&]edit/.test(location.search)) return;
+  if (/[?&]edit(=|&|$)/.test(location.search)) return;
   var lb = document.getElementById('lb'); if (!lb) return;
-  var li = lb.querySelector('img'), cap = lb.querySelector('b');
-  function close() { lb.classList.remove('on'); document.body.style.overflow = ''; }
+  var im = document.getElementById('lb-i'), ti = document.getElementById('lb-t'), list = [], cur = 0;
+  function show(n) { cur = (n + list.length) % list.length; im.src = list[cur].src; im.alt = list[cur].alt; ti.textContent = list[cur].alt + '（' + (cur + 1) + '/' + list.length + '）'; }
+  function close() { lb.style.display = 'none'; document.body.style.overflow = ''; }
   document.addEventListener('click', function (e) {
-    var im = e.target.closest && e.target.closest('figure.card .ph');
-    if (im) { var p = im.querySelector('img'); li.src = p.src; li.alt = p.alt; cap.textContent = p.alt; lb.classList.add('on'); document.body.style.overflow = 'hidden'; }
+    var ph = e.target.closest && e.target.closest('figure.card .ph'); if (!ph) return;
+    list = [].slice.call(document.querySelectorAll('figure.card .ph img'));
+    show(list.indexOf(ph.querySelector('img')));
+    lb.style.display = 'flex'; document.body.style.overflow = 'hidden';
   });
-  lb.addEventListener('click', close);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.getElementById('lb-x').onclick = close;
+  document.getElementById('lb-p').onclick = function () { show(cur - 1); };
+  document.getElementById('lb-n').onclick = function () { show(cur + 1); };
+  document.addEventListener('keydown', function (e) { if (lb.style.display !== 'flex') return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
 })();
