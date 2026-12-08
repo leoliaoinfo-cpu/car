@@ -5,7 +5,7 @@ import { resolveQuotePresets } from './crm.js';
 import { normalizeCostCatalog } from './pricing.js';
 
 const NEW_ITEMS = [
-  ['qa-hana-ac-filter', '周邊配件', 990], ['qa-shift-knob-cover', '周邊配件', 1480], ['qa-dual-fast-charger', '周邊配件', 1580],
+  ['qa-hana-ac-filter', '周邊配件', 990], ['qa-shift-knob-cover', '周邊配件', 1480], ['qa-dual-fast-charger', '周邊配件', 2180],
   ['qa-toolbox-side', '客製車體', 8680], ['qa-grille-chrome', '外觀空力', 3680],
   ['qa-armrest-pillow', '周邊配件', 820], ['qa-cooling-seat-cushion', '周邊配件', 649],
 ];
@@ -21,7 +21,7 @@ test('配件海報：新增 7 個配件（售價照海報、成本＝售價八�
     assert.ok(a, id);
     assert.equal(a.cat, cat, `${id} 分類`);
     assert.equal(a.price, price, `${id} 售價`);
-    if (id !== 'qa-toolbox-side') assert.equal(costs[id]?.cost, Math.round(price * 0.8), `${id} 成本＝售價八折`); // 工具箱已改用 2027 清單成本 7,180
+    if (id !== 'qa-toolbox-side' && id !== 'qa-dual-fast-charger') assert.equal(costs[id]?.cost, Math.round(price * 0.8), `${id} 成本＝售價八折`); // 工具箱、45W 快充頭已改用 2027 清單成本
   }
   for (const [id, price] of SAME_PRICE) assert.equal(addons.find((x) => x.id === id).price, price, id);
   assert.equal(new Set(addons.map((a) => a.id)).size, addons.length); // 沒有重複的品項

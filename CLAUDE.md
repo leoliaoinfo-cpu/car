@@ -29,7 +29,7 @@ npm ci
 npm run dev                      # 開發
 npm run build                    # 產出 dist/index.html（交付物）
 npm run preview -- --port 4173   # 預覽（測試用）
-node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 323 項全過）
+node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 324 項全過）
 ```
 - 端對端：`assistant/e2e/stock-flow.mjs`（需 `playwright-core`，先 preview；見檔頭說明）。完整驗證流程見 `.claude/skills/verify/SKILL.md`。
 - 測試資料庫名 `car_sales_assistant_v1`；測試前請自行 seed 或清空，**不要碰使用者真實資料**。
@@ -120,6 +120,7 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 - **加購中央置物盒已刪除（2026-12-04，使用者：9吋、12.3吋安卓機都內含中央置物盒）**：型錄刪掉 `qa-android-console-box`（舊選單升級自動拿掉，成本項也移除），`qa-android-surround`／`qa-android-flagship` 說明改「內含中央置物盒」（舊說明「另加 500」自動換）；舊報價已選的該項照原樣。型錄版本 `kavan-2026-v67`。
 - **加尾門必選支撐（2026-12-08，使用者規則）**：報價有尾門（升降尾門各尺寸、雙折尾門；油壓缸／腳踏／遙控不算；沒有型錄代碼但品名含升降尾門／雙折尾門的也算）就必須再選 **彈簧鋼板（葉片彈簧）`qa-spring`／抗震優力膠 `qa-block`／強化支撐彈簧 `qa-leaf`** 其中一項（套裝內含也算），否則不能儲存、出圖、複製 LINE 文字。純邏輯 `utils/addonRules.js` 的 `tailgateSupportMissing`（有測試），擋在 `QuoteModal` 的 `confirmAddonReview`；已選項目上方顯示紅框提醒，補選後自動消失。新增類似的搭配規則請加在 `addonRules.js`。
 - **單廂旗艦套裝（2026-12-08，使用者：單廂與大單廂也要有頂階套餐）**：配備版本 `qa-single-cab-package`「單廂旗艦套裝（16項配備）」售價 **225,000**、原配件價值 243,680、**成本 180,180**（16 項成本加總，`V28_FILL_ADDON_COSTS`，成本表版本 28，只補沒有的）。內容＝雙廂高階套裝拿掉雙廂專用的滑行側踏、Travel 橫桿（兩支），室內牌照燈換單廂版，加 BOSS 白鐵擋泥板（使用者否決過倒車雷達〔已有倒車蜂鳴器〕與 DR 後防撞桿〔尾門車不能裝、不通用〕）。6 組規格同雙廂套裝；`includes` 鎖住內含單品；`addonFit` 雙廂車提醒；旗艦機升級補價差 `parentIds` 也可掛；報價單卡片摘要與內含清單共用 `QuoteModal.jsx` 的 `CAB_PACKAGE_SUMMARY`；選配表展開 `SINGLE_CAB_IDS`（GTR、BOSS 擋泥板沒有格子→客戶需求）。產品型錄加海報 `public/catalog/16-single-cab-package.jpg`（排在雙廂高階套裝後面）。測試 `singleCabPackage.test.js`。型錄版本 `kavan-2026-v68`。
+- **45W車用快充頭（2026-12-08，使用者：最新售價／成本）**：`qa-dual-fast-charger` 改名「45W車用快充頭」售價 **2,180**、成本 **1,580**（`V29_ADDON_COSTS`，成本表版本 29，升級時直接覆蓋）、保固 6 個月（清單有寫）。舊選單還是 1,580／舊名的自動換，自己改過價格的不動。GUDE 警示喇叭原本就是 2,800／2,000。逐項對照測試已加入（44 項）。型錄版本 `kavan-2026-v69`。**同日比對 2027 新清單的其他差異，等使用者決定（未改）**：DR 幻彩後防撞桿 保固 無→6 個月；LED 室內燈＋牌照燈組（單廂）售價 500→600。
 - **安卓機與安全科技版：四錄／環景二選一（2026-11-19，使用者定義）**：`qa-android-surround` 改名「9吋安卓機＋四錄／環景（擇一）＋專用底座」、`qa-pkg2` 改名「安全科技版（9吋安卓機 四錄／環景擇一＋6輪胎壓）」，兩者都用既有的規格選擇機制（`choiceLabel: 影像系統`、`choices: [四錄, 環景]`，沒選規格不能出圖／存，和霧燈顏色同一套）。舊設定升級時（名稱仍是舊預設才改，使用者自改的名稱不動）自動改名並帶入選項；舊報價單的品名不動。選配表帶入（`optionSheet.js` `matchSheetIds`）依選的規格只勾「安卓+四錄」或「安卓+環景」（安全科技版另勾胎壓）；舊報價沒選規格時兩格都不勾（2026-11-19 改，使用者回報兩格都勾）。**雙廂高階套裝**（內含安全科技版）也有同一個「影像系統」四錄／環景選項。型錄版本 `kavan-2026-v35`。
 - **已成交的案件卡片也用淡紅底**（`CasesPage.jsx` 案件清單，條件＝符合「已成交」或「已交車」篩選（`matchesCaseListFilter('won'|'delivered')`，即成交、準備交車、已交車）；洽談中與不追蹤的不上色；使用者 2026-11-19 要求）。
 - **報價清單已成交的卡片用淡紅底**（`QuoteWorkspace.jsx` 的 `attentionClass`，`isWon` 優先於逾期／久未動的提示色；使用者 2026-11-19 要求）。**未歸戶逾期 30 天的報價改用死灰色**（卡片 `bg-ink-3/25`、徽章灰底，使用者指定），避免和已成交的淡紅混淆；**報價清單不要再用紅色當逾期提示**。

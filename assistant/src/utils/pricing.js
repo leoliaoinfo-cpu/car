@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 28;
+const COST_CATALOG_VERSION = 29;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -272,6 +272,8 @@ const V26_ADDON_COSTS = {
 const V27_FILL_ADDON_COSTS = { 'qa-reverse-radar': { cost: 3000 } };
 // 單廂旗艦套裝（使用者 2026-12-08）：成本＝16 項配件成本加總 180,180（只補沒有的）
 const V28_FILL_ADDON_COSTS = { 'qa-single-cab-package': { cost: 180180 } };
+// 45W 車用快充頭（使用者 2026-12-08，以最新清單為準）：成本 1,264 → 1,580，升級時直接覆蓋
+const V29_ADDON_COSTS = { 'qa-dual-fast-charger': { cost: 1580 } };
 const V26_FILL_ADDON_COSTS = {
   'qa-toolbox-side-small': { cost: 6000 }, 'qa-side-dr-yellow': { cost: 22800 }, 'qa-reverse-buzzer': { cost: 1300 },
   'qa-gps-a18': { cost: 8400 }, 'qa-turn': { cost: 1000 },
@@ -305,6 +307,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V27_FILL_ADDON_COSTS,
   ...V28_FILL_ADDON_COSTS,
   ...V26_ADDON_COSTS,
+  ...V29_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -774,6 +777,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 20 ? V20_ADDON_COSTS : {}),
     ...(row && previousVersion < 22 ? V22_ADDON_COSTS : {}),
     ...(row && previousVersion < 26 ? V26_ADDON_COSTS : {}),
+    ...(row && previousVersion < 29 ? V29_ADDON_COSTS : {}),
   };
   const migratedAddons = row && previousVersion < 7 ? migrateV7Costs(versionedAddons) : versionedAddons;
   return {

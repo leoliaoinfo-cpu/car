@@ -26,6 +26,7 @@ const LIST_2027 = [
   ['qa-mirror1', 'LED韓版後照鏡', 8500, 7000, 1500, 6, ['烤漆']],
   ['qa-mirror2', '全視線後照鏡', 5000, 4000, 1000, null, ['塑料黑']],
   ['qa-speaker', 'GUDE警示喇叭', 2800, 2000, 800, 6, []],
+  ['qa-dual-fast-charger', '45W車用快充頭', 2180, 1580, 600, 6, []],
   ['qa-ts', 'TS避震器組', 29800, 25300, 4500, 24, ['定位', '16']],
   ['qa-block', '抗震優力膠', 7800, 6800, 1000, null, []],
   ['qa-atc', 'ATC防傾桿', 18500, 17000, 1500, null, ['2WD']],
@@ -72,7 +73,7 @@ test('2027 配件清單：每一項的售價、成本、獎金、保固、備註
     assert.equal(addon.warrantyMonths ?? null, warranty, `${name} 保固`);
     for (const word of notes) assert.ok(`${addon.name} ${addon.desc || ''}`.includes(word), `${name} 備註缺「${word}」：${addon.desc}`);
   }
-  assert.equal(LIST_2027.length, 43); // 圖一 36 列；全車烤漆依車型拆成 3 項，所以是 38 項
+  assert.equal(LIST_2027.length, 44); // 圖一的列數；全車烤漆依車型拆成 3 項
 });
 
 test('2027 配件清單：舊成本表（版本 19，舊成本）升級後，清單上的成本一律換成最新標準', () => {
@@ -121,4 +122,16 @@ test('12.3吋旗艦機：四錄／環景擇一（清單有 12.3吋環景），�
   ] }).addons.find((x) => x.id === 'qa-android-flagship');
   assert.deepEqual(old.choices, ['四錄', '環景']);
   assert.match(old.name, /四錄／環景擇一/);
+});
+
+test('2027 清單 2026-12-08：雙孔快充頭升級成 45W車用快充頭（舊預設價／成本自動換，自己改過的價格不動）', () => {
+  const old = (price) => resolveQuotePresets({ _catalog: 'kavan-2026-v68', addonCategories: ['周邊配件'], addons: [
+    { id: 'qa-dual-fast-charger', cat: '周邊配件', name: '雙孔車用快充頭', price, desc: '12V–24V；Type-C 45W＋USB 18W' },
+  ] }).addons.find((a) => a.id === 'qa-dual-fast-charger');
+  const up = old(1580);
+  assert.equal(up.name, '45W車用快充頭');
+  assert.equal(up.price, 2180);
+  assert.equal(up.warrantyMonths, 6);
+  assert.equal(old(1700).price, 1700);
+  assert.equal(normalizeCostCatalog({ version: 28, models: {}, addons: { 'qa-dual-fast-charger': { cost: 1264 } } }).addons['qa-dual-fast-charger'].cost, 1580);
 });

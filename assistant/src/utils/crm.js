@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v68';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v69';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -426,7 +426,7 @@ const PERIPHERAL_ACCESSORY_ADDONS = [
   // 2026-11-20 使用者提供的配件海報（車室細節升級／車室舒適升級）；成本還沒提供（顯示待補成本）
   { id: 'qa-hana-ac-filter', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: 'Hanafilter 冷氣濾網', price: 990, desc: '卡旺專用；韓國製造' },
   { id: 'qa-shift-knob-cover', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: '自排排檔桿保護蓋', price: 1480, desc: '碳纖維紋路排檔飾蓋；自排車款' },
-  { id: 'qa-dual-fast-charger', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: '雙孔車用快充頭', price: 1580, desc: '12V–24V；Type-C 45W＋USB 18W' },
+  { id: 'qa-dual-fast-charger', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: '45W車用快充頭', price: 2180, warrantyMonths: 6, desc: '12V–24V；Type-C 45W＋USB 18W；6 個月保固' },
   { id: 'qa-armrest-pillow', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: '中央扶手靠枕', price: 820, desc: '黑色菱格紋；側邊收納袋' },
   { id: 'qa-cooling-seat-cushion', cat: PERIPHERAL_ACCESSORY_CATEGORY, name: '涼感果凍坐墊', price: 649, desc: '黑色前座款；1 顆' },
   {
@@ -767,6 +767,16 @@ export function resolveQuotePresets(row) {
     }
     // 方向盤套改 600（使用者 2026-11-20，以配件海報為準）：還是舊預設價 499 的換成 600，自己改過價格的不動
     if (migrated.id === 'qa-steering-leather-cover' && Number(migrated.price) === 499) migrated = { ...migrated, price: 600 };
+    // 45W 車用快充頭（使用者 2026-12-08）：舊預設名稱／價格 1,580 換成新的；自己改過的不動
+    if (migrated.id === 'qa-dual-fast-charger') {
+      const chargerDefault = REQUIRED_QUOTE_ADDONS.find((candidate) => candidate.id === 'qa-dual-fast-charger');
+      if (chargerDefault) {
+        if (Number(migrated.price) === 1580) migrated = { ...migrated, price: chargerDefault.price };
+        if (migrated.name === '雙孔車用快充頭') migrated = { ...migrated, name: chargerDefault.name };
+        if (migrated.desc === '12V–24V；Type-C 45W＋USB 18W') migrated = { ...migrated, desc: chargerDefault.desc };
+        if (migrated.warrantyMonths == null) migrated = { ...migrated, warrantyMonths: chargerDefault.warrantyMonths };
+      }
+    }
     // 升降帆布（炬方特殊規格）：上一版還是待報價的，換成有售價（成本 120,000＋利潤 10,000）的新預設；使用者自己填過價格的不動
     if (migrated.id === 'qa-lift-canvas' && migrated.pendingPrice === true && (Number(migrated.price) || 0) === 0) {
       const liftDefault = REQUIRED_QUOTE_ADDONS.find((candidate) => candidate.id === 'qa-lift-canvas');
