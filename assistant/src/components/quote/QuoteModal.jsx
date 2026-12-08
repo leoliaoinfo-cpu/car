@@ -16,7 +16,7 @@ import {
   buildPricingRecord, calculateQuoteTotals, includedQuoteItems, mergeQuoteDiscounts, normalizeDiscount, normalizeQuoteItems,
   synchronizeQuoteDiscounts,
 } from '../../utils/pricing';
-import { buildQuoteMessage, DEFAULT_QUOTE_MODEL_YEAR } from '../../utils/quoteText';
+import { buildQuoteMessage, DEFAULT_QUOTE_MODEL_YEAR, packageSaving } from '../../utils/quoteText';
 import { addonHeightImpact, calculateHeightCapacity } from '../../utils/reception';
 import { getVehicleVariant } from '../../utils/vehicles';
 
@@ -132,9 +132,9 @@ const PACKAGE_ADDON_IDS = new Set([
 
 // 車廂套裝：卡片上一行摘要＋列出內含每一項與原價
 const CAB_PACKAGE_SUMMARY = {
-  'qa-tier-entry': '卡旺價 70,000 元｜市場價 86,000 元｜加贈好禮價值 2,469 元',
-  'qa-tier-plus': '卡旺價 99,500 元｜市場價 117,800 元｜加贈好禮價值 5,969 元',
-  'qa-tier-top': '卡旺價 136,900 元｜市場價 158,200 元｜加贈好禮價值 12,349 元',
+  'qa-tier-entry': '套餐價 70,000 元｜原價 86,000 元｜加贈好禮價值 2,469 元',
+  'qa-tier-plus': '套餐價 99,500 元｜原價 117,800 元｜加贈好禮價值 5,969 元',
+  'qa-tier-top': '套餐價 136,900 元｜原價 158,200 元｜加贈好禮價值 12,349 元',
   'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元',
   'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,780 元',
 };
@@ -365,7 +365,7 @@ function AddonCategoryCard({
                     </span>
                     <span className="shrink-0 text-right text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
                       {addon.marketPrice > 0 && !lockedBy && (
-                        <span className={`block text-[10px] font-semibold line-through ${picked ? 'text-white/80' : 'text-ink-3'}`}>市場價 {formatMoney(addon.marketPrice)}</span>
+                        <span className={`block text-[10px] font-semibold line-through ${picked ? 'text-white/80' : 'text-ink-3'}`}>原價 {formatMoney(addon.marketPrice)}</span>
                       )}
                       {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
                       {addon.gifts?.length > 0 && !lockedBy && (
@@ -576,6 +576,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const suspensionPlan = hasShock && hasLeaf ? '避震＋葉片' : hasShock ? '改避震' : hasLeaf ? '加葉片' : '原廠高度';
   const selectedModelName = quotePresets.models?.find((row) => row.id === modelId)?.name || model;
   const selectedVehicleVariant = getVehicleVariant(modelId);
+  // 套餐原價（型錄 marketPrice）與套餐優惠：報價圖、LINE 文字共用 packageSaving
+  const presetLookup = (id) => quotePresets.addons.find((addon) => addon.id === id);
   // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
   const autoBundleNoticeRef = useRef(null);
   // 舊報價（或改完規格後）目前的選配已經湊滿套餐：提示一鍵換（不自動改，避免打開舊報價就被動到）
@@ -623,6 +625,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const validGeneralDiscounts = generalDiscounts
     .filter((row) => row.name.trim() && Number(row.amount) > 0);
   const totals = calculateQuoteTotals(pricedItems, validGeneralDiscounts);
+  const packageSavingTotal = pricedItems.reduce((sum, it) => sum + (packageSaving(it, presetLookup)?.saving || 0), 0);
   const total = totals.total;
   const textQuote = buildQuoteMessage({
     customerName,
@@ -1921,9 +1924,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                                   {itemName.detail}
                                 </span>
                               )}
-                              {!item.gift && Number(quotePresets.addons.find((addon) => addon.id === item.catalogId)?.marketPrice) > 0 && (
+                              {packageSaving(item, presetLookup) && (
                                 <span style={{ display: 'block', color: '#b23b3b', fontSize: 10.5, fontWeight: 700, marginTop: 2 }}>
-                                  市場價 {formatMoney(quotePresets.addons.find((addon) => addon.id === item.catalogId).marketPrice)}
+                                  原價 {formatMoney(packageSaving(item, presetLookup).list)}，套餐優惠 {formatMoney(packageSaving(item, presetLookup).saving)}
                                 </span>
                               )}
                               {itemDescription && (
@@ -2024,11 +2027,12 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
               {/* 客戶版只顯示售價、優惠折扣與專案價；細項優惠仍列在各項目下方。 */}
               <div style={{ borderTop: '1px solid #e8ecef', marginTop: 14, paddingTop: 10 }}>
                 {[
-                  ['售價', totals.originalTotal],
+                  ['原價', totals.originalTotal + packageSavingTotal],
+                  ...(packageSavingTotal > 0 ? [['套餐優惠', -packageSavingTotal]] : []),
                   ['價格折扣', -totals.discountTotal],
-                  ...(totals.giftValueTotal > 0 ? [
-                    ['贈品價值', totals.giftValueTotal],
-                    ['總優惠（折扣＋贈品）', totals.customerBenefitTotal],
+                  ...(totals.giftValueTotal > 0 ? [['贈品價值', totals.giftValueTotal]] : []),
+                  ...(totals.giftValueTotal > 0 || packageSavingTotal > 0 ? [
+                    [packageSavingTotal > 0 ? '總優惠（套餐＋折扣＋贈品）' : '總優惠（折扣＋贈品）', totals.customerBenefitTotal + packageSavingTotal],
                   ] : []),
                 ].map(([label, value]) => (
                   <div key={label} style={{ display: 'flex', justifyContent: 'space-between', color: value < 0 ? '#6f957a' : '#8b98a1', fontSize: 10.5, padding: '2px 2px' }}>

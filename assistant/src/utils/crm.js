@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v72';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v73';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -404,7 +404,7 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000,
+    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000, marketPrice: 275000, // 原價＝原配件價值標示（LINE／報價圖寫「原價」並列套餐優惠）
     // 套裝內含的配件有顏色／規格要跟客戶確認，每一組都要選（choiceLabel／choices 保留第一組給舊程式用）
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
@@ -425,7 +425,7 @@ const LATEST_CATALOG_ADDONS = [
   },
   {
     // 單廂旗艦套裝（使用者 2026-12-08）：雙廂高階套裝拿掉雙廂專用的滑行側踏、Travel 橫桿，室內牌照燈換單廂版，加 BOSS 白鐵擋泥板
-    id: 'qa-single-cab-package', cat: '配備版本', name: '單廂旗艦套裝（16項配備）', price: 225000,
+    id: 'qa-single-cab-package', cat: '配備版本', name: '單廂旗艦套裝（16項配備）', price: 225000, marketPrice: 243780,
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
       { label: '影像系統', choices: ['四錄', '環景'] },

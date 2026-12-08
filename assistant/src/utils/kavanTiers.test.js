@@ -39,12 +39,12 @@ test('舊選單升級會補上三個版本（含贈品與市場價）', () => {
   assert.equal(top?.gifts?.length, 6);
 });
 
-test('LINE 文字：版本下面寫市場價，贈品寫規格', () => {
+test('LINE 文字：套餐寫原價，贈品寫規格', () => {
   const text = buildQuoteMessage({ customerName: '王先生', items: [
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-entry', name: '入門套餐（特仕版＋安全科技版）', price: 70000, optionValue: '四錄' },
     { id: 'b', kind: 'addon', catalogId: 'qa-steering-leather-cover', name: '卡旺方向盤皮革套', price: 600, gift: true, optionValue: '石墨灰【NAPPA皮革款】' },
   ] });
-  assert.match(text, /入門套餐（四錄）：\+7 萬\n　市場價：8\.6 萬/);
+  assert.match(text, /入門套餐（四錄）：\+7 萬（原價 8\.6 萬）/);
   assert.match(text, /卡旺方向盤皮革套（石墨灰【NAPPA皮革款】）/);
 });
 
@@ -101,7 +101,7 @@ test('LINE 文字：套餐逐項列出內容，客人選的規格換進去', () 
   const text = buildQuoteMessage({ items: [
     { id: 'a', kind: 'addon', catalogId: 'qa-tier-top', name: '高階套餐（進階版＋GTR魚眼大燈＋雙手機架＋尿素桶防撞桿）', price: 136900, optionValue: '影像系統：環景；手機架固定方式：磁吸；尿素桶防撞桿顏色：橘色' },
   ] });
-  assert.match(text, /・高階套餐（環景／磁吸／橘色）：\+13\.69 萬\n　市場價：15\.82 萬\n　✔ 特仕版：前後行車紀錄器/);
+  assert.match(text, /・高階套餐（環景／磁吸／橘色）：\+13\.69 萬（原價 15\.82 萬）\n　✔ 特仕版：前後行車紀錄器/);
   assert.match(text, /✔ 安全科技版：九吋安卓機、無線CarPlay、環景、6輪胎壓偵測/);
   assert.match(text, /✔ 雙手機架組（磁吸）\n　✔ 尿素桶防撞桿（橘色）/);
 });
@@ -113,4 +113,16 @@ test('舊名「入門版／進階版／高階版」升級改成「○○套餐�
   const plus = up.find((a) => a.id === 'qa-tier-plus');
   assert.equal(plus.name, '進階套餐（入門套餐＋多功能方向盤＋音響升級）');
   assert.ok(!/版全部/.test(plus.desc));
+});
+
+test('LINE 文字：套餐優惠放進優惠區，原價總計含套餐原價，總優惠＝套餐＋折價＋贈品', () => {
+  const text = buildQuoteMessage({ items: [
+    { id: 'v', kind: 'vehicle', name: '車輛售價', price: 1038000 },
+    { id: 'a', kind: 'addon', catalogId: 'qa-double-cab-package', name: '雙廂高階套裝（17項配備）', price: 250000 },
+    { id: 'g', kind: 'addon', catalogId: 'qa-k2500-sunshade', name: '卡旺專用遮陽簾', price: 1280, gift: true },
+  ], generalDiscounts: [{ name: '額外專案折價', amount: 28300 }] });
+  assert.match(text, /雙廂高階套裝（17項配備）：\+25 萬（原價 27\.5 萬）/);
+  assert.match(text, /原價總計：1,314,280 元/);
+  assert.match(text, /雙廂高階套裝優惠：-2\.5 萬（原價 27\.5 萬 → 25 萬）\n額外專案折價：-2\.83 萬\n贈品優惠：-1,280 元\n總優惠 54,580 元/);
+  assert.match(text, /最終優惠成交價：125\.97 萬元/);
 });

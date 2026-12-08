@@ -85,6 +85,20 @@ function warrantyText(item) {
   return months % 12 === 0 ? `${months / 12} 年保固` : `${months} 個月保固`;
 }
 
+/**
+ * 套餐原價與套餐優惠（使用者 2026-12-08：套餐優惠要放進優惠裡）。原價＝型錄 marketPrice（海報市場價／原配件價值）。
+ * 套餐價以「扣項前」計（客人不要的項目另寫「不含」）；原價不高於套餐價就不算。
+ */
+export function packageSaving(item, lookup = (id) => CATALOG_BY_ID.get(id)) {
+  if (!item || item.gift || item.pending || item.kind === 'vehicle') return null;
+  const list = money(lookup(item.catalogId)?.marketPrice);
+  if (!list) return null;
+  const deducted = (Array.isArray(item.deductions) ? item.deductions : []).reduce((sum, row) => sum + money(row?.amount), 0);
+  const base = money(item.price) + deducted;
+  if (list <= base) return null;
+  return { list, base, saving: list - base };
+}
+
 /** 套餐內容（客人選的規格會換進去，例：雙手機架組（磁吸））。 */
 function packageContentLines(item) {
   const catalog = CATALOG_BY_ID.get(item.catalogId);
@@ -158,9 +172,9 @@ export function buildQuoteMessage({
         ? rawOption.split('；').map((part) => part.slice(part.indexOf('：') + 1).trim()).filter(Boolean).join('／')
         : rawOption;
       const name = `${compactQuoteItemName(item.name)}${option ? `（${option}）` : ''}`;
-      rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}`);
-      const marketPrice = money(CATALOG_BY_ID.get(item.catalogId)?.marketPrice);
-      if (marketPrice > 0 && !item.pending) rows.push(`${INDENT}市場價：${formatLineWan(marketPrice)}`);
+      const saving = packageSaving(item);
+      rows.push(item.pending ? `・${name}：待廠商報價`
+        : `・${name}：+${formatLineWan(item.price)}${saving ? `（原價 ${formatLineWan(saving.list)}）` : ''}`);
       // 套餐要介紹裡面有什麼：有寫好的內容（lineContents）就用；否則有內含配件的套裝列出內含品名
       for (const line of packageContentLines(item)) rows.push(`${INDENT}✔ ${line}`);
       const itemNote = String(item.note || '').trim();
@@ -185,9 +199,15 @@ export function buildQuoteMessage({
   }
 
   // 原價總計含贈品價值；贈品價值再以「贈品優惠」扣回，最終成交價仍是不含贈品的應付金額。
-  lines.push('----------', `原價總計：${formatLineWan(totals.originalTotal + totals.giftValueTotal)}`, '----------');
+  const savings = pricedItems.map((item) => [item, packageSaving(item)]).filter(([, saving]) => saving);
+  const packageSavingTotal = savings.reduce((sum, [, saving]) => sum + saving.saving, 0);
+  lines.push('----------', `原價總計：${formatLineWan(totals.originalTotal + totals.giftValueTotal + packageSavingTotal)}`, '----------');
 
   const discountLines = [];
+  // 套餐優惠排第一（原價 → 套餐價）
+  for (const [item, saving] of savings) {
+    discountLines.push(`${compactQuoteItemName(item.name).replace(/[（(][^）)]*[）)]/g, '').trim()}優惠：-${formatLineWan(saving.saving)}（原價 ${formatLineWan(saving.list)} → ${formatLineWan(saving.base)}）`);
+  }
   for (const item of pricedItems) {
     if (item.gift) continue;
     for (const row of Array.isArray(item.discounts) ? item.discounts : []) {
@@ -200,7 +220,10 @@ export function buildQuoteMessage({
   }
   for (const row of discounts) discountLines.push(`${String(row.name).trim()}：-${formatLineWan(row.amount)}`);
   if (totals.giftValueTotal > 0) discountLines.push(`贈品優惠：-${formatLineWan(totals.giftValueTotal)}`);
-  if (totals.giftValueTotal > 0 && totals.discountTotal > 0) {
+  const benefitKinds = [packageSavingTotal, totals.discountTotal, totals.giftValueTotal].filter((x) => x > 0).length;
+  if (packageSavingTotal > 0 && benefitKinds >= 2) {
+    discountLines.push(`總優惠 ${formatTwd(totals.customerBenefitTotal + packageSavingTotal)} 元`);
+  } else if (totals.giftValueTotal > 0 && totals.discountTotal > 0) {
     discountLines.push(`專案優惠加上贈品優惠，總優惠 ${formatTwd(totals.customerBenefitTotal)} 元`);
   }
   if (discountLines.length) lines.push(...discountLines, '----------');
