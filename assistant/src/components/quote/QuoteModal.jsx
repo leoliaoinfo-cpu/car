@@ -424,6 +424,46 @@ function shortHash(str) {
  * 建立報價單：填需求、車型、項目與優惠 → 產生固定淺色的客戶報價圖片。
  * 可由客戶頁寫入時間軸，也可由主導覽的報價管理工作區儲存草稿。
  */
+// 連結既有客戶：直接打字搜尋（姓名、電話、公司），不用捲下拉選單（使用者 2026-12-08）
+function ClientSearchPicker({ clients, value, onPick }) {
+  const [query, setQuery] = useState('');
+  const selected = value ? clients.find((row) => row.id === value) : null;
+  if (selected) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-accent bg-s1 px-3 py-2">
+        <p className="flex-1 min-w-0 truncate text-sm font-semibold">✓ {selected.name || '未命名客戶'}{selected.phone ? `・${selected.phone}` : ''}</p>
+        <button type="button" className="btn-outline text-xs px-2 py-1 shrink-0" onClick={() => { setQuery(''); onPick(''); }}>換客戶</button>
+      </div>
+    );
+  }
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const digits = query.replace(/\D/g, '');
+  const matches = clients.filter((row) => {
+    if (!words.length) return true;
+    const text = [row.name, row.company, row.phone, row.note].filter(Boolean).join(' ').toLowerCase();
+    const phone = String(row.phone || '').replace(/\D/g, '');
+    return words.every((w) => text.includes(w)) || (digits.length >= 3 && phone.includes(digits));
+  });
+  const shown = matches.slice(0, 30);
+  return (
+    <div className="space-y-1.5">
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus
+        placeholder="🔎 打客戶名字或電話搜尋" aria-label="搜尋既有客戶" className="w-full text-sm" />
+      <div className="max-h-64 overflow-y-auto rounded-lg border border-bdr bg-s1 divide-y divide-bdr">
+        {shown.length === 0 && <p className="px-3 py-3 text-xs text-ink-3">找不到「{query.trim()}」，可以改按「建立新客戶」。</p>}
+        {shown.map((row) => (
+          <button key={row.id} type="button" onClick={() => onPick(row.id)}
+            className="block w-full text-left px-3 py-2.5 hover:bg-s2 active:bg-s2">
+            <span className="text-sm font-semibold">{row.name || '未命名客戶'}</span>
+            {row.phone && <span className="ml-2 text-xs text-ink-3">{row.phone}</span>}
+          </button>
+        ))}
+        {matches.length > shown.length && <p className="px-3 py-2 text-[11px] text-ink-3">還有 {matches.length - shown.length} 位，請多打幾個字縮小範圍。</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function QuoteModal({ client, clients = [], quote, initialCaseId = '', onSaveQuote, onRequestConfirmDeal, onClose: onCloseProp, wip = null, wipMeta = null }) {
   const { quotePresets, costCatalog, pricingRecords, cases, heightConfig, markQuoteSent } = useApp();
   const isEdit = !!quote && !wip?.isNew; // 還原的「新報價」草稿仍算新增
@@ -1234,10 +1274,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                   </button>
                 </div>
                 {customerMode === 'existing' ? (
-                  <ChipSelect value={linkedClientId} onChange={(e) => pickClient(e.target.value)} className="w-full text-sm">
-                    <option value="">選擇既有客戶…</option>
-                    {clients.map((row) => <option key={row.id} value={row.id}>{row.name || '未命名客戶'}{row.phone ? `・${row.phone}` : ''}</option>)}
-                  </ChipSelect>
+                  <ClientSearchPicker clients={clients} value={linkedClientId} onPick={pickClient} />
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input value={customerName} onChange={(e) => { setCustomerName(e.target.value); setCustomerError(''); }}
