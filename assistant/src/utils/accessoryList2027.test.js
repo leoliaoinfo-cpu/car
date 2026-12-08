@@ -20,7 +20,7 @@ const LIST_2027 = [
   ['qa-star-led-tail', 'LED尾燈組', 2500, 2000, 500, 6, []],
   ['qa-star-led-fog', 'LED霧燈', 1800, 1400, 400, 6, ['黃金', '白光']],
   ['qa-puddle-lamp', 'LED側邊照地燈', 3500, 2500, 1000, 6, ['防水']],
-  ['qa-interior-led-single', 'LED室內燈+牌照燈組（單廂）', 500, 500, 0, 6, []],
+  ['qa-interior-led-single', 'LED室內燈+牌照燈組（單廂）', 600, 500, 100, 6, []],
   ['qa-interior-led-double', 'LED室內燈+牌照燈組（雙廂）', 700, 600, 100, 6, []],
   ['qa-phone', '手機架組', 3000, 2300, 700, null, ['中控', '手把']],
   ['qa-mirror1', 'LED韓版後照鏡', 8500, 7000, 1500, 6, ['烤漆']],
@@ -35,7 +35,7 @@ const LIST_2027 = [
   ['qa-side', '雙廂滑行測踏組', 18900, 15900, 3000, null, []],
   ['qa-skid', '4WD鋁合金下護板', 12500, 9500, 3000, null, ['4WD', '六期']],
   ['qa-rear', '車尾後防撞桿', 7500, 6000, 1500, null, ['尾門升降帆無法裝']],
-  ['qa-rear-dr-rgb', 'DR車尾後防撞桿(幻彩)', 13800, 11800, 2000, null, ['尾門車無法']],
+  ['qa-rear-dr-rgb', 'DR車尾後防撞桿(幻彩)', 13800, 11800, 2000, 6, ['尾門車無法']],
   ['qa-roof', '快拆車頂行李籃', 15500, 13500, 2000, null, ['雙廂', '快拆']],
   ['qa-omega', 'OMG鋁圈', 33800, 29800, 4000, null, ['2WD', '全銀', '內黑']],
   ['qa-fog', 'X7魚眼霧燈', 5800, 4300, 1500, 6, ['黃金眼', '白光']],
@@ -134,4 +134,14 @@ test('2027 清單 2026-12-08：雙孔快充頭升級成 45W車用快充頭（舊
   assert.equal(up.warrantyMonths, 6);
   assert.equal(old(1700).price, 1700);
   assert.equal(normalizeCostCatalog({ version: 28, models: {}, addons: { 'qa-dual-fast-charger': { cost: 1264 } } }).addons['qa-dual-fast-charger'].cost, 1580);
+});
+
+test('2027 清單 2026-12-08：單廂室內燈 500→600、DR 幻彩補保固（舊選單升級；自己改過的價格不動）', () => {
+  const up = (price) => resolveQuotePresets({ _catalog: 'kavan-2026-v69', addonCategories: ['燈組', '金屬製研'], addons: [
+    { id: 'qa-interior-led-single', cat: '燈組', name: 'LED 室內燈＋牌照燈組（單廂）', price },
+    { id: 'qa-rear-dr-rgb', cat: '金屬製研', name: 'DR 漫反射後防撞桿（RGB 幻彩變色）', price: 13800 },
+  ] }).addons;
+  assert.equal(up(500).find((a) => a.id === 'qa-interior-led-single').price, 600);
+  assert.equal(up(550).find((a) => a.id === 'qa-interior-led-single').price, 550);
+  assert.equal(up(500).find((a) => a.id === 'qa-rear-dr-rgb').warrantyMonths, 6);
 });

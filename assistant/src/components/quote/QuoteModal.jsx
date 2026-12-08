@@ -132,7 +132,7 @@ const PACKAGE_ADDON_IDS = new Set([
 // 車廂套裝：卡片上一行摘要＋列出內含每一項與原價
 const CAB_PACKAGE_SUMMARY = {
   'qa-double-cab-package': '雙廂專用｜方案價 250,000 元｜原配件價值標示 275,000 元',
-  'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,680 元',
+  'qa-single-cab-package': '單廂／大單廂適用｜方案價 225,000 元｜原配件價值 243,780 元',
 };
 
 function isPackageAddon(addon) {

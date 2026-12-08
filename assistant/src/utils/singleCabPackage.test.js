@@ -1,17 +1,17 @@
-// 單廂旗艦套裝（使用者 2026-12-08）：16 項、225,000、原配件價值 243,680、成本 180,180
+// 單廂旗艦套裝（使用者 2026-12-08）：16 項、225,000、原配件價值 243,780、成本 180,180
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveQuotePresets } from './crm.js';
 import { normalizeCostCatalog } from './pricing.js';
 import { addonFitWarning } from './addonFit.js';
 
-test('單廂旗艦套裝：16 項、原價加總 243,680、售價 225,000、6 組規格', () => {
+test('單廂旗艦套裝：16 項、原價加總 243,780、售價 225,000、6 組規格', () => {
   const addons = resolveQuotePresets(null).addons;
   const pkg = addons.find((a) => a.id === 'qa-single-cab-package');
   assert.equal(pkg.price, 225000);
   assert.equal(pkg.includes.length, 16);
   const sum = pkg.includes.reduce((s, id) => s + addons.find((a) => a.id === id).price, 0);
-  assert.equal(sum, 243680);
+  assert.equal(sum, 243780);
   assert.ok(!pkg.includes.includes('qa-side') && !pkg.includes.includes('qa-travel-crossbar'));
   assert.equal(pkg.choiceGroups.length, 6);
   assert.ok(addons.find((a) => a.id === 'qa-pkg2-flagship-upgrade').parentIds.includes('qa-single-cab-package'));
