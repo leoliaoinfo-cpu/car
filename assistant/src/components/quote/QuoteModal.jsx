@@ -489,7 +489,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         const restorePackage = catalogItem && isPackageAddon(catalogItem) && it.bundlePricingMode === 'components';
         // 舊報價裡的「入門版／進階版／高階版」改叫「○○套餐」（使用者 2026-12-08）
         const renamedTier = /^qa-tier-/.test(it.catalogId || '') && /^(入門版|進階版|高階版)（/.test(it.name || '') && catalogItem ? catalogItem.name
-          : it.catalogId === 'qa-double-cab-package' && /^雙廂高階套裝/.test(it.name || '') ? it.name.replace('雙廂高階套裝', '雙廂旗艦套餐') : null;
+          : it.catalogId === 'qa-double-cab-package' && /^(雙廂高階套裝|雙廂旗艦套餐)/.test(it.name || '') ? it.name.replace(/^(雙廂高階套裝|雙廂旗艦套餐)/, '雙廂旗艦套裝') : null;
         return {
           ...it,
           ...(renamedTier ? { name: renamedTier } : {}),

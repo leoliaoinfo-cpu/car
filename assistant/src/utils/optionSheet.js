@@ -133,7 +133,7 @@ const RULES = [
   ['chin', /前下巴/], ['turnshell', /方向燈殼|方向燈白殼/], ['mirrorcover', /鏡蓋|後照鏡飾蓋|保護殼/], ['audio', /音響|高音喇叭|喇叭改裝/], ['horn', /警示喇叭/],
   ['ts', /\bTS\b|避震/i], ['halo', /光環尾燈|LED\s*尾燈|HALO/i], ['og', /鋁圈|OMEGA|\bOG\b/i], ['fish-fog', /魚眼霧燈/], ['paint', /烤漆|改色|車身顏色|珍珠漆/], ['phone', /手機架/],
 ];
-// 雙廂旗艦套餐（原名雙廂高階套裝，17 項）展開成選配表上的格子；影像系統四錄／環景依客人選的那一格；GTR 魚眼頭燈紙本沒有對應格（改寫進客戶需求）
+// 雙廂旗艦套裝（原名雙廂高階套裝，17 項）展開成選配表上的格子；影像系統四錄／環景依客人選的那一格；GTR 魚眼頭燈紙本沒有對應格（改寫進客戶需求）
 const DOUBLE_CAB_IDS = [
   'recorder', 'rain', 'buzzer', 'tint', 'rubber', // 特仕版
   'cruise', 'media', // 原裝多功能方向盤
@@ -145,7 +145,7 @@ const CHOICE_TO_SHEET = { '後照鏡顏色': 'led-mirror', 'X7魚眼霧燈顏色
 // 單廂旗艦套裝（16 項）：雙廂版拿掉側踏、Travel 橫桿；BOSS 擋泥板紙本沒有對應格（改寫進客戶需求）
 const SINGLE_CAB_IDS = DOUBLE_CAB_IDS.filter((id) => !['step', 'rack'].includes(id));
 const isSingleCabPackage = (item) => item?.catalogId === 'qa-single-cab-package' || /單廂旗艦套裝/.test(String(item?.name || ''));
-const isDoubleCabPackage = (item) => item?.catalogId === 'qa-double-cab-package' || /雙廂高階套裝|雙廂旗艦套餐/.test(String(item?.name || ''));
+const isDoubleCabPackage = (item) => item?.catalogId === 'qa-double-cab-package' || /雙廂高階套裝|雙廂旗艦套(餐|裝)/.test(String(item?.name || ''));
 // 入門／進階／高階套餐（2026-12-08）：展開成選配表格子；GTR 魚眼大燈紙本沒有對應格（改寫進客戶需求）
 const TIER_IDS = {
   'qa-tier-entry': ['recorder', 'rain', 'buzzer', 'tint', 'rubber', 'tpms6'],
@@ -331,7 +331,7 @@ export function prefillFromQuote(sheet, quote, layout = null) {
         }
       }
       const tier = tierOf(item);
-      const pkgLabel = tier ? compactName(name) : isSingleCabPackage(item) ? '單廂旗艦套裝' : '雙廂旗艦套餐';
+      const pkgLabel = tier ? compactName(name) : isSingleCabPackage(item) ? '單廂旗艦套裝' : '雙廂旗艦套裝';
       const extras = tier ? (tier === 'qa-tier-top' ? [['GTR魚眼大燈', /GTR|魚眼/]] : [])
         : isSingleCabPackage(item) ? [['GTR魚眼頭燈', /GTR|魚眼頭燈/], ['BOSS白鐵擋泥板', /BOSS|擋泥板/]] : [['GTR魚眼頭燈', /GTR|魚眼頭燈/]];
       for (const [label, re] of extras) {

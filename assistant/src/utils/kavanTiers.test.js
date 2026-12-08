@@ -153,13 +153,18 @@ test('市場價已刪：不出現在 LINE 文字；沒有贈品時三套餐不�
   assert.doesNotMatch(text, /市場價/);
 });
 
-test('雙廂高階套裝改名雙廂旗艦套餐：預設、舊選單升級、選配表都認得', () => {
-  assert.equal(byId('qa-double-cab-package').name, '雙廂旗艦套餐（17項配備）');
+test('雙廂高階套裝／雙廂旗艦套餐改名雙廂旗艦套裝：預設、舊選單升級、選配表都認得', () => {
+  assert.equal(byId('qa-double-cab-package').name, '雙廂旗艦套裝（17項配備）');
   const up = resolveQuotePresets({ _catalog: 'kavan-2026-v75', addonCategories: ['配備版本'], addons: [
     { id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000 },
   ] }).addons;
-  assert.equal(up.find((a) => a.id === 'qa-double-cab-package').name, '雙廂旗艦套餐（17項配備）');
-  assert.match(up.find((a) => a.id === 'qa-pkg2-flagship-upgrade').desc, /雙廂旗艦套餐/);
+  assert.equal(up.find((a) => a.id === 'qa-double-cab-package').name, '雙廂旗艦套裝（17項配備）');
+  assert.match(up.find((a) => a.id === 'qa-pkg2-flagship-upgrade').desc, /雙廂旗艦套裝/);
+  const up2 = resolveQuotePresets({ _catalog: 'kavan-2026-v76', addonCategories: ['配備版本'], addons: [
+    { id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂旗艦套餐（17項配備）', price: 250000 },
+  ] }).addons;
+  assert.equal(up2.find((a) => a.id === 'qa-double-cab-package').name, '雙廂旗艦套裝（17項配備）');
+  assert.ok(matchSheetIds({ name: '雙廂旗艦套裝（17項配備）', optionValue: '影像系統：四錄' }).includes('android-4rec'));
   assert.ok(matchSheetIds({ name: '雙廂旗艦套餐（17項配備）', optionValue: '影像系統：四錄' }).includes('android-4rec'));
   assert.ok(matchSheetIds({ name: '雙廂高階套裝（17項配備）', optionValue: '影像系統：四錄' }).includes('android-4rec'));
 });
