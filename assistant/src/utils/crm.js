@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v75';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v76';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -332,7 +332,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
   { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；內含中央置物盒；1 年保固' },
   { id: 'qa-pkg2-flagship-upgrade', cat: '配備版本', parentId: 'qa-pkg2', parentIds: ['qa-pkg2', 'qa-double-cab-package', 'qa-single-cab-package', 'qa-tier-entry', 'qa-tier-plus', 'qa-tier-top'], name: '安全科技版升級：9吋改 12.3吋安卓四錄旗艦機（補價差）', price: 9800, locks: ['qa-android-flagship'],
-    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
+    desc: '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂旗艦套餐、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄' },
   { id: 'qa-reverse-radar', cat: '駕駛科技', name: '倒車雷達', price: 3500, desc: '倒車雷達' },
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
   { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納；尾門車無法安裝' },
@@ -404,7 +404,7 @@ const LATEST_CATALOG_ADDONS = [
     locks: ['qa-double-cab-package', 'qa-single-cab-package'],
   },
   {
-    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂高階套裝（17項配備）', price: 250000,
+    id: 'qa-double-cab-package', cat: '配備版本', name: '雙廂旗艦套餐（17項配備）', price: 250000,
     // 套裝內含的配件有顏色／規格要跟客戶確認，每一組都要選（choiceLabel／choices 保留第一組給舊程式用）
     choiceLabel: '影像系統', choices: ['四錄', '環景'],
     choiceGroups: [
@@ -551,7 +551,7 @@ const V16_PREVIOUS_ADDON_DEFAULTS = {
 
 const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
   'qa-double-cab-package': '雙廂專用。型錄方案價 250,000 元，原配件價值標示 275,000 元；包含特仕版、多功能方向盤、安全科技版（四錄／環景二選一）、LED後照鏡、GTR魚眼頭燈、X7魚眼霧燈、TS避震、音響升級、延長側踏、Travel橫桿、尿素桶防撞桿、雙手機架、室內牌照燈、側邊照地燈、OMEGA鋁圈、HALO光環尾燈及KDM擾流前下巴',
-  'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
+  'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
   'qa-star-led-fog': '黃金／白光；6 個月保固',
   'qa-puddle-lamp': '有裝防水快速開關；6 個月保固',
   'qa-tail': '原車尾燈模組3D開模、KIA K2500卡旺專用型。符合驗車規範：後尾燈-煞車燈-後方向燈-雙倒車燈-反光片；6 個月保固',
@@ -814,6 +814,8 @@ export function resolveQuotePresets(row) {
     if (migrated.id === 'qa-interior-led-single' && Number(migrated.price) === 500) migrated = { ...migrated, price: 600 };
     if (migrated.id === 'qa-rear-dr-rgb' && migrated.warrantyMonths == null) migrated = { ...migrated, warrantyMonths: 6 };
     if (migrated.id === 'qa-single-cab-package' && typeof migrated.desc === 'string') migrated = { ...migrated, desc: migrated.desc.replace('原配件價值 243,680 元', '原配件價值 243,780 元') };
+    // 「雙廂高階套裝」改名「雙廂旗艦套餐」（使用者 2026-12-08，海報名稱）：還是舊名的自動換
+    if (migrated.id === 'qa-double-cab-package' && /^雙廂高階套裝/.test(migrated.name || '')) migrated = { ...migrated, name: migrated.name.replace('雙廂高階套裝', '雙廂旗艦套餐') };
     // 「入門版／進階版／高階版」改名「入門套餐／進階套餐／高階套餐」（使用者 2026-12-08）：還是舊名的自動換
     if (/^qa-tier-/.test(migrated.id)) {
       const tierDefault = REQUIRED_QUOTE_ADDONS.find((candidate) => candidate.id === migrated.id);
