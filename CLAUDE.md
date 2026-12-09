@@ -198,5 +198,5 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 | `docs/SIMPLIFY_SPEC.md` | **全面精簡規格**（今天／案件／報價／客戶；分 0–6 階段，逐階段執行與驗收） |
 | `docs/CODEX_KICKOFF.md` | 給 Codex 的開場指令 |
 | `docs/PROGRESS_LOG.md` | git log 匯出（可能落後，以 `git log` 為準） |
-| `craft-site/` | 職人改裝網站（純靜態，Netlify；依規格書：全站零價格、照片位置留空、自家研發優先；範圍只做改裝品（不做知識文／案例），已做 13 頁，待做 sitemap；站名「貨車研改社」（首頁 title 含 KIA 卡旺 K2500），JSON-LD 待網域） |
+| `craft-site/` | 職人改裝網站（純靜態，Netlify；依規格書：全站零價格、照片位置留空、自家研發優先；架構：首頁／關於我們／改裝品介紹／相簿／文章／最新消息／聯絡我們；**相簿、文章、最新消息由後台 /admin/（Decap CMS＋GitHub OAuth）新增**，內容在 `craft-site/content/`，頁面由 `tools/content.mjs` 建置時產生（Netlify 要連 GitHub、不能拖曳），手寫頁由 `tools/pages.mjs` 產生（含 `tools/layout.mjs` 共用版型），詳見 craft-site/README.md；sitemap 已隨建置產生；站名「貨車研改社」（首頁 title 含 KIA 卡旺 K2500），JSON-LD 待網域） |
 | `.claude/skills/verify/SKILL.md` | 建置、啟動、端對端驗證步驟 |

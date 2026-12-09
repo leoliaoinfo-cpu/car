@@ -1,0 +1,73 @@
+# 後台（Decap CMS）：登入網址 = 你的網站網址 + /admin/
+# 儲存＝把內容寫進 GitHub，Netlify 偵測到就自動重新發佈（約 1 分鐘）。
+backend:
+  name: github
+  repo: leoliaoinfo-cpu/car
+  branch: main          # 必須是 Netlify 正式發佈的分支
+locale: zh_Hant
+media_folder: craft-site/img/uploads
+public_folder: /img/uploads
+site_url: /
+display_url: /
+
+collections:
+  - name: news
+    label: 最新消息
+    label_singular: 消息
+    folder: craft-site/content/news
+    create: true
+    extension: md
+    slug: "{{year}}{{month}}{{day}}-{{hour}}{{minute}}"
+    summary: "{{date | date('YYYY-MM-DD')}}　{{title}}"
+    sortable_fields: [date, title]
+    fields:
+      - {label: 標題, name: title, widget: string}
+      - {label: 日期, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD"}
+      - {label: 一句話摘要（顯示在列表，可不填）, name: summary, widget: string, required: false}
+      - {label: 圖片（可不放）, name: image, widget: image, required: false}
+      - {label: 內容, name: body, widget: markdown}
+      - {label: 先不公開（草稿）, name: draft, widget: boolean, default: false, required: false}
+
+  - name: articles
+    label: 文章
+    label_singular: 文章
+    folder: craft-site/content/articles
+    create: true
+    extension: md
+    slug: "{{year}}{{month}}{{day}}-{{hour}}{{minute}}"
+    summary: "{{date | date('YYYY-MM-DD')}}　{{title}}"
+    sortable_fields: [date, title]
+    fields:
+      - {label: 標題, name: title, widget: string}
+      - {label: 日期, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD"}
+      - {label: 摘要（顯示在列表與 Google 搜尋結果，建議 60～100 字）, name: summary, widget: text, required: false}
+      - {label: 封面圖, name: cover, widget: image, required: false}
+      - {label: 內文（可插入圖片、標題、清單）, name: body, widget: markdown}
+      - {label: 先不公開（草稿）, name: draft, widget: boolean, default: false, required: false}
+
+  - name: album
+    label: 相簿
+    label_singular: 相簿
+    folder: craft-site/content/album
+    create: true
+    extension: md
+    slug: "{{year}}{{month}}{{day}}-{{hour}}{{minute}}"
+    summary: "{{date | date('YYYY-MM-DD')}}　{{title}}"
+    sortable_fields: [date, title]
+    fields:
+      - {label: 相簿名稱（例：K2500 雙廂 全車烤漆改色）, name: title, widget: string}
+      - {label: 日期, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD"}
+      - label: 分類
+        name: category
+        widget: select
+        required: false
+        options: [金屬製研, 灣岸空力, 烤漆改色, 底盤強化, 燈組視野, 貨斗防護, 鋁圈, 音響配備, 其他]
+      - {label: 封面圖（不選就用第一張）, name: cover, widget: image, required: false}
+      - {label: 說明（做了什麼，可不填）, name: description, widget: markdown, required: false}
+      - label: 照片（可一次加很多張）
+        name: photos
+        widget: list
+        fields:
+          - {label: 照片, name: image, widget: image}
+          - {label: 照片說明（可不填）, name: caption, widget: string, required: false}
+      - {label: 先不公開（草稿）, name: draft, widget: boolean, default: false, required: false}

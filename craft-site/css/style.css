@@ -147,3 +147,20 @@ footer.site .disc{margin-top:26px;padding-top:20px;border-top:1px solid #3a3e42;
 
 .fit{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.fit span{font-size:13px;font-weight:700;color:#fff;border:1px solid #6b7075;padding:3px 12px;border-radius:2px}
 .hero .kicker{font-size:15px;margin-bottom:10px}
+
+/* 後台可新增的內容頁：最新消息／文章／相簿 */
+.card>img{width:100%;aspect-ratio:4/3;object-fit:cover;border-bottom:1px solid var(--rule)}
+.card.nw>img{aspect-ratio:16/9}
+.meta{font-size:13px;color:var(--mute);letter-spacing:.04em}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.wrap.narrow{max-width:760px}
+.hero-img{width:100%;margin:8px 0 22px;border-radius:3px}
+.prose h2{font-size:22px;margin:1.6em 0 .5em}.prose h3{font-size:18px;margin:1.3em 0 .4em}
+.prose img{border-radius:3px;margin:1em 0}.prose ul,.prose ol{padding-left:1.4em}.prose li{margin:.25em 0}
+.prose a{color:var(--orgd)}.prose blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--org);background:var(--orgsoft)}
+.gallery{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);margin:22px 0 28px}
+@media(max-width:900px){.gallery{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.gallery{grid-template-columns:1fr}}
+.gallery figure{margin:0}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
+.gallery figcaption{font-size:13.5px;color:var(--mute);padding:6px 2px 0}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
