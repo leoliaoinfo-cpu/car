@@ -198,5 +198,5 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 | `docs/SIMPLIFY_SPEC.md` | **全面精簡規格**（今天／案件／報價／客戶；分 0–6 階段，逐階段執行與驗收） |
 | `docs/CODEX_KICKOFF.md` | 給 Codex 的開場指令 |
 | `docs/PROGRESS_LOG.md` | git log 匯出（可能落後，以 `git log` 為準） |
-| `craft-site/` | 職人改裝網站（純靜態，Netlify；依規格書：全站零價格、照片位置留空、自家研發優先；已做 13 頁（含 9 個改裝品頁），待做知識文／案例／sitemap；站名「匠人魂｜卡旺改裝」，JSON-LD 待網域） |
+| `craft-site/` | 職人改裝網站（純靜態，Netlify；依規格書：全站零價格、照片位置留空、自家研發優先；已做 13 頁（含 9 個改裝品頁），待做知識文／案例／sitemap；站名「貨車研改社」（首頁 title 含 KIA 卡旺 K2500），JSON-LD 待網域） |
 | `.claude/skills/verify/SKILL.md` | 建置、啟動、端對端驗證步驟 |
