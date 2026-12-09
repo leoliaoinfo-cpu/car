@@ -57,12 +57,15 @@ export function autoCaseTitle(caseItem, quote) {
   if (!model || (current && !DEFAULT_CASE_TITLES.includes(current))) return caseItem?.title || '';
   return caseItem?.type === 'modification' ? `改裝・${model}` : model;
 }
+/** 退訂（使用者 2026-12-09）：案件結案原因、回收筒卡片標「↩ 退訂」。 */
+export const CANCEL_REASON = '退訂';
+export const CANCEL_REASONS = ['客人反悔', '貸款沒過', '買別家', '其他'];
 export const isOpenCase = (item) => !['completed', 'closed'].includes(item?.status);
 export const FIRST_CASE_NUMBER = 100;
 export const CASE_PIPELINE_STAGES = [
   { id: 'new', label: '新開發（報價）' },
   { id: 'follow_up', label: '有意願在追蹤' },
-  { id: 'won', label: '已成交' },
+  { id: 'won', label: '已訂車' },
   { id: 'delivery', label: '安排交車事項' },
   { id: 'completed', label: '已完工交車' },
 ];
@@ -71,7 +74,7 @@ export function getCasePipelineStageId(item, { deals = [], quotes = [] } = {}) {
   const normalizedExplicit = item?.pipelineStage === 'quoted' ? 'new' : item?.pipelineStage;
   const explicit = CASE_PIPELINE_STAGES.findIndex((stage) => stage.id === normalizedExplicit);
   let derived = item?.status === 'completed' ? 4 : 0;
-  const linkedDeal = deals.find((row) => row.id === item?.dealId || row.caseId === item?.id);
+  const linkedDeal = deals.find((row) => !row.cancelledAt && (row.id === item?.dealId || row.caseId === item?.id));
   // 有成交至少是「已成交」，但已標記完成的案件不能被降回「已成交」。
   if (linkedDeal) derived = Math.max(derived, 2);
   return CASE_PIPELINE_STAGES[Math.max(explicit, derived, 0)].id;
@@ -538,5 +541,5 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
 /** 找出案件已有的（舊）成交：新資料靠 deal.caseId，舊資料可能只有 case.dealId。封存的不算。 */
 export function findDealForCase(deals = [], caseItem) {
   if (!caseItem) return null;
-  return deals.find((row) => !row.caseArchivedAt && (row.caseId === caseItem.id || (caseItem.dealId && row.id === caseItem.dealId))) || null;
+  return deals.find((row) => !row.caseArchivedAt && !row.cancelledAt && (row.caseId === caseItem.id || (caseItem.dealId && row.id === caseItem.dealId))) || null;
 }

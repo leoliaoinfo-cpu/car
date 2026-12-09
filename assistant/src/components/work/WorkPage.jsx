@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
+import { deliveredCarCounts, starText } from '../../utils/carTags';
 import { ABANDON_REASON, applyCaseContact, buildWorkQueue, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
 import { generateId } from '../../utils/crm';
@@ -34,6 +35,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
     workItems, tasks, clients, deals, cases, events, quoteDrafts = [],
     saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal, deleteCase,
   } = useApp();
+  const starCounts = useMemo(() => deliveredCarCounts(cases), [cases]);
   const fullQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
   // 追客／已成交分開（使用者 2026-12-07：混在一起很亂）
   const [lane, setLane] = useState('follow');
@@ -313,7 +315,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       </div></div>}
       {view === 'calendar' ? <CalendarPage embedded onOpenClient={onOpenClient} onOpenCase={onOpenCase} /> : <>
       <div className="grid grid-cols-2 gap-1 rounded-xl border border-bdr bg-s2 p-1" role="tablist" aria-label="追客或已成交">
-        {[['follow', '追客（報價後回追）'], ['won', '已成交・交車準備']].map(([key, label]) => (
+        {[['follow', '追客（報價後回追）'], ['won', '已訂車・交車準備']].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={lane === key} onClick={() => { setLane(key); setPicked(null); }}
             className={`min-h-11 rounded-lg px-2 text-sm font-bold ${lane === key ? (key === 'won' ? 'bg-copper text-white' : 'bg-teal text-on-accent') : 'text-ink-2'}`}>
             {label}{laneCounts[key] > 0 && <span className={`ml-1.5 inline-block min-w-5 rounded-full px-1.5 text-xs ${lane === key ? 'bg-white/25' : 'bg-danger text-white'}`}>{laneCounts[key]}</span>}
@@ -343,7 +345,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
             <article key={row.id} className={`card px-3 py-2.5 border-l-4 ${row.group === 'overdue' ? 'border-l-danger' : row.group === 'waiting' ? 'border-l-gold' : 'border-l-copper'}`}>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => openRow(row)} className="min-w-0 flex-1 text-left">
-                  <p className="font-bold text-ink leading-snug truncate">{row.urgent && <span className="text-danger">🔴 </span>}{row.clientName || row.title}</p>
+                  <p className="font-bold text-ink leading-snug truncate">{row.urgent && <span className="text-danger">🔴 </span>}{row.clientName || row.title}{row.clientId && starCounts.get(row.clientId) ? <span className="ml-1 text-xs">{starText(starCounts.get(row.clientId))}</span> : null}</p>
                   <p className="mt-0.5 truncate text-xs text-ink-2"><span className={`font-semibold ${row.group === 'overdue' ? 'text-danger' : row.group === 'waiting' ? 'text-gold' : 'text-accent'}`}>{dueText(row)}</span>{[row.clientName ? row.title : '', row.caseTitle].filter(Boolean).map((text) => `・${text}`).join('')}</p>
                   {row.followUpReminder && row.waitingOn && <p className="mt-0.5 truncate text-xs font-semibold text-danger">{row.waitingOn}</p>}
                 </button>

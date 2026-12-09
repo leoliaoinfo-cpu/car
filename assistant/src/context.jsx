@@ -21,7 +21,7 @@ import { canonicalizeQuotes, collectReferencedCaseIds, findGhostQuoteCases, plan
 import { generateDeliveryWorkflow, normalizeDeliveryWorkflow as normalizeDeliveryWorkflowSafe, planDeliveryCompletion, selectPreSaleItemsToClose } from './utils/delivery';
 import { generateId } from './utils/crm';
 import { DEFAULT_HEIGHT_CONFIG, normalizeHeightConfig } from './utils/reception';
-import { advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
+import { CANCEL_REASON, advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
 import { changedPatch, pricingRecordsToDropForClients, recTs } from './utils/dataMerge.js';
 
 const AppContext = createContext(null);
@@ -118,6 +118,8 @@ function reducer(state, action) {
       return {
         ...state,
         ...action.payload,
+        // 退訂的成交（cancelledAt）只留在資料庫與同步，畫面上一律當作沒有成交
+        ...(Array.isArray(action.payload?.deals) ? { deals: action.payload.deals.filter((d) => !d.cancelledAt) } : {}),
         loading: false,
       };
 
@@ -150,6 +152,7 @@ function reducer(state, action) {
 
     // Deals（成交歸檔）
     case 'UPSERT_DEAL': {
+      if (action.payload?.cancelledAt) return { ...state, deals: state.deals.filter((d) => d.id !== action.payload.id) };
       const idx = state.deals.findIndex((d) => d.id === action.payload.id);
       const next = [...state.deals];
       if (idx === -1) next.push(action.payload);
@@ -648,7 +651,9 @@ export function AppProvider({ children }) {
     if (priorDeal?.quoteId && priorDeal.quoteId !== quoteId) throw new Error('此案件已指定另一張成交報價，不能重複建立。');
     if (priorDeal?.quoteId === quoteId) throw new Error('這張報價已經是成交版本，不需要重複確認。');
     const timestamp = new Date().toISOString();
-    const dealId = priorDeal?.id || `deal:quote:${quoteId}`;
+    // 同一張報價以前退訂過：舊的退訂紀錄要留著，新成交換一個編號，不覆蓋
+    const baseDealId = `deal:quote:${quoteId}`;
+    const dealId = priorDeal?.id || (existingDeals.some((row) => row.id === baseDealId && row.cancelledAt) ? `${baseDealId}:${Date.now()}` : baseDealId);
     const bindRules = await loadStockBindings().catch(() => []);
     const deal = {
       ...(priorDeal || {}),
@@ -888,7 +893,20 @@ export function AppProvider({ children }) {
     const { deletedAt, ...rest } = archived;
     // 不追了（含放棄名單）丟進回收筒的案件：使用者主動恢復＝要重新追，改回進行中、3 天後再聯繫（備註拿掉，紀錄保留）。
     let restored = { ...rest, updatedAt: now };
-    if (rest.status === 'closed') {
+    if (rest.status === 'closed' && rest.closedReason === CANCEL_REASON) {
+      // 退訂後進回收筒的：恢復＝回到已訂車，成交紀錄取消退訂、配件狀態照原樣
+      const { closedReason, closedAt, closedNote, ...open } = rest;
+      restored = { ...open, status: 'active', updatedAt: now };
+      for (const row of linkedDeals.filter((deal) => deal.cancelledAt)) {
+        const { cancelledAt, cancelReason, cancelNote, caseArchivedAt, ...restDeal } = row;
+        const next = { ...restDeal, caseId: id, updatedAt: now };
+        dispatch({ type: 'UPSERT_DEAL', payload: next });
+        await db.put('deals', next);
+      }
+      const restoreNote = { id: generateId('activity'), caseId: id, clientId: open.clientId, clientName: open.clientName, type: 'work', text: '從回收筒恢復退訂，回到已訂車', date: today(), createdAt: now, updatedAt: now };
+      await db.put('activities', restoreNote);
+      dispatch({ type: 'UPSERT_ACTIVITY', payload: restoreNote });
+    } else if (rest.status === 'closed') {
       const { closedReason, closedAt, closedNote, ...open } = rest;
       restored = { ...open, status: 'active', nextFollowUpDate: addDays(today(), 3), updatedAt: now };
     }
@@ -897,6 +915,37 @@ export function AppProvider({ children }) {
     dispatch({ type: 'RESTORE_CASE', payload: restored });
     return restored;
   }, []);
+
+  // 退訂（使用者 2026-12-09：進口車常有人退訂）：成交紀錄標 cancelledAt 不刪，畫面上當作沒成交；
+  // mode 'trash'＝案件進回收筒（可恢復回已訂車），mode 'talk'＝案件回洽談中、3 天後再聯繫。
+  const cancelCaseDeal = useCallback(async ({ caseId, reason = '', note = '', mode = 'trash' }) => {
+    const current = casesRef.current.find((row) => row.id === caseId);
+    if (!current) throw new Error('找不到這個案件。');
+    const allDeals = await db.getAll('deals').catch(() => []);
+    const deal = findDealForCase(allDeals, current);
+    if (!deal) throw new Error('這個案件沒有訂車紀錄。');
+    if (current.status === 'completed') throw new Error('已交車的案件不能退訂。');
+    const now = new Date().toISOString();
+    const text = `退訂${reason ? `：${reason}` : ''}${note ? `｜備註：${note}` : ''}`;
+    const cancelled = { ...deal, cancelledAt: now, cancelReason: reason, ...(note ? { cancelNote: note } : {}), updatedAt: now };
+    await db.put('deals', cancelled);
+    dispatch({ type: 'UPSERT_DEAL', payload: cancelled });
+    const activity = { id: generateId('activity'), caseId, clientId: current.clientId, clientName: current.clientName, type: 'work', text: `${text}${mode === 'talk' ? '（回到洽談中）' : '（收進回收筒）'}`, date: today(), createdAt: now, updatedAt: now };
+    await db.put('activities', activity);
+    dispatch({ type: 'UPSERT_ACTIVITY', payload: activity });
+    if (mode === 'talk') {
+      const next = { ...current, status: 'active', pipelineStage: 'follow_up', nextFollowUpDate: addDays(today(), 3), updatedAt: now };
+      await db.put('cases', next);
+      casesRef.current = [...casesRef.current.filter((row) => row.id !== caseId), next];
+      dispatch({ type: 'UPSERT_CASE', payload: next });
+      return next;
+    }
+    const closed = { ...current, status: 'closed', closedReason: CANCEL_REASON, closedNote: [reason, note].filter(Boolean).join('｜'), closedAt: now, nextFollowUpDate: '', updatedAt: now };
+    await db.put('cases', closed);
+    casesRef.current = [...casesRef.current.filter((row) => row.id !== caseId), closed];
+    dispatch({ type: 'UPSERT_CASE', payload: closed });
+    return deleteCase(caseId);
+  }, [deleteCase]);
 
   const saveWorkItem = useCallback(async (item) => {
     const now = new Date().toISOString();
@@ -1208,6 +1257,7 @@ export function AppProvider({ children }) {
     saveCase,
     deleteCase,
     restoreCase,
+    cancelCaseDeal,
     saveWorkItem,
     deleteWorkItem,
     saveActivity,

@@ -7,17 +7,18 @@ import {
 export const CASE_STAGE_PLAIN = {
   new: '洽談中',
   follow_up: '追蹤中',
-  won: '已成交',
+  won: '已訂車',
   delivery: '準備交車',
   completed: '已交車',
 };
 
 /** 案件列表的篩選：對應既有階段，不新增任何儲存欄位。 */
 export const CASE_LIST_FILTERS = [
-  ['all', '全部(尚未交車)'],
+  // 使用者 2026-12-09：已訂車像回收筒一樣自己一區，不跟洽談中混在一起；已交車也自動到已交車區。
+  ['all', '洽談中'],
   ['follow', '要追蹤'],
   ['quoted', '已報價'],
-  ['won', '已成交'],
+  ['won', '已訂車'],
   ['delivered', '已交車'],
   // 「不追蹤」區已拿掉（使用者 2026-12-09：跟回收筒一樣意思）；結案的一律在回收筒。
 ];
@@ -131,8 +132,8 @@ export function matchesCaseListFilter(filter, tracking) {
   if (filter === 'quoted') return tracking.quoteOutstanding;
   if (filter === 'won') return ['won', 'delivery'].includes(tracking.stageId);
   if (filter === 'delivered') return tracking.completed;
-  // 全部：還在處理的案件，加上「已交車但還沒歸檔」的（要你自己按「歸到已交車」才移出，不會自動消失）
-  return !tracking.filed;
+  // 洽談中：還沒訂車的（已訂車、準備交車、已交車各自在自己的區）
+  return !tracking.completed && !['won', 'delivery'].includes(tracking.stageId);
 }
 
 export function compareCaseTracking(a, b) {
@@ -149,7 +150,7 @@ export function compareCaseTracking(a, b) {
  * 回傳 { group, pill:{text,tone}, caseItem, tracking }；group＝won｜talking｜done｜closed｜none。
  */
 export const CLIENT_GROUPS = [
-  ['won', '已成交（未交車）'], ['talking', '洽談中'], ['done', '已交車'], ['closed', '不追蹤'], ['none', '沒有案件'],
+  ['won', '已訂車（未交車）'], ['talking', '洽談中'], ['done', '已交車'], ['closed', '不追蹤'], ['none', '沒有案件'],
 ];
 export function clientStatus(clientCases = [], ctx = {}) {
   const rank = { won: 0, talking: 1, done: 2, closed: 3 };

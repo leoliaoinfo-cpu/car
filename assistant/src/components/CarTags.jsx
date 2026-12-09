@@ -1,4 +1,11 @@
-import { colorSwatch, modelTags } from '../utils/carTags';
+import { colorSwatch, modelTags, starText } from '../utils/carTags';
+
+/** 客戶名字旁的星星：已交車幾台就幾顆。 */
+export function Stars({ count = 0, className = '' }) {
+  const text = starText(count);
+  if (!text) return null;
+  return <span className={`shrink-0 whitespace-nowrap leading-none ${className}`} title={`已交車 ${count} 台`} aria-label={`已交車 ${count} 台`}>{text}</span>;
+}
 
 /** 車型／車色／烤漆改色／第幾台 標籤（客戶清單、案件清單、案件詳情共用）。compact＝客戶清單一行版。 */
 export default function CarTags({ model = '', color = '', repaint = '', ordinal = null, compact = false, className = '' }) {

@@ -161,23 +161,20 @@ test('結案不追蹤的案件不再進今天／太久沒追，只出現在「�
   assert.equal(matchesCaseListFilter('follow', getCaseTracking(open, { queue }, new Date('2026-11-17'))), true);
 });
 
-test('全部：已成交／準備交車不能移出（即使有歸檔旗標）；已交車要自己歸檔才離開全部', () => {
+test('洽談中／已訂車／已交車各自一區（使用者 2026-12-09）', () => {
   const deals = [{ id: 'd1', caseId: 'w' }];
   const won = getCaseTracking({ id: 'w', status: 'active', dealId: 'd1' }, { deals }, new Date('2026-11-19'));
-  assert.equal(matchesCaseListFilter('all', won), true);
+  assert.equal(matchesCaseListFilter('all', won), false);
   assert.equal(matchesCaseListFilter('won', won), true);
-  // 就算以前不小心存了歸檔旗標，還沒交車的案件也不會被移出全部
-  const wonFiled = getCaseTracking({ id: 'w', status: 'active', dealId: 'd1', filedAt: '2026-11-19T00:00:00Z' }, { deals }, new Date('2026-11-19'));
-  assert.equal(wonFiled.filed, false);
-  assert.equal(matchesCaseListFilter('all', wonFiled), true);
-  // 已交車：沒按歸檔前仍在全部（不自動消失），按了才離開，仍可在「已交車」找到
+  const talk = getCaseTracking({ id: 't', status: 'active' }, {}, new Date('2026-11-19'));
+  assert.equal(matchesCaseListFilter('all', talk), true);
+  assert.equal(matchesCaseListFilter('won', talk), false);
   const done = getCaseTracking({ id: 'x', status: 'completed' }, {}, new Date('2026-11-19'));
-  assert.equal(matchesCaseListFilter('all', done), true);
+  assert.equal(matchesCaseListFilter('all', done), false);
   assert.equal(matchesCaseListFilter('delivered', done), true);
-  const doneFiled = getCaseTracking({ id: 'x', status: 'completed', filedAt: '2026-11-19T00:00:00Z' }, {}, new Date('2026-11-19'));
-  assert.equal(doneFiled.filed, true);
-  assert.equal(matchesCaseListFilter('all', doneFiled), false);
-  assert.equal(matchesCaseListFilter('delivered', doneFiled), true);
+  // 退訂的成交：回到洽談中
+  const cancelled = getCaseTracking({ id: 'w', status: 'active', dealId: 'd1' }, { deals: [{ id: 'd1', caseId: 'w', cancelledAt: '2026-12-09' }] }, new Date('2026-11-19'));
+  assert.equal(matchesCaseListFilter('all', cancelled), true);
 });
 
 test('狀態標籤：階段白話字與代號；不追蹤帶原因', () => {

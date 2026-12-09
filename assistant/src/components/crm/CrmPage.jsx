@@ -13,8 +13,8 @@ import { Field, ChipSelect } from '../ui';
 import dayjs from 'dayjs';
 import { stockAlert } from '../../utils/stock';
 import { clientStatus, CLIENT_GROUPS } from '../../utils/tracking';
-import { caseColor, caseModelText, purchaseOrdinals, repaintLabel } from '../../utils/carTags';
-import CarTags from '../CarTags';
+import { caseColor, caseModelText, deliveredCarCounts, purchaseOrdinals, repaintLabel } from '../../utils/carTags';
+import CarTags, { Stars } from '../CarTags';
 import { isAwaitingCar, carMonthLabel } from '../../utils/cases';
 
 const SORT_OPTIONS = [
@@ -412,6 +412,7 @@ function ClientRow({ client, cats, cases = [], status, deals = [], quotes = [], 
   const model = main ? caseModelText(main, { deals, quotes }) : '';
   const color = main ? caseColor(main) : '';
   const carCount = cases.reduce((n, item) => n + (ordinals.has(item.id) ? 1 : 0), 0);
+  const stars = deliveredCarCounts(cases).get(client.id) || 0;
   const hasTags = /單廂|雙廂|人座|排/.test(model) || color;
   const detail = [
     client.phone || '',
@@ -437,6 +438,7 @@ function ClientRow({ client, cats, cases = [], status, deals = [], quotes = [], 
         <div className="flex items-center gap-2">
           {client.pinned && <span>📌</span>}
           <span className="truncate text-lg font-bold text-ink">{client.name}</span>
+          <Stars count={stars} className="text-base" />
           {status && <span className={`shrink-0 rounded-md border-2 border-ink px-2 py-0.5 text-sm font-extrabold leading-tight ${STATUS_PILL[status.pill.tone] || STATUS_PILL.new}`}>{status.pill.text}</span>}
           {carCount > 1 && <span className="shrink-0 rounded-md bg-ink px-2 py-0.5 text-sm font-extrabold text-white">共 {carCount} 台</span>}
           {client.missedCalls > 0 && (

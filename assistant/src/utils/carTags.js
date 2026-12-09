@@ -64,6 +64,25 @@ export function purchaseOrdinals(cases = [], deals = []) {
   return out;
 }
 
+/**
+ * 星星（使用者 2026-12-09）：客戶「已交車」的買車案件幾台就幾顆星；改裝、還沒交車、回收筒的不算。
+ * 回傳 Map(clientId → 台數)。
+ */
+export function deliveredCarCounts(cases = []) {
+  const out = new Map();
+  for (const item of cases) {
+    if (!item || item.deletedAt || item.type === 'modification' || !item.clientId || item.status !== 'completed') continue;
+    out.set(item.clientId, (out.get(item.clientId) || 0) + 1);
+  }
+  return out;
+}
+/** 星星文字：5 台以內照顆數畫，超過寫「⭐×N」避免擠掉名字。 */
+export function starText(count = 0) {
+  const n = Number(count) || 0;
+  if (n <= 0) return '';
+  return n <= 5 ? '⭐'.repeat(n) : `⭐×${n}`;
+}
+
 /** 原廠車色只有白色、藍色兩種（使用者 2026-12-07）。 */
 export const BASE_COLORS = ['白色', '藍色'];
 

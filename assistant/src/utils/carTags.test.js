@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals, BASE_COLORS, caseRepaint, repaintLabel, quoteRepaintHint } from './carTags.js';
+import { modelTags, caseModelText, caseColor, colorSwatch, purchaseOrdinals, BASE_COLORS, caseRepaint, repaintLabel, quoteRepaintHint, deliveredCarCounts, starText } from './carTags.js';
 
 test('車型拆標籤', () => {
   assert.deepEqual(modelTags('雙廂6人座 5速手自排'), ['雙廂', '手自排']);
@@ -60,4 +60,20 @@ test('烤漆改色：從報價找車身烤漆，Logo／輪胎蓋不算', () => {
   // 成交那張優先
   const deals = [{ id: 'd1', caseId: 'c1', quoteId: 'q1' }];
   assert.equal(quoteRepaintHint(c, { deals, quotes }).found, false);
+});
+
+test('星星：已交車的買車才算，改裝／未交車／回收筒不算（使用者 2026-12-09）', () => {
+  const counts = deliveredCarCounts([
+    { id: 'a', clientId: 'c1', type: 'purchase', status: 'completed' },
+    { id: 'b', clientId: 'c1', type: 'purchase', status: 'completed' },
+    { id: 'c', clientId: 'c1', type: 'modification', status: 'completed' },
+    { id: 'd', clientId: 'c1', type: 'purchase', status: 'active' },
+    { id: 'e', clientId: 'c1', type: 'purchase', status: 'completed', deletedAt: '2026-12-09' },
+    { id: 'f', clientId: 'c2', type: 'purchase', status: 'completed' },
+  ]);
+  assert.equal(counts.get('c1'), 2);
+  assert.equal(counts.get('c2'), 1);
+  assert.equal(starText(2), '⭐⭐');
+  assert.equal(starText(0), '');
+  assert.equal(starText(7), '⭐×7');
 });

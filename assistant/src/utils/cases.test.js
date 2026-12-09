@@ -40,7 +40,9 @@ test('案件流程統一為新開發報價、有意願追蹤、成交、安排�
   assert.equal(getCasePipelineStage(item), '新開發（報價）');
   assert.equal(getCasePipelineStage({ ...item, pipelineStage: 'follow_up' }), '有意願在追蹤');
   assert.equal(getCasePipelineStage({ ...item, quoteIds: ['quote-1'] }, { quotes: [{ id: 'quote-1' }] }), '新開發（報價）');
-  assert.equal(getCasePipelineStage(item, { deals: [{ id: 'deal-1', caseId: 'case-1' }] }), '已成交');
+  assert.equal(getCasePipelineStage(item, { deals: [{ id: 'deal-1', caseId: 'case-1' }] }), '已訂車');
+  // 退訂的成交不算
+  assert.equal(getCasePipelineStage(item, { deals: [{ id: 'deal-1', caseId: 'case-1', cancelledAt: '2026-12-09' }] }) === '已訂車', false);
   assert.equal(getCasePipelineStage({ ...item, pipelineStage: 'delivery' }), '安排交車事項');
   assert.equal(getCasePipelineStage({ ...item, status: 'completed' }), '已完工交車');
   assert.equal(getCasePipelineStageId({ ...item, pipelineStage: 'quoted' }), 'new');

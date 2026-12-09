@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { BASE_COLORS, caseColor, caseModelText, caseRepaint, colorSwatch, purchaseOrdinals, quoteRepaintHint, repaintLabel } from '../../utils/carTags';
-import CarTags from '../CarTags';
+import { BASE_COLORS, caseColor, caseModelText, caseRepaint, colorSwatch, deliveredCarCounts, purchaseOrdinals, quoteRepaintHint, repaintLabel } from '../../utils/carTags';
+import CarTags, { Stars } from '../CarTags';
 import { CASE_LIST_FILTERS, caseStagePill, caseTrackingParts, compareCaseTracking, getCaseTracking, matchesCaseListFilter } from '../../utils/tracking';
 import { useApp } from '../../context';
 import {
-  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase,
+  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, CANCEL_REASON, CANCEL_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase,
   carMonthLabel, isAwaitingCar, startAwaitingCar, markCarArrived, stopAwaitingCar,
 } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
@@ -26,6 +26,14 @@ import {
 
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
 const isTrash = (row) => Boolean(row.deletedAt) || row.status === 'closed';
+// 搜尋結果分段（使用者 2026-12-09）
+const SECTION_ORDER = ['洽談中', '已訂車', '已交車', '回收筒'];
+function caseSection(row, tracking) {
+  if (isTrash(row) || !tracking) return '回收筒';
+  if (tracking.completed) return '已交車';
+  if (['won', 'delivery'].includes(tracking.stageId)) return '已訂車';
+  return '洽談中';
+}
 // 狀態標籤的顏色：一眼分得出洽談／成交／交車（粗體＋深色外框）
 const STAGE_PILL = {
   new: 'bg-teal text-on-accent', follow_up: 'bg-gold text-black', won: 'bg-copper text-white',
@@ -71,6 +79,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
     await saveActivity({ id: generateId('activity'), caseId: item.id, clientId: item.clientId, clientName: item.clientName, type: 'work', text: '從回收筒恢復，重新追蹤', date: today() });
   }
   const carOrdinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
+  const starCounts = useMemo(() => deliveredCarCounts(cases), [cases]);
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     // 有打字搜尋時，回收筒（含放棄名單）也一起找，結果排在後面。
@@ -78,7 +87,8 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
     const source = filter === 'deleted' ? trashCases : (needle ? [...live, ...trashCases] : live);
     const withTracking = [...source].map((row) => ({ item: row, tracking: isTrash(row) ? null : getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }) }));
     const sorted = withTracking
-      .filter(({ item: row, tracking }) => filter === 'deleted' || isTrash(row) || matchesCaseListFilter(filter, tracking))
+      // 有打字搜尋：所有分區一起找（洽談中／已訂車／已交車／回收筒分段顯示）
+      .filter(({ item: row, tracking }) => filter === 'deleted' || needle || isTrash(row) || matchesCaseListFilter(filter, tracking))
       .filter(({ item: row }) => {
         if (!needle) return true;
         const client = clients.find((item) => item.id === row.clientId);
@@ -90,6 +100,8 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
           .some((value) => String(value || '').toLowerCase().includes(needle));
       })
       .sort((a, b) => {
+        const sa = SECTION_ORDER.indexOf(caseSection(a.item, a.tracking)); const sb = SECTION_ORDER.indexOf(caseSection(b.item, b.tracking));
+        if (needle && sa !== sb) return sa - sb;
         if (isTrash(a.item) !== isTrash(b.item)) return isTrash(a.item) ? 1 : -1;
         if (isTrash(a.item)) return String(b.item.deletedAt || b.item.closedAt || '').localeCompare(String(a.item.deletedAt || a.item.closedAt || ''));
         return compareCaseTracking(a, b);
@@ -97,6 +109,59 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
     return sorted;
   }, [cases, trashCases, clients, deals, filter, query, quoteDrafts, workQueue]);
   const selected = cases.find((row) => row.id === selectedId);
+  function renderCaseRow(item, tracking) {
+            if (isTrash(item)) return (
+              <article key={item.id} className="rounded-2xl border border-ink-3/50 bg-ink-3/25 p-4 text-ink-2 grayscale">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">{item.closedReason ? <span className="badge bg-ink-3 text-white">{item.closedReason === ABANDON_REASON ? '🚫 放棄名單' : item.closedReason === CANCEL_REASON ? '↩ 退訂' : `不追了・${item.closedReason}`}</span> : <span className="badge bg-ink-3 text-white">已刪除</span>}{filter !== 'deleted' && <span className="badge bg-s2 text-ink-3">回收筒</span>}<span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
+                    <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
+                    <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
+                    {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
+                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === CANCEL_REASON ? '・恢復後回到已訂車' : item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
+                  </div>
+                  <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreFromTrash(item); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
+                </div>
+              </article>
+            );
+            const caseActions = workQueue.filter((row) => row.caseId === item.id);
+            const deal = findDealForCase(deals, item);
+            const stock = stockAlert(deal, item);
+            const action = caseActions.find((row) => row.state !== 'waiting') || caseActions[0];
+            const pipelineStageId = getCasePipelineStageId(item, { deals, quotes: quoteDrafts });
+            const pipelineStage = getCasePipelineStage(item, { deals, quotes: quoteDrafts });
+            const stageUpdatedAt = getCasePipelineUpdatedAt(item, { deals, quotes: quoteDrafts });
+            const stageDays = getCasePipelineElapsedDays(item, { deals, quotes: quoteDrafts });
+            const totalDays = getCaseTotalElapsedDays(item, { deals, quotes: quoteDrafts });
+            return (
+              <div key={item.id} className={`card text-left transition-all ${tracking && (matchesCaseListFilter('won', tracking) || matchesCaseListFilter('delivered', tracking)) ? 'border-danger/35 bg-danger/10' : 'hover:border-teal/50'}`}>
+                <button type="button" onClick={() => { openedByFocus.current = false; setSelectedId(item.id); }} className="block w-full p-4 text-left active:scale-[0.99] transition-all">
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap gap-1.5 items-center">
+                      <span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span>
+                      {tracking && (() => { const pill = caseStagePill(item, tracking); return <span className={`rounded-md border-2 border-ink px-2 py-0.5 text-xs font-extrabold leading-tight ${STAGE_PILL[pill.tone] || STAGE_PILL.new}`}>{pill.text}</span>; })()}
+                      {isAwaitingCar(item) && <span className="rounded-md border-2 border-copper bg-copper/10 px-2 py-0.5 text-xs font-extrabold leading-tight text-copper">🚚 等車中{item.expectedCarMonth ? `・${carMonthLabel(item.expectedCarMonth)}` : ''}</span>}
+                      {pipelineStageId === 'completed' && dayjs(stageUpdatedAt).isValid() && <span className="badge bg-ok/15 text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}交車</span>}
+                    </div>
+                    <h2 className="font-bold text-ink mt-2 flex min-w-0 items-center gap-1.5"><span className="truncate">{item.clientName || '未命名客戶'}</span><Stars count={starCounts.get(item.clientId) || 0} className="text-sm" /></h2>
+                    <p className="text-sm text-ink-2 truncate">{item.title || '未命名案件'}</p>
+                    <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes: quoteDrafts })} color={caseColor(item)} repaint={repaintLabel(item)} ordinal={carOrdinals.get(item.id)} />
+                  </div>
+                  <span className="text-ink-3">›</span>
+                </div>
+                <p className="mt-2 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-2 empty:hidden">
+                  {caseTrackingParts(item, tracking).filter((part) => part.key !== 'stage').map((part) => (
+                    <span key={part.key} className={part.tone === 'danger' ? 'font-bold text-danger' : part.tone === 'warn' ? 'font-semibold text-gold' : ''}>{part.text}</span>
+                  ))}
+                </p>
+                {deal?.quoteId && !stock.delivered && <p className={`mt-2 text-xs font-bold ${stock.deliveryRisk ? 'text-danger' : stock.missing ? 'text-copper' : 'text-ok'}`}>📦 {stock.missing ? `尚缺 ${stock.missing} 項配件${stock.deliveryRisk ? '・交車將近' : ''}` : '配件已核對完成'}{stock.inquiryNoDate ? '・待廠商確認未排再追日' : ''}</p>}
+                </button>
+              </div>
+            );
+  }
+
 
   return (
     <div className="max-w-4xl mx-auto px-3 md:px-5 py-4 md:py-6 space-y-4">
@@ -128,64 +193,11 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
         </section>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {rows.map(({ item, tracking }) => {
-            if (isTrash(item)) return (
-              <article key={item.id} className="rounded-2xl border border-ink-3/50 bg-ink-3/25 p-4 text-ink-2 grayscale">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">{item.closedReason ? <span className="badge bg-ink-3 text-white">{item.closedReason === ABANDON_REASON ? '🚫 放棄名單' : `不追了・${item.closedReason}`}</span> : <span className="badge bg-ink-3 text-white">已刪除</span>}{filter !== 'deleted' && <span className="badge bg-s2 text-ink-3">回收筒</span>}<span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
-                    <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
-                    <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
-                    {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
-                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
-                  </div>
-                  <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreFromTrash(item); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
-                </div>
-              </article>
-            );
-            const caseActions = workQueue.filter((row) => row.caseId === item.id);
-            const deal = findDealForCase(deals, item);
-            const stock = stockAlert(deal, item);
-            const action = caseActions.find((row) => row.state !== 'waiting') || caseActions[0];
-            const pipelineStageId = getCasePipelineStageId(item, { deals, quotes: quoteDrafts });
-            const pipelineStage = getCasePipelineStage(item, { deals, quotes: quoteDrafts });
-            const stageUpdatedAt = getCasePipelineUpdatedAt(item, { deals, quotes: quoteDrafts });
-            const stageDays = getCasePipelineElapsedDays(item, { deals, quotes: quoteDrafts });
-            const totalDays = getCaseTotalElapsedDays(item, { deals, quotes: quoteDrafts });
-            return (
-              <div key={item.id} className={`card text-left transition-all ${tracking && (matchesCaseListFilter('won', tracking) || matchesCaseListFilter('delivered', tracking)) ? 'border-danger/35 bg-danger/10' : 'hover:border-teal/50'}`}>
-                <button type="button" onClick={() => { openedByFocus.current = false; setSelectedId(item.id); }} className="block w-full p-4 text-left active:scale-[0.99] transition-all">
-
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap gap-1.5 items-center">
-                      <span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span>
-                      {tracking && (() => { const pill = caseStagePill(item, tracking); return <span className={`rounded-md border-2 border-ink px-2 py-0.5 text-xs font-extrabold leading-tight ${STAGE_PILL[pill.tone] || STAGE_PILL.new}`}>{pill.text}</span>; })()}
-                      {isAwaitingCar(item) && <span className="rounded-md border-2 border-copper bg-copper/10 px-2 py-0.5 text-xs font-extrabold leading-tight text-copper">🚚 等車中{item.expectedCarMonth ? `・${carMonthLabel(item.expectedCarMonth)}` : ''}</span>}
-                      {pipelineStageId === 'completed' && dayjs(stageUpdatedAt).isValid() && <span className="badge bg-ok/15 text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}交車</span>}
-                    </div>
-                    <h2 className="font-bold text-ink mt-2 truncate">{item.clientName || '未命名客戶'}</h2>
-                    <p className="text-sm text-ink-2 truncate">{item.title || '未命名案件'}</p>
-                    <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes: quoteDrafts })} color={caseColor(item)} repaint={repaintLabel(item)} ordinal={carOrdinals.get(item.id)} />
-                  </div>
-                  <span className="text-ink-3">›</span>
-                </div>
-                <p className="mt-2 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-2 empty:hidden">
-                  {caseTrackingParts(item, tracking).filter((part) => part.key !== 'stage').map((part) => (
-                    <span key={part.key} className={part.tone === 'danger' ? 'font-bold text-danger' : part.tone === 'warn' ? 'font-semibold text-gold' : ''}>{part.text}</span>
-                  ))}
-                </p>
-                {deal?.quoteId && !stock.delivered && <p className={`mt-2 text-xs font-bold ${stock.deliveryRisk ? 'text-danger' : stock.missing ? 'text-copper' : 'text-ok'}`}>📦 {stock.missing ? `尚缺 ${stock.missing} 項配件${stock.deliveryRisk ? '・交車將近' : ''}` : '配件已核對完成'}{stock.inquiryNoDate ? '・待廠商確認未排再追日' : ''}</p>}
-                </button>
-                {tracking && tracking.completed && !tracking.closed && (
-                  <div className="border-t border-bdr/60 px-4 py-2">
-                    {tracking.filed
-                      ? <button type="button" onClick={() => saveCase({ ...item, filedAt: '' })} className="min-h-10 text-xs font-bold text-ink-2 underline underline-offset-2">↩ 放回「全部」</button>
-                      : <button type="button" onClick={() => saveCase({ ...item, filedAt: new Date().toISOString() })} className="min-h-10 rounded-lg border-2 border-ink bg-s1 px-3 text-xs font-extrabold text-ink">📁 歸到已交車（移出全部）</button>}
-                  </div>
-                )}
-              </div>
-            );
+          {rows.map(({ item, tracking }, index) => {
+            const section = caseSection(item, tracking);
+            const header = query.trim() && (index === 0 || caseSection(rows[index - 1].item, rows[index - 1].tracking) !== section)
+              ? <h3 key={`h-${section}`} className="md:col-span-2 mt-2 text-sm font-extrabold text-ink-2">— {section} —</h3> : null;
+            return <Fragment key={item.id}>{header}{renderCaseRow(item, tracking)}</Fragment>;
           })}
         </div>
       )}
@@ -1030,7 +1042,7 @@ function CarColorCard({ item, deals, quotes, onSaveCase }) {
 }
 
 function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities, deals, quotes, onClose, onSaveCase, onSaveDeal, onDeleteCase, onSaveWorkItem, onSaveActivity, onSaveTask, onUpdateClient, onOpenClient, onOpenQuote, onOpenOperations }) {
-  const { quotePresets } = useApp();
+  const { quotePresets, cases = [], cancelCaseDeal } = useApp();
   const [newTitle, setNewTitle] = useState('');
   const [addingWork, setAddingWork] = useState(false);
   const [due, setDue] = useState('');
@@ -1052,6 +1064,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
   const [showPhotos, setShowPhotos] = useState(false);
   const [pickQuote, setPickQuote] = useState(false); // 有多張報價時，先選要開哪一張
   const [showClose, setShowClose] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
   const [closeBusy, setCloseBusy] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [showAccessorySheet, setShowAccessorySheet] = useState(false);
@@ -1204,7 +1217,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
         <header className="sticky top-0 z-20 bg-s1/95 backdrop-blur border-b border-bdr px-3 py-2.5 flex items-center gap-2">
           <button type="button" onClick={onClose} className="btn-ghost min-h-11 px-3">←</button>
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-ink truncate">{item.clientName || '未命名客戶'}</p>
+            <p className="font-bold text-ink flex min-w-0 items-center gap-1.5"><span className="truncate">{item.clientName || '未命名客戶'}</span><Stars count={deliveredCarCounts(cases).get(item.clientId) || 0} className="text-sm" /></p>
             <p className="text-xs text-ink-3 truncate">{CASE_TYPE_LABEL[item.type]}・{item.title}・{pipelineStage}</p>
           </div>
           <button type="button" onClick={() => setShowEdit(true)} className="min-h-11 shrink-0 rounded-xl border border-copper/45 bg-copper/10 px-3 text-xs font-bold text-copper">✎ 編輯案件</button>
@@ -1311,13 +1324,15 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
           {section === 'overview' && item.status !== 'closed' && <>
 
           <CasePipeline item={item} currentId={pipelineStageId} deals={deals} quotes={quotes} onChangeStage={changePipelineStage} onOpenQuote={onOpenQuote} />
-          {pipelineStageId !== 'completed' && (showClose
+          {pipelineStageId !== 'completed' && linkedDeal && <button type="button" onClick={() => setShowCancel(true)} className="w-full min-h-11 rounded-xl border-2 border-danger/50 bg-danger/5 text-sm font-bold text-danger">↩ 退訂（客人不買了）</button>}
+          {pipelineStageId !== 'completed' && !linkedDeal && (showClose
             ? <section className="card p-3"><p className="text-xs font-bold text-ink-2">為什麼不追了？（選一個就收進回收筒，可到回收筒恢復）</p><div className="mt-2 grid grid-cols-2 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" disabled={closeBusy} onClick={() => closeCase(reason)} className="btn-outline min-h-11 text-xs font-bold disabled:opacity-50">{reason}</button>)}</div><button type="button" onClick={() => setShowClose(false)} className="mt-2 w-full min-h-9 text-xs text-ink-3">先不要</button></section>
             : <button type="button" onClick={() => setShowClose(true)} className="w-full min-h-10 rounded-xl border border-dashed border-bdr text-xs font-semibold text-ink-3">⏹ 不追了（沒興趣／買別家／聯絡不上…）</button>)}
           </>}
           {section === 'history' && <section className="card p-4"><h2 className="font-bold text-ink">案件紀錄</h2>{timeline.length === 0 ? <p className="text-sm text-ink-3 mt-3">目前沒有紀錄。</p> : <div className="mt-3 space-y-3">{timeline.map((row) => <div key={row.id} className="border-l-2 border-bdr pl-3"><p className="text-sm text-ink">{row.text}</p><p className="text-[11px] text-ink-3 mt-0.5">{dayjs(row.date || row.createdAt).format('YYYY/MM/DD HH:mm')}</p></div>)}</div>}</section>}
           {section === 'work' && completed.length > 0 && <details className="card p-4"><summary className="font-bold text-ink cursor-pointer">已完成工作 {completed.length} 項</summary><div className="mt-3 space-y-2">{completed.map((row) => <p key={row.id} className="text-sm text-ink-3 line-through">✓ {row.title}</p>)}</div></details>}
         </div>
+        {showCancel && linkedDeal && <CancelOrderSheet item={item} deal={linkedDeal} onClose={() => setShowCancel(false)} onDone={(mode) => { setShowCancel(false); if (mode === 'A') onClose(); }} onCancelDeal={cancelCaseDeal} />}
         {showContact && <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 md:items-center md:p-4"><form onSubmit={recordContact} className="w-full max-w-md rounded-t-3xl border border-bdr bg-s1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-panel md:rounded-2xl"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-teal">案件聯繫紀錄</p><h2 className="text-lg font-bold text-ink">{item.title}</h2></div><button type="button" onClick={() => setShowContact(false)} className="h-11 w-11 rounded-xl border border-bdr" aria-label="關閉">×</button></div>{pipelineStageId !== 'completed' && <div className="mt-4"><p className="text-xs font-bold text-ink-2">結果是？按一下就記好</p><div className="mt-2 grid grid-cols-2 gap-2">{CONTACT_PRESETS.map((preset) => <button key={preset.label} type="button" disabled={contactSaving} onClick={() => recordContact(null, preset)} className="btn-primary min-h-16 px-2 text-sm font-bold disabled:opacity-50">{preset.label}</button>)}{!linkedDeal && isOpenCase(item) && <div className="col-span-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><textarea value={abandonNote} onChange={(event) => setAbandonNote(event.target.value)} rows={2} placeholder="放棄原因備註（選填，例：預算不夠、買別家）" aria-label="放棄名單備註" className="w-full resize-none text-sm" /><button type="button" disabled={contactSaving || closeBusy} onClick={async () => { await closeCase(ABANDON_REASON, abandonNote.trim()); setAbandonNote(''); setShowContact(false); }} className="btn-danger mt-2 min-h-14 w-full px-2 text-sm font-bold disabled:opacity-50">🚫 放棄名單（不再追）</button></div>}</div></div>}<details className="mt-4 rounded-xl border border-bdr" open={pipelineStageId === 'completed'}><summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink-2">自己寫結果／指定日期</summary><div className="border-t border-bdr p-3"><label className="block text-xs font-bold text-ink-2">聯繫結果<textarea value={contactResult} onChange={(event) => setContactResult(event.target.value)} rows={3} placeholder="例：客戶確認要雙廂自排，等待貨款資料" className="mt-2 w-full resize-none" /></label>{pipelineStageId !== 'completed' && <label className="mt-4 block text-xs font-bold text-ink-2">下次追蹤日<input type="date" value={contactNextDate} onChange={(event) => setContactNextDate(event.target.value)} className="mt-2 min-h-12 w-full" /></label>}<button type="submit" disabled={contactSaving} className="btn-primary mt-3 min-h-12 w-full">{contactSaving ? '儲存中…' : '儲存聯繫紀錄'}</button></div></details>{contactError && <p role="alert" className="mt-3 rounded-xl bg-danger/10 p-3 text-sm text-danger">{contactError}</p>}</form></div>}
         {showEdit && <CaseEditSheet item={item} currentPipeline={pipelineStageId} workItems={caseWork} hasLinkedDeal={Boolean(linkedDeal)} onClose={() => setShowEdit(false)} onDeleted={() => { setShowEdit(false); onClose(); }} onSaveCase={onSaveCase} onDeleteCase={onDeleteCase} onSaveWorkItem={onSaveWorkItem} onSaveActivity={onSaveActivity} />}
       </div>
@@ -1365,6 +1380,50 @@ function DuplicateCasesModal({ groups, deals, quotes, onClose, onTrash }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// 退訂（使用者 2026-12-09）：選原因＋備註＋案件去哪（A 回收筒／B 回洽談中）→ 再確認一次 → 輸入統一密碼才執行。
+function CancelOrderSheet({ item, deal, onClose, onDone, onCancelDeal }) {
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [mode, setMode] = useState('');
+  const [step, setStep] = useState('form');
+  const [error, setError] = useState('');
+  const vendorStarted = (deal.stockItems || []).filter((row) => !row.info && !row.hidden && stockTrack(row) === 'vendor' && stockStatus(row) !== 'todo');
+  const ready = reason && mode;
+  async function run() {
+    setError('');
+    try {
+      await onCancelDeal({ caseId: item.id, reason, note: note.trim(), mode: mode === 'A' ? 'trash' : 'talk' });
+      onDone(mode);
+    } catch (cause) { setError(cause?.message || '退訂失敗，請再試一次。'); setStep('form'); }
+  }
+  return (
+    <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/55 md:items-center md:p-4">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-bdr bg-s1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-panel md:rounded-2xl">
+        <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold text-danger">退訂</p><h2 className="truncate text-lg font-bold text-ink">{item.clientName || '未命名客戶'}・{item.title}</h2></div><button type="button" onClick={onClose} className="h-11 w-11 shrink-0 rounded-xl border border-bdr" aria-label="關閉">×</button></div>
+        {step === 'form' && <>
+          <p className="mt-4 text-xs font-bold text-ink-2">退訂原因</p>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="退訂原因">{CANCEL_REASONS.map((r) => <button key={r} type="button" role="radio" aria-checked={reason === r} onClick={() => setReason(r)} className={`min-h-12 rounded-xl border-2 text-sm font-bold ${reason === r ? 'border-danger bg-danger text-white' : 'border-bdr bg-s1 text-ink'}`}>{r}</button>)}</div>
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} placeholder="備註（選填，例：訂金退還方式）" aria-label="退訂備註" className="mt-3 w-full resize-none text-sm" />
+          {vendorStarted.length > 0 && <p className="mt-3 rounded-xl border border-warn/60 bg-warn/15 p-3 text-sm font-bold text-black">⚠ 這些已經聯絡廠商，記得通知取消：{vendorStarted.map((row) => row.name).join('、')}</p>}
+          <p className="mt-4 text-xs font-bold text-ink-2">這個案件之後要放哪？</p>
+          <div className="mt-2 grid gap-2" role="radiogroup" aria-label="案件去向">
+            <button type="button" role="radio" aria-checked={mode === 'A'} onClick={() => setMode('A')} className={`min-h-14 rounded-xl border-2 px-3 text-left text-sm font-bold ${mode === 'A' ? 'border-danger bg-danger/10 text-danger' : 'border-bdr text-ink'}`}>A. 不買了 → 收進回收筒<span className="block text-xs font-normal text-ink-3">回收筒按恢復可回到已訂車</span></button>
+            <button type="button" role="radio" aria-checked={mode === 'B'} onClick={() => setMode('B')} className={`min-h-14 rounded-xl border-2 px-3 text-left text-sm font-bold ${mode === 'B' ? 'border-teal bg-teal/10 text-teal' : 'border-bdr text-ink'}`}>B. 還想看別台 → 回到洽談中<span className="block text-xs font-normal text-ink-3">3 天後再聯繫</span></button>
+          </div>
+          {error && <p role="alert" className="mt-3 rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</p>}
+          <button type="button" disabled={!ready} onClick={() => setStep('confirm')} className="btn-danger mt-4 min-h-14 w-full text-base font-bold disabled:opacity-40">{ready ? '退訂' : '先選原因和去向'}</button>
+        </>}
+        {step === 'confirm' && <>
+          <p className="mt-4 text-base font-bold text-ink">確定要退訂嗎？</p>
+          <p className="mt-1 text-sm text-ink-2">原因：{reason}{note.trim() ? `｜${note.trim()}` : ''}・{mode === 'A' ? '收進回收筒' : '回到洽談中'}。訂車紀錄、報價、配件、成本都保留不刪，只是不再算這台。</p>
+          <div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={() => setStep('form')} className="btn-outline min-h-12">先不要</button><button type="button" onClick={() => setStep('pin')} className="btn-danger min-h-12 font-bold">確定退訂</button></div>
+        </>}
+      </div>
+      {step === 'pin' && <MasterPinDialog title="輸入密碼才能退訂" danger confirmLabel="退訂" description={`${item.clientName || ''}這台訂車會標成退訂（資料都保留）。`} onCancel={() => setStep('confirm')} onVerified={run} />}
     </div>
   );
 }
