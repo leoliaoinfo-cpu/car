@@ -198,4 +198,5 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 | `docs/SIMPLIFY_SPEC.md` | **全面精簡規格**（今天／案件／報價／客戶；分 0–6 階段，逐階段執行與驗收） |
 | `docs/CODEX_KICKOFF.md` | 給 Codex 的開場指令 |
 | `docs/PROGRESS_LOG.md` | git log 匯出（可能落後，以 `git log` 為準） |
+| `craft-site/` | 職人改裝網站（純靜態，Netlify；全站零價格、照片位置留空；由 `build.mjs` 式手寫頁面，首批 7 頁，第 8.4–8.9 品項頁待做） |
 | `.claude/skills/verify/SKILL.md` | 建置、啟動、端對端驗證步驟 |
