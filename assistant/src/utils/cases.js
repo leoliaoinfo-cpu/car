@@ -39,13 +39,14 @@ export const CASE_TYPE_LABEL = { purchase: '買車', modification: '改裝' };
 export const CASE_STATUS_LABEL = { active: '進行中', waiting: '等待中', completed: '已完成', closed: '已結案（不追蹤）' };
 /** 結案不追蹤的原因（一鍵選）。結案＝status 'closed'：不再進今天、不算進行中，可隨時重新追蹤。 */
 export const CASE_CLOSE_REASONS = ['沒興趣了', '買別家了', '聯絡不上', '暫時不買'];
+// 記錄聯繫視窗的紅色「放棄名單」（使用者 2026-12-09）：一按就結案不追蹤，原因記「放棄名單」，可在案件頁「不追蹤」重新追蹤。
+export const ABANDON_REASON = '放棄名單';
 /** 還在進行中的案件（沒交車完成、也沒結案不追蹤）。 */
 // 聯繫後常用的幾種結果：一按就記好並排下次追蹤日（今天頁與案件頁共用）
 export const CONTACT_PRESETS = [
-  { label: '已聯絡・3 天後再追', result: '已聯絡', days: 3 },
-  { label: '沒接・明天再打', result: '沒接電話', days: 1 },
+  // 使用者 2026-12-09：拿掉「沒接・明天再打」「已傳 LINE・2 天後看」；已聯絡改 2 天後再追
+  { label: '已聯絡・2 天後再追', result: '已聯絡', days: 2 },
   { label: '再考慮・7 天後', result: '客戶說再考慮', days: 7 },
-  { label: '已傳 LINE・2 天後看', result: '已傳 LINE 等回覆', days: 2 },
 ];
 // 建案時沒填名稱的預設標題；之後存報價時會自動換成車型，方便在清單上分辨。
 export const DEFAULT_CASE_TITLES = ['買車案件', '改裝案件', '購車案件'];

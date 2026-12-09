@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
-import { applyCaseContact, buildWorkQueue, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
+import { ABANDON_REASON, applyCaseContact, buildWorkQueue, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
 import { generateId } from '../../utils/crm';
 import { normalizeDeliveryWorkflow } from '../../utils/delivery';
@@ -363,7 +363,8 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       {contact && <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 md:items-center md:p-4"><form onSubmit={recordContact} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-bdr bg-s1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-panel md:rounded-2xl">
         <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold text-teal">記錄聯繫</p><h2 className="truncate text-lg font-bold text-ink">{contact.clientName || '未命名客戶'}</h2><p className="truncate text-xs text-ink-3">{contact.caseTitle}</p></div><button type="button" onClick={() => setContact(null)} className="h-11 w-11 shrink-0 rounded-xl border border-bdr" aria-label="關閉">×</button></div>
         <p className="mt-4 text-xs font-bold text-ink-2">結果是？按一下就記好</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">{CONTACT_PRESETS.map((preset) => <button key={preset.label} type="button" disabled={contactSaving} onClick={() => recordContact(null, preset)} className="btn-primary min-h-16 px-2 text-sm font-bold disabled:opacity-50">{preset.label}</button>)}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2">{CONTACT_PRESETS.map((preset) => <button key={preset.label} type="button" disabled={contactSaving} onClick={() => recordContact(null, preset)} className="btn-primary min-h-16 px-2 text-sm font-bold disabled:opacity-50">{preset.label}</button>)}
+          {!contact.won && <button type="button" disabled={contactSaving} onClick={async () => { const row = contact; setContact(null); await closeRow(row, ABANDON_REASON); }} className="btn-danger col-span-2 min-h-14 px-2 text-sm font-bold disabled:opacity-50">🚫 放棄名單（不再追）</button>}</div>
         <details className="mt-4 rounded-xl border border-bdr"><summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink-2">自己寫結果／指定日期</summary><div className="border-t border-bdr p-3">
           <label className="block text-xs font-bold text-ink-2">聯繫結果<textarea value={contactText} onChange={(event) => setContactText(event.target.value)} rows={2} placeholder="例：客戶確認要雙廂自排，等待貸款資料" className="mt-2 w-full resize-none" /></label>
           <label className="mt-3 block text-xs font-bold text-ink-2">下次追蹤日<input type="date" value={contactDate} onChange={(event) => setContactDate(event.target.value)} className="mt-2 min-h-12 w-full" /></label>
