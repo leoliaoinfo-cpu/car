@@ -21,7 +21,7 @@ import { canonicalizeQuotes, collectReferencedCaseIds, findGhostQuoteCases, plan
 import { generateDeliveryWorkflow, normalizeDeliveryWorkflow as normalizeDeliveryWorkflowSafe, planDeliveryCompletion, selectPreSaleItemsToClose } from './utils/delivery';
 import { generateId } from './utils/crm';
 import { DEFAULT_HEIGHT_CONFIG, normalizeHeightConfig } from './utils/reception';
-import { ABANDON_REASON, advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
+import { advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
 import { changedPatch, pricingRecordsToDropForClients, recTs } from './utils/dataMerge.js';
 
 const AppContext = createContext(null);
@@ -886,9 +886,9 @@ export function AppProvider({ children }) {
       await db.put('quoteDrafts', next);
     }
     const { deletedAt, ...rest } = archived;
-    // 放棄名單丟進回收筒的案件：使用者主動恢復＝要重新追，改回進行中、3 天後再聯繫（備註拿掉，紀錄保留）。
+    // 不追了（含放棄名單）丟進回收筒的案件：使用者主動恢復＝要重新追，改回進行中、3 天後再聯繫（備註拿掉，紀錄保留）。
     let restored = { ...rest, updatedAt: now };
-    if (rest.status === 'closed' && rest.closedReason === ABANDON_REASON) {
+    if (rest.status === 'closed') {
       const { closedReason, closedAt, closedNote, ...open } = rest;
       restored = { ...open, status: 'active', nextFollowUpDate: addDays(today(), 3), updatedAt: now };
     }

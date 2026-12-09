@@ -194,7 +194,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
     setSnoozing(null);
   }
 
-  // 不追了：案件改成「結案（不追蹤）」，之後不再出現在今天；客戶層追蹤日則直接清掉。隨時可在案件頁「不追蹤」重新追蹤。
+  // 不追了：案件改成「結案（不追蹤）」，之後不再出現在今天；客戶層追蹤日則直接清掉。到案件頁「回收筒」恢復就重新追蹤。
   async function closeRow(row, reason, note = '') {
     if (completeBusy.current) return;
     completeBusy.current = true;
@@ -204,8 +204,8 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
         const current = cases.find((item) => item.id === row.caseId);
         if (current) {
           await saveCase({ ...current, status: 'closed', closedReason: reason, ...(note ? { closedNote: note } : {}), closedAt: stamp, nextFollowUpDate: '', updatedAt: stamp });
-          // 放棄名單直接收進回收筒，只有使用者自己去回收筒按恢復才會回來。
-          if (reason === ABANDON_REASON) await deleteCase(current.id);
+          // 不追了（任何原因，含放棄名單）直接收進回收筒，只有使用者自己去回收筒按恢復才會回來。
+          await deleteCase(current.id);
         }
       }
       if (row.sourceType === 'client-follow') {
@@ -234,6 +234,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
         if (!current) continue;
         await saveCase({ ...current, status: 'closed', closedReason: reason, closedAt: stamp, nextFollowUpDate: '', updatedAt: stamp });
         await saveActivity({ id: generateId('activity'), caseId, clientId: current.clientId || null, type: 'work', text: `結案不追蹤：${reason}`, date: today() });
+        await deleteCase(caseId);
       }
       setBulkIds([]);
       setShowBulk(false);
@@ -305,7 +306,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       {showBulk && <div className="fixed inset-0 z-50 bg-bg safe-panel overflow-y-auto anim-slide-up"><div className="max-w-xl mx-auto min-h-full bg-s1 md:my-8 md:min-h-0 md:rounded-2xl md:border md:border-bdr">
         <header className="sticky top-0 z-10 bg-s1/95 backdrop-blur border-b border-bdr px-4 py-3 flex items-center gap-3"><button type="button" onClick={() => setShowBulk(false)} className="btn-ghost min-h-11 px-3">←</button><h2 className="font-bold text-lg text-ink flex-1">整理太久沒追的案件</h2><button type="button" onClick={() => setBulkIds(bulkIds.length === staleRows.length ? [] : staleRows.map((row) => row.caseId))} className="btn-outline min-h-10 text-xs">{bulkIds.length === staleRows.length ? '取消全選' : '全選'}</button></header>
         <div className="p-4 space-y-2 pb-44">
-          <p className="text-sm text-ink-2">勾選「已經沒興趣」的，下面選原因，一次結案。結案的不會再出現在今天，可到「案件 → 不追蹤」隨時重新追蹤。沒勾的維持原樣。</p>
+          <p className="text-sm text-ink-2">勾選「已經沒興趣」的，下面選原因，一次結案。結案的不會再出現在今天，可到「案件 → 回收筒」隨時重新追蹤。沒勾的維持原樣。</p>
           {staleRows.map((row) => <label key={row.id} className="card flex items-center gap-3 p-3"><input type="checkbox" checked={bulkIds.includes(row.caseId)} onChange={(event) => setBulkIds((ids) => event.target.checked ? [...ids, row.caseId] : ids.filter((id) => id !== row.caseId))} className="h-6 w-6 shrink-0" /><span className="min-w-0 flex-1"><strong className="block truncate text-ink">{row.clientName || '未命名客戶'}</strong><span className="block truncate text-xs text-ink-3">{row.caseTitle}・{row.title}</span></span></label>)}
         </div>
         <div className="fixed bottom-0 left-0 right-0 bg-s1/95 backdrop-blur border-t border-bdr p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"><div className="max-w-xl mx-auto"><p className="mb-2 text-xs font-bold text-ink-2">已勾 {bulkIds.length} 筆・選原因結案</p><div className="grid grid-cols-4 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" disabled={bulkBusy || bulkIds.length === 0} onClick={() => bulkClose(reason)} className="btn-primary min-h-11 px-1 text-[11px] font-bold disabled:opacity-40">{reason}</button>)}</div></div></div>

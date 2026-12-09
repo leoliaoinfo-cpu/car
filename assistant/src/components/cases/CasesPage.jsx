@@ -25,6 +25,7 @@ import {
 } from '../../utils/stock';
 
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
+const isTrash = (row) => Boolean(row.deletedAt) || row.status === 'closed';
 // 狀態標籤的顏色：一眼分得出洽談／成交／交車（粗體＋深色外框）
 const STAGE_PILL = {
   new: 'bg-teal text-on-accent', follow_up: 'bg-gold text-black', won: 'bg-copper text-white',
@@ -60,14 +61,24 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
   }, [startNewToken, onStartConsumed]);
 
   const workQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events }), [workItems, tasks, clients, deals, cases, events]);
+  // 回收筒＝刪除的＋結案不追的（含放棄名單；舊資料只有 status closed、沒有 deletedAt 的也放這裡）
+  const trashCases = useMemo(() => [...deletedCases, ...cases.filter((row) => row.status === 'closed')], [deletedCases, cases]);
+  async function restoreFromTrash(item) {
+    if (item.deletedAt) return restoreCase(item.id);
+    const { closedReason, closedAt, closedNote, ...rest } = item;
+    const stamp = new Date().toISOString();
+    await saveCase({ ...rest, status: 'active', nextFollowUpDate: addDays(today(), 3), updatedAt: stamp });
+    await saveActivity({ id: generateId('activity'), caseId: item.id, clientId: item.clientId, clientName: item.clientName, type: 'work', text: '從回收筒恢復，重新追蹤', date: today() });
+  }
   const carOrdinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     // 有打字搜尋時，回收筒（含放棄名單）也一起找，結果排在後面。
-    const source = filter === 'deleted' ? deletedCases : (needle ? [...cases, ...deletedCases] : cases);
-    const withTracking = [...source].map((row) => ({ item: row, tracking: row.deletedAt ? null : getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }) }));
+    const live = cases.filter((row) => row.status !== 'closed');
+    const source = filter === 'deleted' ? trashCases : (needle ? [...live, ...trashCases] : live);
+    const withTracking = [...source].map((row) => ({ item: row, tracking: isTrash(row) ? null : getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }) }));
     const sorted = withTracking
-      .filter(({ item: row, tracking }) => filter === 'deleted' || row.deletedAt || matchesCaseListFilter(filter, tracking))
+      .filter(({ item: row, tracking }) => filter === 'deleted' || isTrash(row) || matchesCaseListFilter(filter, tracking))
       .filter(({ item: row }) => {
         if (!needle) return true;
         const client = clients.find((item) => item.id === row.clientId);
@@ -79,12 +90,12 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
           .some((value) => String(value || '').toLowerCase().includes(needle));
       })
       .sort((a, b) => {
-        if (Boolean(a.item.deletedAt) !== Boolean(b.item.deletedAt)) return a.item.deletedAt ? 1 : -1;
-        if (a.item.deletedAt) return String(b.item.deletedAt || '').localeCompare(String(a.item.deletedAt || ''));
+        if (isTrash(a.item) !== isTrash(b.item)) return isTrash(a.item) ? 1 : -1;
+        if (isTrash(a.item)) return String(b.item.deletedAt || b.item.closedAt || '').localeCompare(String(a.item.deletedAt || a.item.closedAt || ''));
         return compareCaseTracking(a, b);
       });
     return sorted;
-  }, [cases, deletedCases, clients, deals, filter, query, quoteDrafts, workQueue]);
+  }, [cases, trashCases, clients, deals, filter, query, quoteDrafts, workQueue]);
   const selected = cases.find((row) => row.id === selectedId);
 
   return (
@@ -101,7 +112,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋姓名、電話、車牌、車型…（含放棄名單）" className="w-full min-h-11" />
       <div className="flex gap-2 overflow-x-auto pb-1">
         {STATUS_FILTERS.map(([key, label]) => {
-          const count = key === 'deleted' ? deletedCases.length : cases.filter((row) => matchesCaseListFilter(key, getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }))).length;
+          const count = key === 'deleted' ? trashCases.length : cases.filter((row) => row.status !== 'closed').filter((row) => matchesCaseListFilter(key, getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }))).length;
           return <button key={key} type="button" onClick={() => setFilter(key)} className={`shrink-0 min-h-10 rounded-full border px-3 text-sm ${filter === key ? 'border-teal bg-teal/12 text-teal' : 'border-bdr bg-s1 text-ink-2'}`}>{label} {count}</button>;
         })}
       </div>
@@ -118,17 +129,17 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {rows.map(({ item, tracking }) => {
-            if (item.deletedAt) return (
-              <article key={item.id} className="card border-danger/25 p-4">
+            if (isTrash(item)) return (
+              <article key={item.id} className="rounded-2xl border border-ink-3/50 bg-ink-3/25 p-4 text-ink-2 grayscale">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">{item.closedReason === ABANDON_REASON ? <span className="badge bg-danger text-white">🚫 放棄名單</span> : <span className="badge bg-danger/10 text-danger">已刪除</span>}{filter !== 'deleted' && <span className="badge bg-s2 text-ink-3">回收筒</span>}<span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
+                    <div className="flex flex-wrap items-center gap-1.5">{item.closedReason ? <span className="badge bg-ink-3 text-white">{item.closedReason === ABANDON_REASON ? '🚫 放棄名單' : `不追了・${item.closedReason}`}</span> : <span className="badge bg-ink-3 text-white">已刪除</span>}{filter !== 'deleted' && <span className="badge bg-s2 text-ink-3">回收筒</span>}<span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
                     <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
                     <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
                     {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
-                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason === ABANDON_REASON ? '放棄於' : '刪除於'} {dayjs(item.deletedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === ABANDON_REASON ? '・恢復後 3 天後再聯繫' : ''}</p>
+                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
                   </div>
-                  <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreCase(item.id); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
+                  <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreFromTrash(item); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
                 </div>
               </article>
             );
@@ -1053,7 +1064,8 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
       await onSaveActivity({ id: generateId('activity'), caseId: item.id, clientId: item.clientId, clientName: item.clientName, type: 'work', text: `結案不追蹤：${reason}${note ? `｜備註：${note}` : ''}`, date: today() });
       setShowClose(false);
       // 放棄名單直接收進回收筒（只有自己去回收筒恢復才會回來）
-      if (reason === ABANDON_REASON) { await onDeleteCase(item.id); onClose(); }
+      // 結案不追（任何原因）一律收進回收筒，只有自己去回收筒恢復才會回來
+      await onDeleteCase(item.id); onClose();
     } finally { setCloseBusy(false); }
   }
   async function reopenCase() {
@@ -1300,7 +1312,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
 
           <CasePipeline item={item} currentId={pipelineStageId} deals={deals} quotes={quotes} onChangeStage={changePipelineStage} onOpenQuote={onOpenQuote} />
           {pipelineStageId !== 'completed' && (showClose
-            ? <section className="card p-3"><p className="text-xs font-bold text-ink-2">為什麼不追了？（選一個就結案，可隨時重新追蹤）</p><div className="mt-2 grid grid-cols-2 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" disabled={closeBusy} onClick={() => closeCase(reason)} className="btn-outline min-h-11 text-xs font-bold disabled:opacity-50">{reason}</button>)}</div><button type="button" onClick={() => setShowClose(false)} className="mt-2 w-full min-h-9 text-xs text-ink-3">先不要</button></section>
+            ? <section className="card p-3"><p className="text-xs font-bold text-ink-2">為什麼不追了？（選一個就收進回收筒，可到回收筒恢復）</p><div className="mt-2 grid grid-cols-2 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" disabled={closeBusy} onClick={() => closeCase(reason)} className="btn-outline min-h-11 text-xs font-bold disabled:opacity-50">{reason}</button>)}</div><button type="button" onClick={() => setShowClose(false)} className="mt-2 w-full min-h-9 text-xs text-ink-3">先不要</button></section>
             : <button type="button" onClick={() => setShowClose(true)} className="w-full min-h-10 rounded-xl border border-dashed border-bdr text-xs font-semibold text-ink-3">⏹ 不追了（沒興趣／買別家／聯絡不上…）</button>)}
           </>}
           {section === 'history' && <section className="card p-4"><h2 className="font-bold text-ink">案件紀錄</h2>{timeline.length === 0 ? <p className="text-sm text-ink-3 mt-3">目前沒有紀錄。</p> : <div className="mt-3 space-y-3">{timeline.map((row) => <div key={row.id} className="border-l-2 border-bdr pl-3"><p className="text-sm text-ink">{row.text}</p><p className="text-[11px] text-ink-3 mt-0.5">{dayjs(row.date || row.createdAt).format('YYYY/MM/DD HH:mm')}</p></div>)}</div>}</section>}

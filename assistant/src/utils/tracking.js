@@ -19,7 +19,7 @@ export const CASE_LIST_FILTERS = [
   ['quoted', '已報價'],
   ['won', '已成交'],
   ['delivered', '已交車'],
-  ['closed', '不追蹤'],
+  // 「不追蹤」區已拿掉（使用者 2026-12-09：跟回收筒一樣意思）；結案的一律在回收筒。
 ];
 
 /**
