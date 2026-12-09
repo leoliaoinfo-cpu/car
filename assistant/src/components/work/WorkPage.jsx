@@ -11,6 +11,14 @@ const FILTERS = [
   ['overdue', '逾期'], ['today', '今天'], ['waiting', '等待'], ['next', '接下來'],
 ];
 
+// 逾期超過 2 週的追客（含太久沒追）：卡片上直接問要不要放進放棄名單，避免一直累積（使用者 2026-12-09）
+const ABANDON_ASK_DAYS = 14;
+function askAbandon(row) {
+  if (row.won || !['case-follow-up', 'case-stale', 'client-follow'].includes(row.sourceType)) return false;
+  if (row.sourceType === 'case-stale') return true;
+  return !!row.due && dayjs().startOf('day').diff(dayjs(row.due).startOf('day'), 'day') >= ABANDON_ASK_DAYS;
+}
+
 function dueText(row) {
   if (row.followUpReminder && row.group === 'overdue') return `該追了・${dayjs(row.due).format('MM/DD')}`;
   if (row.followUpReminder && row.group === 'today') return '今天要追';
@@ -336,6 +344,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
                 <button type="button" disabled={completingId != null} onClick={() => complete(row)} className={`${phoneByClient.get(row.clientId) ? 'btn-outline' : 'btn-primary'} h-11 shrink-0 px-2.5 text-sm font-bold disabled:opacity-50`}>{row.sourceType === 'car-arrival' ? '車到了' : row.sourceType === 'stock-alert' ? '核對' : row.sourceType === 'delivery' ? '處理' : ['case-follow-up', 'case-stale'].includes(row.sourceType) ? '記錄' : row.sourceType === 'event' ? '月曆' : row.sourceType === 'client-delivery' ? '開啟' : row.sourceType === 'client-follow' ? '已聯繫' : '✓ 完成'}</button>
                 {!['stock-alert', 'event', 'client-delivery'].includes(row.sourceType) && <button type="button" onClick={() => { if (row.sourceType === 'delivery') { row.caseId ? onOpenCase?.(row.caseId) : onOpenOperations?.(row.dealId, row.caseId); return; } setClosing(null); setCanceling(null); setSnoozing(snoozing === row.id ? null : row.id); }} className="h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-ink-3">{row.sourceType === 'delivery' ? '案件' : '延後'}</button>}
               </div>
+              {askAbandon(row) && closing !== row.id && snoozing !== row.id && <div className="mt-2 flex items-center gap-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><p className="min-w-0 flex-1 text-xs font-bold text-danger">{row.sourceType === 'case-stale' ? '超過 2 週沒動靜' : `逾期 ${dayjs().startOf('day').diff(dayjs(row.due).startOf('day'), 'day')} 天`}，要放棄嗎？</p><button type="button" disabled={completingId != null} onClick={() => closeRow(row, ABANDON_REASON)} className="btn-danger min-h-10 shrink-0 px-3 text-xs font-bold disabled:opacity-50">🚫 放棄名單</button><button type="button" onClick={() => snooze(row, 2)} className="btn-outline bg-s1 min-h-10 shrink-0 px-2 text-xs font-bold">還要追・2 天後</button></div>}
               {closing === row.id && <div className="mt-2 rounded-xl bg-s2 p-2"><p className="px-1 text-xs font-bold text-ink-2">為什麼不追了？（選一個就結案，之後不會再出現）</p><div className="mt-2 grid grid-cols-2 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" onClick={() => closeRow(row, reason)} className="btn-outline bg-s1 min-h-10 text-xs font-bold">{reason}</button>)}</div><button type="button" onClick={() => setClosing(null)} className="mt-2 w-full min-h-9 text-xs text-ink-3">先不要</button></div>}
               {canceling === row.id && (
                 <div role="alert" className="mt-2 rounded-xl border border-danger/35 bg-danger/5 p-3">
