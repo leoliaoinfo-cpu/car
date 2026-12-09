@@ -32,7 +32,7 @@ function dueText(row) {
 export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, onQuickCreate }) {
   const {
     workItems, tasks, clients, deals, cases, events, quoteDrafts = [],
-    saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal,
+    saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal, deleteCase,
   } = useApp();
   const fullQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
   // 追客／已成交分開（使用者 2026-12-07：混在一起很亂）
@@ -202,7 +202,11 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       const stamp = new Date().toISOString();
       if (row.caseId) {
         const current = cases.find((item) => item.id === row.caseId);
-        if (current) await saveCase({ ...current, status: 'closed', closedReason: reason, ...(note ? { closedNote: note } : {}), closedAt: stamp, nextFollowUpDate: '', updatedAt: stamp });
+        if (current) {
+          await saveCase({ ...current, status: 'closed', closedReason: reason, ...(note ? { closedNote: note } : {}), closedAt: stamp, nextFollowUpDate: '', updatedAt: stamp });
+          // 放棄名單直接收進回收筒，只有使用者自己去回收筒按恢復才會回來。
+          if (reason === ABANDON_REASON) await deleteCase(current.id);
+        }
       }
       if (row.sourceType === 'client-follow') {
         await updateClient(row.clientId, (client) => ({

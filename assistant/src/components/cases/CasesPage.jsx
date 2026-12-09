@@ -63,21 +63,26 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
   const carOrdinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const source = filter === 'deleted' ? deletedCases : cases;
-    const withTracking = [...source].map((row) => ({ item: row, tracking: filter === 'deleted' ? null : getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }) }));
+    // 有打字搜尋時，回收筒（含放棄名單）也一起找，結果排在後面。
+    const source = filter === 'deleted' ? deletedCases : (needle ? [...cases, ...deletedCases] : cases);
+    const withTracking = [...source].map((row) => ({ item: row, tracking: row.deletedAt ? null : getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }) }));
     const sorted = withTracking
-      .filter(({ item: row, tracking }) => filter === 'deleted' || matchesCaseListFilter(filter, tracking))
+      .filter(({ item: row, tracking }) => filter === 'deleted' || row.deletedAt || matchesCaseListFilter(filter, tracking))
       .filter(({ item: row }) => {
         if (!needle) return true;
         const client = clients.find((item) => item.id === row.clientId);
         const linkedDeal = deals.find((item) => item.id === row.dealId || item.caseId === row.id);
         const linkedQuotes = quoteDrafts.filter((item) => !item.archivedAt && ((row.quoteIds || []).includes(item.id) || item.caseId === row.id));
-        return [row.clientName, row.title, CASE_TYPE_LABEL[row.type], getCaseStatusLabel(row), row.nextFollowUpDate,
+        return [row.clientName, row.title, CASE_TYPE_LABEL[row.type], getCaseStatusLabel(row), row.nextFollowUpDate, row.closedReason, row.closedNote,
           getCasePipelineStage(row, { deals, quotes: quoteDrafts }), client?.phone, client?.lineId, client?.company, client?.plate, client?.licensePlate,
           linkedDeal?.model, ...linkedQuotes.map((item) => item.model)]
           .some((value) => String(value || '').toLowerCase().includes(needle));
       })
-      .sort((a, b) => (filter === 'deleted' ? String(b.item.deletedAt || '').localeCompare(String(a.item.deletedAt || '')) : compareCaseTracking(a, b)));
+      .sort((a, b) => {
+        if (Boolean(a.item.deletedAt) !== Boolean(b.item.deletedAt)) return a.item.deletedAt ? 1 : -1;
+        if (a.item.deletedAt) return String(b.item.deletedAt || '').localeCompare(String(a.item.deletedAt || ''));
+        return compareCaseTracking(a, b);
+      });
     return sorted;
   }, [cases, deletedCases, clients, deals, filter, query, quoteDrafts, workQueue]);
   const selected = cases.find((row) => row.id === selectedId);
@@ -93,7 +98,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
       {(showStock || missingStockCount > 0) && <button type="button" onClick={() => setShowStock((value) => !value)} className={`min-h-12 w-full rounded-xl border px-4 text-left text-sm font-bold ${showStock ? 'border-copper bg-copper/12 text-copper' : 'border-bdr bg-s1 text-ink'}`}>📦 {showStock ? '返回案件列表' : `尚缺配件 ${missingStockCount} 項・點我看要叫哪些貨`}</button>}
       {showStock ? <StockCenter deals={deals} cases={cases} quotes={quoteDrafts} addons={quotePresets?.addons || []} onSaveDeal={saveDeal} onOpenCase={(id) => { setShowStock(false); openedByFocus.current = false; setSelectedId(id); }} /> : <>
 
-      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋姓名、電話、車牌、車型或案件名稱…" className="w-full min-h-11" />
+      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋姓名、電話、車牌、車型…（含放棄名單）" className="w-full min-h-11" />
       <div className="flex gap-2 overflow-x-auto pb-1">
         {STATUS_FILTERS.map(([key, label]) => {
           const count = key === 'deleted' ? deletedCases.length : cases.filter((row) => matchesCaseListFilter(key, getCaseTracking(row, { deals, quotes: quoteDrafts, queue: workQueue }))).length;
@@ -113,14 +118,15 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {rows.map(({ item, tracking }) => {
-            if (filter === 'deleted') return (
+            if (item.deletedAt) return (
               <article key={item.id} className="card border-danger/25 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5"><span className="badge bg-danger/10 text-danger">已刪除</span><span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
+                    <div className="flex flex-wrap items-center gap-1.5">{item.closedReason === ABANDON_REASON ? <span className="badge bg-danger text-white">🚫 放棄名單</span> : <span className="badge bg-danger/10 text-danger">已刪除</span>}{filter !== 'deleted' && <span className="badge bg-s2 text-ink-3">回收筒</span>}<span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span></div>
                     <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
                     <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
-                    <p className="mt-1 text-[11px] text-ink-3">刪除於 {dayjs(item.deletedAt).format('YYYY/MM/DD HH:mm')}</p>
+                    {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
+                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason === ABANDON_REASON ? '放棄於' : '刪除於'} {dayjs(item.deletedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === ABANDON_REASON ? '・恢復後 3 天後再聯繫' : ''}</p>
                   </div>
                   <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreCase(item.id); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
                 </div>
@@ -1046,6 +1052,8 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
       await onSaveCase({ ...item, status: 'closed', closedReason: reason, ...(note ? { closedNote: note } : {}), closedAt: stamp, nextFollowUpDate: '', updatedAt: stamp });
       await onSaveActivity({ id: generateId('activity'), caseId: item.id, clientId: item.clientId, clientName: item.clientName, type: 'work', text: `結案不追蹤：${reason}${note ? `｜備註：${note}` : ''}`, date: today() });
       setShowClose(false);
+      // 放棄名單直接收進回收筒（只有自己去回收筒恢復才會回來）
+      if (reason === ABANDON_REASON) { await onDeleteCase(item.id); onClose(); }
     } finally { setCloseBusy(false); }
   }
   async function reopenCase() {

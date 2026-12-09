@@ -21,7 +21,7 @@ import { canonicalizeQuotes, collectReferencedCaseIds, findGhostQuoteCases, plan
 import { generateDeliveryWorkflow, normalizeDeliveryWorkflow as normalizeDeliveryWorkflowSafe, planDeliveryCompletion, selectPreSaleItemsToClose } from './utils/delivery';
 import { generateId } from './utils/crm';
 import { DEFAULT_HEIGHT_CONFIG, normalizeHeightConfig } from './utils/reception';
-import { advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
+import { ABANDON_REASON, advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
 import { changedPatch, pricingRecordsToDropForClients, recTs } from './utils/dataMerge.js';
 
 const AppContext = createContext(null);
@@ -886,7 +886,12 @@ export function AppProvider({ children }) {
       await db.put('quoteDrafts', next);
     }
     const { deletedAt, ...rest } = archived;
-    const restored = { ...rest, updatedAt: now };
+    // 放棄名單丟進回收筒的案件：使用者主動恢復＝要重新追，改回進行中、3 天後再聯繫（備註拿掉，紀錄保留）。
+    let restored = { ...rest, updatedAt: now };
+    if (rest.status === 'closed' && rest.closedReason === ABANDON_REASON) {
+      const { closedReason, closedAt, closedNote, ...open } = rest;
+      restored = { ...open, status: 'active', nextFollowUpDate: addDays(today(), 3), updatedAt: now };
+    }
     await db.put('cases', restored);
     casesRef.current = [...casesRef.current.filter((row) => row.id !== id), restored];
     dispatch({ type: 'RESTORE_CASE', payload: restored });
