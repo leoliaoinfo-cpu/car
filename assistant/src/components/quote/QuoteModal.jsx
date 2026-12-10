@@ -617,7 +617,6 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   // 套餐原價與套餐優惠（含套餐附送的贈品）：報價圖、LINE 文字共用 quoteBenefits
   const presetLookup = (id) => quotePresets.addons.find((addon) => addon.id === id);
   // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
-  const autoBundleNoticeRef = useRef(null);
   // 舊報價（或改完規格後）目前的選配已經湊滿套餐：提示一鍵換（不自動改，避免打開舊報價就被動到）
   const [dismissedBundleKey, setDismissedBundleKey] = useState('');
   const bundleSuggestion = autoBundle(items, quotePresets.addons, { fitVariant: selectedVehicleVariant });
@@ -860,16 +859,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         : [...base, { id: generateId('qi'), ...value }];
       // 版本附送的贈品自動帶入（排在版本後面）
       if (addon.gifts?.length) next = addPackageGifts(next, addon, quotePresets.addons);
-      // 選配剛好湊滿某個套餐 → 自動換成套餐（不用自己發現）
-      const bundled = autoBundle(next, quotePresets.addons, { fitVariant: selectedVehicleVariant });
-      if (bundled.converted.length) autoBundleNoticeRef.current = bundled.converted;
-      return bundled.items;
+      // 湊滿套餐不自動換：由底部「💡 一鍵換成套餐」提示，使用者自己按才換（2026-12-10）
+      return next;
     });
-    setTimeout(() => {
-      if (!autoBundleNoticeRef.current) return;
-      setAutoBundleNotice(autoBundleNoticeRef.current);
-      autoBundleNoticeRef.current = null;
-    }, 0);
   }
 
   function setItem(id, patch) {
@@ -2150,7 +2142,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
             )}
             {autoBundleNotice && (
               <p role="status" className="rounded-lg border-2 border-ok/60 bg-ok/10 px-3 py-2 text-sm font-bold text-ok">
-                ✨ 配件剛好湊滿套餐，已自動換成「{autoBundleNotice.join('」「')}」（套餐贈品已帶入）
+                ✨ 已換成套餐「{autoBundleNotice.join('」「')}」（套餐贈品已帶入）
               </p>
             )}
             {selectedItems.length === 0 && <p className="text-[11px] text-ink-3 text-center">先選車型或配件，才能儲存、出圖</p>}
