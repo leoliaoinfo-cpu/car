@@ -980,15 +980,31 @@ export function PricingEditorModal({
       <div className="overlay" onClick={isSaving ? undefined : onClose} />
       <div className="modal">
         <div className="bg-s1 rounded-2xl shadow-panel border border-bdr w-full max-w-lg anim-scale-in z-50 max-h-[88vh] overflow-hidden flex flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-4">
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div>
-              <h3 className="font-bold text-lg text-ink">🔒 單車利潤試算</h3>
-              <p className="text-xs text-ink-3">{record.model || '未填車型'}・折後售價 NT$ {formatMoney(preview.saleTotal)}</p>
+          {/* 固定在最上面：隨時看得到這案件的利潤、專案價，調折扣時直接看變化（使用者 2026-12-10） */}
+          <div className="shrink-0 border-b border-bdr bg-s2 px-4 py-2.5" aria-live="polite">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12px] font-bold text-ink min-w-0 truncate">🔒 單車利潤試算・{record.model || '未填車型'}</p>
+              <button onClick={onClose} disabled={isSaving} className="text-ink-3 text-lg leading-none px-1" aria-label="關閉利潤試算">✕</button>
             </div>
-            <button onClick={onClose} disabled={isSaving} className="btn-ghost text-xl" aria-label="關閉利潤試算">✕</button>
+            <div className="grid grid-cols-3 gap-2 mt-1">
+              <div>
+                <p className="text-[10px] text-ink-3">這案件利潤</p>
+                <p className={`font-black tabular-nums leading-tight ${preview.profit == null ? 'text-base text-warn' : preview.profit < 0 ? 'text-xl text-danger' : 'text-xl text-ok'}`}>
+                  {preview.profit == null ? '⚠ 成本未填齊' : `${preview.profit < 0 ? '−' : ''}${formatMoney(Math.abs(preview.profit))}`}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-ink-3">專案價</p>
+                <p className="text-base font-bold text-accent tabular-nums leading-tight">{formatMoney(preview.saleTotal)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-ink-3">業務讓利</p>
+                <p className="text-base font-bold text-ink tabular-nums leading-tight">−{formatMoney(preview.profitDiscountTotal)}</p>
+              </div>
+            </div>
+            {preview.belowCost && <p className="text-[11px] text-danger font-semibold mt-1">⚠️ 優惠已超過車輛傭金與配件利潤</p>}
           </div>
-
+          <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-4">
           {quote && (
             <section className="rounded-xl border-2 border-ok/35 bg-ok/5 p-3 mb-3 space-y-2.5">
               <div className="flex items-start justify-between gap-3">
