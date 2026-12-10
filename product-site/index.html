@@ -13,7 +13,7 @@
 <style>
 :root{
   --bg:#eef2f6;--bg2:#e4eaf1;--card:#ffffff;--bd:#d9e0e8;--ink:#1b2330;--mute:#5d6977;
-  --ac:#c8102e;--ac2:#e0283f;--acsoft:#fdecee;--navy:#1b2a41;--navy2:#24385a;--sky:#dcebf8;--line:#06c755;--r:14px;
+  --ac:#8e2132;--ac2:#a3303f;--acsoft:#f5ecec;--navy:#1b2a41;--navy2:#24385a;--sky:#dcebf8;--line:#3b7558;--r:14px;
   --shadow:0 6px 18px rgba(27,42,65,.10);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -36,7 +36,7 @@ footer{line-height:1.8}
 .hero{position:relative;overflow:hidden;text-align:center;padding:calc(26px + env(safe-area-inset-top)) 20px 0;
   background:linear-gradient(180deg,#a9cdee 0%,#cfe3f5 40%,#e9f1f8 75%,var(--bg) 100%)}
 .hero>*{position:relative}
-.eyebrow{display:inline-block;font-size:12.5px;letter-spacing:.14em;font-weight:800;color:#fff;padding:6px 15px;border-radius:999px;background:var(--ac);box-shadow:0 4px 12px rgba(200,16,46,.25)}
+.eyebrow{display:inline-block;font-size:12.5px;letter-spacing:.14em;font-weight:800;color:#fff;padding:6px 15px;border-radius:999px;background:var(--ac);box-shadow:0 4px 12px rgba(27,42,65,.12)}
 .hero h1{margin:14px 0 6px;font-size:31px;line-height:1.28;font-weight:900;letter-spacing:.02em;color:#111;text-shadow:0 1px 0 rgba(255,255,255,.5)}
 .hero h1 b{color:#111}
 .hero .yr{margin:0;color:#1d2533;font-size:15.5px;font-weight:700;letter-spacing:.1em}
@@ -44,8 +44,8 @@ footer{line-height:1.8}
 @media(min-width:720px){.hero .shot{margin:22px auto 0;width:100%;border-radius:14px 14px 0 0}}
 .cta{display:flex;gap:10px;justify-content:center;margin-top:18px}
 .cta a{flex:1;max-width:182px;text-align:center;text-decoration:none;font-weight:800;font-size:15.5px;padding:13px 10px;border-radius:10px;color:#fff}
-.cta .c1{background:var(--ac);box-shadow:0 6px 16px rgba(200,16,46,.28)}
-.cta .c2{background:var(--line);box-shadow:0 6px 16px rgba(6,199,85,.22)}
+.cta .c1{background:var(--ac);box-shadow:0 6px 16px rgba(27,42,65,.12)}
+.cta .c2{background:var(--line);box-shadow:0 6px 16px rgba(27,42,65,.12)}
 
 /* ===== 快速鍵 ===== */
 nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.3) blur(12px);-webkit-backdrop-filter:saturate(1.3) blur(12px);border-bottom:1px solid var(--bd);box-shadow:0 2px 8px rgba(27,42,65,.05)}
@@ -58,9 +58,9 @@ nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-f
 #nav a{flex:none;scroll-snap-align:center;display:flex;align-items:center;gap:7px;text-decoration:none;font-size:14px;font-weight:700;color:#3d4856;
   padding:8px 15px;border-radius:999px;background:#f3f6f9;border:1px solid var(--bd);transition:all .2s}
 #nav a i{font-style:normal;font-size:10px;font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums}
-#nav a.on{color:#fff;background:var(--ac);border-color:var(--ac);box-shadow:0 4px 12px rgba(200,16,46,.28)}
-#nav a.on i{color:#ffd3d9}
-#nav a.contact{color:#0a7d3a;border-color:#bfe8cf;background:#effaf3}
+#nav a.on{color:#fff;background:var(--ac);border-color:var(--ac);box-shadow:0 4px 12px rgba(27,42,65,.12)}
+#nav a.on i{color:#ecd3d6}
+#nav a.contact{color:#2f5f47;border-color:#c9dbd0;background:#eef4f0}
 #nav a.contact.on{color:#fff;background:var(--line);border-color:var(--line)}
 
 /* ===== 內容 ===== */
@@ -108,8 +108,8 @@ body.edit #tour{display:none}
 .who b{font-size:22px;display:block;line-height:1.2;color:var(--navy)}.who b span{font-size:13px;color:var(--mute);font-weight:500;margin-left:4px}
 .who small{color:var(--mute);font-size:13px;line-height:1.45;display:block;margin-top:3px}
 .btns{display:grid;gap:10px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;color:#fff;font-weight:800;font-size:17px;padding:14px;border-radius:10px;background:var(--ac);box-shadow:0 6px 16px rgba(200,16,46,.25)}
-.btn.line{background:var(--line);box-shadow:0 6px 16px rgba(6,199,85,.22)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;color:#fff;font-weight:800;font-size:17px;padding:14px;border-radius:10px;background:var(--ac);box-shadow:0 6px 16px rgba(27,42,65,.12)}
+.btn.line{background:var(--line);box-shadow:0 6px 16px rgba(27,42,65,.12)}
 .qrs{display:flex;gap:14px;justify-content:center;margin:22px 0 6px}
 .qrs div{text-align:center}.qrs img{width:128px;height:128px;background:#fff;border-radius:12px;padding:6px;display:block;border:1px solid var(--bd)}.qrs small{display:block;margin-top:6px;color:var(--mute);font-size:12.5px}
 .shops{display:grid;gap:10px;margin-top:18px}
@@ -133,10 +133,10 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;padding:34px 16px 0}
 #pt .lab{font-size:13px;font-weight:800;color:var(--navy);margin:12px 0 7px}
 #pt .row{display:flex;gap:8px;flex-wrap:wrap}
 #pt .row button{flex:1 1 0;min-width:0;border:1.5px solid #dfe5ec;background:#fff;color:var(--ink);border-radius:10px;padding:11px 4px;font-size:14.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(27,42,65,.05)}
-#pt .row button.on{background:var(--ac);border-color:var(--ac);color:#fff;box-shadow:0 4px 12px rgba(200,16,46,.25)}
+#pt .row button.on{background:var(--ac);border-color:var(--ac);color:#fff;box-shadow:0 4px 12px rgba(27,42,65,.12)}
 #pt .row button:disabled{opacity:.38}
 #pt .res{margin-top:24px;border-radius:14px;background:#fff;border:1px solid #e3e8ee;box-shadow:var(--shadow);padding:22px 12px 14px;text-align:center;position:relative}
-#pt .pill{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);background:var(--ac);color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;padding:5px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 8px rgba(200,16,46,.25)}
+#pt .pill{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);background:var(--ac);color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;padding:5px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 8px rgba(27,42,65,.12)}
 #pt .res small{display:block;color:#3d4856;font-size:14px;font-weight:700}
 #pt .res small.y{color:var(--mute);font-weight:500;font-size:13px}
 #pt .res .big{font-size:50px;line-height:1.1;font-weight:900;color:var(--ac);letter-spacing:.01em;margin:2px 0}
