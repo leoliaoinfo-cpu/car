@@ -538,6 +538,30 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
 }
 
 
+/**
+ * 今天頁「一個案件一張卡」（使用者 2026-12-10：成交的客戶只該有一個狀態）。
+ * rows 要先照 buildWorkQueue 的順序排好；同一案件只留最前面（最急）那張，其餘收進 `others`。
+ * 已訂車的案件：訂車後「聯繫客戶／太久沒追」是賣車階段留下的追蹤日，只要有交車／配件／等車等工作就不再出現，
+ * 只有在完全沒有其他工作時才保留（避免自己排的提醒不見）。沒有案件的工作照舊各自一張。
+ */
+export function oneCardPerCase(rows = []) {
+  const SALES_ONLY = ['case-follow-up', 'case-stale'];
+  const byCase = new Map();
+  rows.forEach((row) => { if (row.caseId) byCase.set(row.caseId, [...(byCase.get(row.caseId) || []), row]); });
+  const result = [];
+  const seen = new Set();
+  rows.forEach((row) => {
+    if (!row.caseId) { result.push(row); return; }
+    if (seen.has(row.caseId)) return;
+    seen.add(row.caseId);
+    let list = byCase.get(row.caseId);
+    if (list.some((item) => item.won && !SALES_ONLY.includes(item.sourceType))) list = list.filter((item) => !SALES_ONLY.includes(item.sourceType));
+    const [primary, ...others] = list;
+    result.push(others.length ? { ...primary, others } : primary);
+  });
+  return result;
+}
+
 /** 找出案件已有的（舊）成交：新資料靠 deal.caseId，舊資料可能只有 case.dealId。封存的不算。 */
 export function findDealForCase(deals = [], caseItem) {
   if (!caseItem) return null;

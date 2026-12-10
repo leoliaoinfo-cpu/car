@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
 import { deliveredCarCounts, starText } from '../../utils/carTags';
-import { ABANDON_REASON, applyCaseContact, buildWorkQueue, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
+import { ABANDON_REASON, applyCaseContact, buildWorkQueue, oneCardPerCase, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
 import { generateId } from '../../utils/crm';
 import { normalizeDeliveryWorkflow } from '../../utils/delivery';
@@ -36,7 +36,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
     saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal, deleteCase,
   } = useApp();
   const starCounts = useMemo(() => deliveredCarCounts(cases), [cases]);
-  const fullQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
+  const fullQueue = useMemo(() => oneCardPerCase(buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts })), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
   // 追客／已成交分開（使用者 2026-12-07：混在一起很亂）
   const [lane, setLane] = useState('follow');
   const laneCounts = useMemo(() => ({
@@ -347,6 +347,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
                 <button type="button" onClick={() => openRow(row)} className="min-w-0 flex-1 text-left">
                   <p className="font-bold text-ink leading-snug truncate">{row.urgent && <span className="text-danger">🔴 </span>}{row.clientName || row.title}{row.clientId && starCounts.get(row.clientId) ? <span className="ml-1 text-xs">{starText(starCounts.get(row.clientId))}</span> : null}</p>
                   <p className="mt-0.5 truncate text-xs text-ink-2"><span className={`font-semibold ${row.group === 'overdue' ? 'text-danger' : row.group === 'waiting' ? 'text-gold' : 'text-accent'}`}>{dueText(row)}</span>{[row.clientName ? row.title : '', row.caseTitle].filter(Boolean).map((text) => `・${text}`).join('')}</p>
+                  {row.others?.length > 0 && <p className="mt-0.5 truncate text-[11px] text-ink-3">同案件還有：{row.others.map((item) => item.title).join('、')}</p>}
                   {row.followUpReminder && row.waitingOn && <p className="mt-0.5 truncate text-xs font-semibold text-danger">{row.waitingOn}</p>}
                 </button>
                 {phoneByClient.get(row.clientId) && <a href={`tel:${phoneByClient.get(row.clientId)}`} onClick={() => { if (['case-follow-up', 'case-stale'].includes(row.sourceType)) startContact(row); }} aria-label={`撥打給${row.clientName || '客戶'}`} className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center p-0 text-lg">📞</a>}

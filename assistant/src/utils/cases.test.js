@@ -372,3 +372,21 @@ test('今天只追給過報價的案件，已成交的標 won（使用者 2026-1
   // 沒傳 quotes：照舊全部列
   assert.ok(buildWorkQueue({ cases, deals, today: '2026-12-07' }).some((r) => r.clientName === '沒報價'));
 });
+
+test('oneCardPerCase：同案件只留一張，已訂車不再出現聯繫客戶', async () => {
+  const { oneCardPerCase } = await import('./cases.js');
+  const rows = [
+    { id: 'd1', caseId: 'c1', sourceType: 'delivery', title: '簽約與施工內容確認', won: true },
+    { id: 'f1', caseId: 'c1', sourceType: 'case-follow-up', title: '聯繫客戶', won: true },
+    { id: 'd2', caseId: 'c1', sourceType: 'delivery', title: '牽車安裝', won: true },
+    { id: 'f2', caseId: 'c2', sourceType: 'case-follow-up', title: '聯繫客戶', won: true },
+    { id: 'f3', caseId: 'c3', sourceType: 'case-follow-up', title: '聯繫客戶', won: false },
+    { id: 't1', caseId: 'c3', sourceType: 'task', title: '寄型錄', won: false },
+    { id: 'x', sourceType: 'event', title: '活動' },
+  ];
+  const out = oneCardPerCase(rows);
+  assert.deepEqual(out.map((row) => row.id), ['d1', 'f2', 'f3', 'x']);
+  assert.deepEqual(out[0].others.map((row) => row.id), ['d2']);
+  assert.deepEqual(out[2].others.map((row) => row.id), ['t1']);
+  assert.equal(out[1].others, undefined);
+});
