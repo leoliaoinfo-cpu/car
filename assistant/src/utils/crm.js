@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v77';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v78';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -327,7 +327,6 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-interior-led-double', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（雙廂）', price: 700, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-phone-basic', cat: '配件', name: '一般手機架組', price: 1300 },
   { id: 'qa-phone-a-pillar', cat: '配件', name: 'A柱手機架組', price: 1500 },
-  { id: 'qa-brake-kit', cat: '底盤強化', name: '煞車劃線碟＋競技來令片', price: 15000, desc: '只改前煞車' },
   { id: 'qa-rear-dr-rgb', cat: '金屬製研', name: 'DR 漫反射後防撞桿（RGB 幻彩變色）', price: 13800, warrantyMonths: 6, desc: '二次照明警示燈；RGB幻彩變色；APP控色；原車孔位對鎖；鍍鋅鐵製；合法變更申請（變更須依監理規定辦理）；需變更；尾門車無法安裝' },
   { id: 'qa-boss-mudflap', cat: '金屬製研', name: 'BOSS 白鐵擋泥板', price: 3580, desc: '304厚白鐵；鏡面拋光；原廠孔位；直上安裝；高辨識度；強化防護；耐操耐磨；附BO$$貼紙' },
   { id: 'qa-android-flagship', cat: '駕駛科技', name: '12.3吋安卓旗艦機（四錄／環景擇一，含K2500專用底座）', price: 43800, warrantyMonths: 12, choiceLabel: '影像系統', choices: ['四錄', '環景'], locks: ['qa-pkg2-flagship-upgrade'], desc: '12.3吋超寬螢幕；1080P四錄高清；8GB RAM / 128GB ROM；MTK八核心；4G SIM卡聯網；無線CarPlay；K2500專用底座；建議完工價；內含中央置物盒；1 年保固' },
@@ -342,7 +341,6 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-grille-chrome', cat: '外觀空力', name: '電鍍水箱護罩', price: 3680, desc: '亮面電鍍；車頭中網' },
   { id: 'qa-gps-a18', cat: '駕駛科技', name: '4G GPS 車輛定位器（A18 4G LITE）', price: 9900,
     desc: '即時定位／歷史軌跡（最長180天軌跡回放）／電子圍籬／異常警報（超速提醒、震動警報、防拆提醒、進出圍欄通知）／電量顯示；定位 GPS／4G／Wi-Fi／LBS；電壓 DC 9–90V；尺寸 74×30×13.4mm；備用電池 50mAh；4G 網卡贈送 2 年（俊宇客戶再加碼贈送 1 年，合計 3 年）；GPS 車機永久保固；合約到期續約約 $300／月；專案優惠價 9,900 元' },
-  { id: 'qa-rear-dr', cat: '金屬製研', name: 'DR 車尾後防撞桿（紅光）', price: 12800, desc: '需變更；尾門車無法安裝' },
   { id: 'qa-film-fsk-front', cat: WINDOW_FILM_CATEGORIES[0], group: 'g-film-front', name: 'FSK 隔熱紙－前擋（KS78）', price: 8000, desc: '料號 99PVYPUFSKB122；單廂／大單廂／雙廂' },
   { id: 'qa-film-fsk-body-s', cat: WINDOW_FILM_CATEGORIES[1], group: 'g-film-body', name: 'FSK 隔熱紙－車身（KS20／KS40・單廂）', price: 6000, desc: '料號 99PVYPUFSKB120S' },
   { id: 'qa-film-fsk-body-l', cat: WINDOW_FILM_CATEGORIES[2], group: 'g-film-body', name: 'FSK 隔熱紙－車身（KS20／KS40・大單廂）', price: 7000, desc: '料號 99PVYPUFSKB120L' },
@@ -632,7 +630,6 @@ export const DEFAULT_QUOTE_PRESETS = {
     { id: 'qa-urea', cat: '金屬製研', name: '尿素桶防撞桿', price: 5500, choiceLabel: '顏色', choices: ['橘色', '黑色'], desc: '原車鎖點結構穩固、保護尿素桶防止破損；橘色／黑色' },
     { id: 'qa-side', cat: '金屬製研', name: '雙廂專用滑行側踏組', price: 18900, desc: '原車鎖點結構穩固、雙廂專用側邊登車踏板' },
     { id: 'qa-skid', cat: '金屬製研', name: '4WD 專用鋁合金下護板', price: 12500, desc: '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器；噴砂橘' },
-    { id: 'qa-rear', cat: '金屬製研', name: '車尾後防撞桿', price: 7500, desc: '要變更／尾門升降帆無法裝' },
     { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '雙廂專用；快拆式' },
     { id: 'qa-ext', cat: '金屬製研', name: '貨斗延伸護欄（+350mm）', price: 8500, desc: '貨斗延長+350mm；尾門展開・延伸護欄' },
     // 車身改色（烤漆爐烘烤；消光霧面另計）
@@ -758,6 +755,8 @@ export function resolveQuotePresets(row) {
   const cargoFloorCategory = (row.addonCategoryAliases || {})['貨斗底板'] || '貨斗底板';
   const normalizeCurrentAddon = (item) => {
     if (item.id === 'qa-lighting-custom') return null;
+    // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、車尾後防撞桿、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
+    if (['qa-rear-dr', 'qa-rear', 'qa-brake-kit'].includes(item.id)) return null;
     if (item.id === 'qa-android-console-box') return null; // 9吋、12.3吋安卓機都內含中央置物盒（使用者 2026-12-04），加購品項已刪
     if (item.id === 'qa-pkg2-console-box') return null; // 已併入獨立的「加購中央置物盒」
     if (item.id === 'qa-floor-rubber') return null; // 通用的「貨斗橡膠底板」已刪除（使用者 2026-11-20），只留依車型的 6 種橡膠墊

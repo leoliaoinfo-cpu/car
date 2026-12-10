@@ -844,7 +844,7 @@ test('upgrades unchanged supplier prices and costs while preserving manual edits
   assert.equal(resolved.addons.find((item) => item.id === 'qa-atc').price, 18500);
   assert.equal(resolved.addons.find((item) => item.id === 'qa-urea').price, 5500);
   assert.equal(resolved.addons.find((item) => item.id === 'qa-roof').price, 16000);
-  assert.equal(resolved.addons.find((item) => item.id === 'qa-rear-dr').price, 12800);
+  assert.equal(resolved.addons.some((item) => item.id === 'qa-rear-dr'), false); // 已停售（使用者 2026-12-10）
   assert.equal(resolved.addons.some((item) => item.id === 'qa-lighting-custom'), false);
 
   const costs = normalizeCostCatalog({
@@ -876,8 +876,8 @@ test('matches every known latest-sheet cost to sale price minus bonus', () => {
     ['qa-ts', 29800, 4500], ['qa-block', 7800, 1000],
     ['qa-atc', 18500, 1500], ['qa-leaf', 15500, 2000],
     ['qa-urea', 5500, 1000], ['qa-side', 18900, 3000],
-    ['qa-skid', 12500, 3000], ['qa-rear', 7500, 1500],
-    ['qa-rear-dr', 12800, 2000], ['qa-roof', 15500, 2000],
+    ['qa-skid', 12500, 3000],
+    ['qa-roof', 15500, 2000],
     ['qa-omega', 33800, 4000], ['qa-fog', 5800, 1500],
     ['qa-tail', 11800, 2500], ['qa-gtr', 28900, 3000],
     ['qa-paint1', 36000, 3000], ['qa-paint2', 37000, 3000],
@@ -1101,7 +1101,7 @@ test('adds supplier sheet options to existing quote menus without exposing costs
   assert.equal(resolved.addons.some((item) => item.id === 'qa-android-console-box'), false);
   assert.equal(film.price, 8000);
   assert.equal(Object.prototype.hasOwnProperty.call(film, 'cost'), false);
-  assert.ok(resolved.addons.find((item) => item.id === 'qa-brake-kit'));
+  for (const id of ['qa-brake-kit', 'qa-rear', 'qa-rear-dr']) assert.equal(resolved.addons.some((item) => item.id === id), false); // 已停售（使用者 2026-12-10）
 });
 
 test('removes the nonexistent lighting bundle and marks every cargo floor as 5mm', () => {

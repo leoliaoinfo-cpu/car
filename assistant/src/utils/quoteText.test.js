@@ -45,7 +45,7 @@ test('LINE 報價分區：車輛本體、車斗、底盤、外觀燈光、車內
       { id: 'gate', kind: 'addon', catalogId: 'qa-tailgate-25', name: '升降尾門（2.5尺）', price: 37000 },
       { id: 'urea', kind: 'addon', name: '尿素桶防撞桿', catalogId: 'qa-urea', price: 5500, note: '黑色' },
       { id: 'leaf', kind: 'addon', catalogId: 'qa-leaf', name: '彈簧鋼板', price: 5500 },
-      { id: 'brake', kind: 'addon', catalogId: 'qa-brake-kit', name: '煞車劃線碟＋競技來令片', price: 15000 },
+      { id: 'brake', kind: 'addon', catalogId: 'qa-ts', name: 'TS避震器', price: 15000 },
       { id: 'mirror', kind: 'addon', catalogId: 'qa-mirror1', name: 'LED 韓版後照鏡', price: 8500 },
       { id: 'media', kind: 'addon', catalogId: 'qa-media-controls', name: '多媒體音控', price: 12000 },
       { id: 'shade', kind: 'addon', catalogId: 'qa-k2500-sunshade', name: '卡旺專用遮陽簾', price: 1280 },
@@ -62,7 +62,7 @@ test('LINE 報價分區：車輛本體、車斗、底盤、外觀燈光、車內
   assert.ok(at('🪑 車內配備') < at('🎁 贈品'));
   assert.ok(message.startsWith('王老闆您好，目前方案整理如下：\n\n2027 年式 KIA 卡旺 K2500\n雙廂 6 人座｜5 速手自排\n\n━━━━━━━━━━\n🚚 車輛本體\n━━━━━━━━━━\n・車輛售價：103.8 萬\n・安全科技版：+4 萬\n　✔ 九吋安卓機、無線CarPlay、四錄或環景二選一、6輪胎壓偵測\n・特仕版套件：+2.5 萬\n　✔ 前後行車紀錄器、GPS測速、PVC踏墊、深黑晴雨窗、倒車蜂鳴器、貨斗橡膠墊（全封）、奈米隔熱紙\n　不含：電子式前後行車紀錄器＋GPS 天眼測速（已扣 0.5 萬）\n'));
   assert.match(message, /📦 車斗配備\n━+\n・2\.5呎升降尾門：\+3\.7 萬\n・尿素桶防撞桿：\+0\.55 萬\n　備註：黑色/);
-  assert.match(message, /🔧 底盤懸吊・煞車\n━+\n・彈簧鋼板：\+0\.55 萬\n・煞車劃線碟＋競技來令片：\+1\.5 萬/);
+  assert.match(message, /🔧 底盤懸吊・煞車\n━+\n・彈簧鋼板：\+0\.55 萬\n・TS避震器：\+1\.5 萬/);
   assert.match(message, /・LED 韓版後照鏡：\+0\.85 萬/);
   assert.match(message, /・多媒體音控：\+1\.2 萬\n・卡旺專用遮陽簾：\+1,280 元/);
   assert.match(message, /・定速巡航（價值 8,000 元，4 年保固）\n・卡旺方向盤皮革套（價值 499 元）/);
