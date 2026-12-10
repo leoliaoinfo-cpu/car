@@ -119,6 +119,32 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;padding:34px 16px 0}
 #call a{flex:1;text-align:center;text-decoration:none;color:#fff;font-weight:800;font-size:16px;padding:13px 8px;border-radius:999px;background:linear-gradient(180deg,var(--ac2),var(--ac))}
 #call a.l{background:linear-gradient(180deg,#22d472,var(--line))}
 
+/* ===== 互動價目表 ===== */
+#pt{max-width:560px;margin:0 auto;padding:6px 18px 26px}
+#pt .box{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 16px 16px}
+#pt h2{margin:0 0 4px;font-size:20px;text-align:center}
+#pt .sub{margin:0 0 14px;text-align:center;color:var(--mute);font-size:13px}
+#pt .lab{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 7px}
+#pt .row{display:flex;gap:8px;flex-wrap:wrap}
+#pt .row button{flex:1 1 0;min-width:0;border:1.5px solid var(--bd);background:#fff;color:var(--ink);border-radius:14px;padding:11px 4px;font-size:14.5px;font-weight:700;white-space:nowrap}
+#pt .row button.on{background:var(--ac);border-color:var(--ac);color:#fff;box-shadow:0 4px 12px rgba(217,69,59,.28)}
+#pt .row button:disabled{opacity:.38}
+#pt .res{margin-top:16px;border-radius:16px;background:linear-gradient(180deg,#fff6ea,#fdeceb);border:1px solid #f3cfc9;padding:16px 12px;text-align:center}
+#pt .res small{display:block;color:var(--mute);font-size:13px}
+#pt .res .big{font-size:46px;line-height:1.1;font-weight:800;color:var(--ac);letter-spacing:.01em;margin:4px 0}
+#pt .res .big i{font-style:normal;font-size:22px;margin-left:4px}
+#pt .go{display:flex;gap:8px;margin-top:12px}
+#pt .go a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:12px 6px;border-radius:14px;color:#fff;background:linear-gradient(180deg,var(--ac2),var(--ac))}
+#pt .go a.l{background:linear-gradient(180deg,#22d472,var(--line))}
+#pt table{width:100%;border-collapse:separate;border-spacing:4px;margin-top:16px;font-size:14px}
+#pt th{font-weight:700;color:var(--mute);font-size:12.5px;padding:4px 2px}
+#pt td{padding:0}
+#pt td.n{font-weight:700;text-align:left;font-size:13.5px;padding-right:4px}
+#pt td button{width:100%;border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:9px 2px;font-size:15px;font-weight:700;color:var(--ink)}
+#pt td button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#pt td button:disabled{opacity:.35}
+#pt .fine{margin:12px 0 0;text-align:center;color:var(--mute);font-size:12.5px}
+
 /* ===== 放大瀏覽（淺色底）===== */
 #lb{display:none;position:fixed;inset:0;z-index:30;background:rgba(251,247,241,.98);flex-direction:column}
 #lb .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;color:var(--ink)}
@@ -132,7 +158,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;padding:34px 16px 0}
 
 /* ===== 後台（?edit）===== */
 #bar{display:none;position:sticky;top:0;z-index:15;background:#fff;color:#111;padding:10px 12px;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--bd)}
-body.edit #bar{display:flex}body.edit nav,body.edit #call,body.edit #contact,body.edit .hero,body.edit footer{display:none}
+body.edit #bar{display:flex}body.edit nav,body.edit #call,body.edit #contact,body.edit .hero,body.edit #pt,body.edit footer{display:none}
 #bar button{border:0;border-radius:8px;padding:9px 14px;font-size:15px;font-weight:700;background:var(--ac);color:#fff}
 #bar button.g{background:#eee6da;color:#2f2a25}#bar span{flex:1;min-width:120px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:60px;padding:6px;border:1px dashed #d8c9b4;border-radius:12px;background:#fff}
@@ -171,6 +197,8 @@ GitHub 權杖（token）
     <a class="c2" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE 聊聊</a>
   </div>
 </header>
+
+<section id="pt"></section>
 
 <nav><div class="navwrap"><div id="nav"></div></div></nav>
 

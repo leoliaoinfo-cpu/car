@@ -262,3 +262,52 @@
   document.getElementById('lb-n').onclick = function () { show(cur + 1); };
   document.addEventListener('keydown', function (e) { if (lb.style.display !== 'flex') return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
 })();
+
+// ===== 互動價目表（2027 卡旺車價，單位：萬）=====
+(function () {
+  var root = document.getElementById('pt'); if (!root) return;
+  var CABS = [['single', '單廂三人座'], ['large', '大單廂三人座'], ['double', '雙廂六人座']];
+  // [cab][drive+trans] ；沒有這個配置就沒有
+  var P = {
+    single: { '2wd-m': 81.8, '2wd-a': 85.8, '4wd': 97.8 },
+    large: { '2wd-m': 84.8, '2wd-a': 88.8 },
+    double: { '2wd-m': 98.8, '2wd-a': 103.8, '4wd': 107.8 }
+  };
+  var st = { cab: 'single', drive: '2wd', trans: 'm' };
+  function key() { return st.drive === '4wd' ? '4wd' : '2wd-' + st.trans; }
+  function wan(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function yuan(v) { return String(Math.round(v * 10000)).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function btn(on, dis, attr, text) { return '<button type="button"' + (on ? ' class="on"' : '') + (dis ? ' disabled' : '') + ' ' + attr + '>' + text + '</button>'; }
+  function render() {
+    if (st.drive === '4wd' && !P[st.cab]['4wd']) st.drive = '2wd';
+    var cur = P[st.cab][key()], name = CABS.filter(function (c) { return c[0] === st.cab; })[0][1];
+    var h = '<div class="box"><h2>車型價目表</h2><p class="sub">2027 Kia 彰化卡旺・點選看價格</p>';
+    h += '<div class="lab">① 車廂</div><div class="row">' + CABS.map(function (c) { return btn(st.cab === c[0], false, 'data-cab="' + c[0] + '"', c[1]); }).join('') + '</div>';
+    h += '<div class="lab">② 驅動</div><div class="row">' + btn(st.drive === '2wd', false, 'data-drive="2wd"', '2WD 二輪驅動') + btn(st.drive === '4wd', !P[st.cab]['4wd'], 'data-drive="4wd"', P[st.cab]['4wd'] ? '4WD 四輪傳動' : '4WD（無此配置）') + '</div>';
+    if (st.drive === '2wd') h += '<div class="lab">③ 變速</div><div class="row">' + btn(st.trans === 'm', false, 'data-trans="m"', '手排六速') + btn(st.trans === 'a', false, 'data-trans="a"', '自排五速') + '</div>';
+    var line = st.drive === '4wd' ? '4WD 四輪傳動' : (st.trans === 'm' ? '2WD 手排六速' : '2WD 自排五速');
+    h += '<div class="res"><small>' + name + '・' + line + '</small><div class="big">' + wan(cur) + '<i>萬</i></div><small>' + yuan(cur) + ' 元</small></div>';
+    h += '<div class="go"><a href="tel:0979670565">📞 打電話問</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE 問價</a></div>';
+    h += '<table><thead><tr><th></th><th>2WD 手排</th><th>2WD 自排</th><th>4WD</th></tr></thead><tbody>';
+    CABS.forEach(function (c) {
+      h += '<tr><td class="n">' + c[1].replace('三人座', '').replace('六人座', '') + '</td>';
+      [['2wd', 'm', '2wd-m'], ['2wd', 'a', '2wd-a'], ['4wd', 'm', '4wd']].forEach(function (k) {
+        var v = P[c[0]][k[2]], on = st.cab === c[0] && key() === k[2];
+        h += '<td>' + (v ? btn(on, false, 'data-cell="' + c[0] + '|' + k[0] + '|' + k[1] + '"', wan(v)) : btn(false, true, '', '—')) + '</td>';
+      });
+      h += '</tr>';
+    });
+    h += '</tbody></table><p class="fine">以上為正式售價（萬元），實際內容與優惠依現場報價為準</p></div>';
+    root.innerHTML = h;
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.cab) st.cab = b.dataset.cab;
+    else if (b.dataset.drive) st.drive = b.dataset.drive;
+    else if (b.dataset.trans) st.trans = b.dataset.trans;
+    else if (b.dataset.cell) { var p = b.dataset.cell.split('|'); st.cab = p[0]; st.drive = p[1]; st.trans = p[2]; }
+    else return;
+    render();
+  });
+  render();
+})();
