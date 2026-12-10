@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v78';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v79';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -353,6 +353,9 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-film-3m-body-s', cat: WINDOW_FILM_CATEGORIES[1], group: 'g-film-body', name: '3M 隔熱紙－車身（P18／35／40／70・單廂）', price: 5000, desc: '料號 99PVY3M20CS' },
   { id: 'qa-film-3m-body-l', cat: WINDOW_FILM_CATEGORIES[2], group: 'g-film-body', name: '3M 隔熱紙－車身（P18／35／40／70・大單廂）', price: 6000, desc: '料號 99PVY3M20CL' },
   { id: 'qa-film-3m-body-d', cat: WINDOW_FILM_CATEGORIES[3], group: 'g-film-body', name: '3M 隔熱紙－車身（P18／35／40／70・雙廂）', price: 10000, desc: '料號 99PVY3M20CD' },
+  // 米其林變色膜（使用者 2026-12-10）：前擋 12,000／成本 7,000；特仕版內含的前擋隔熱紙可補差額 9,000 升級（兩者互鎖，避免重複收費）
+  { id: 'qa-film-michelin-front', cat: WINDOW_FILM_CATEGORIES[0], group: 'g-film-front', name: '米其林變色膜 隔熱紙－前擋', price: 12000, locks: ['qa-pkg1-film-upgrade'], desc: '前擋隔熱紙；米其林變色膜' },
+  { id: 'qa-pkg1-film-upgrade', cat: '配備版本', parentId: 'qa-pkg1', parentIds: ['qa-pkg1', 'qa-double-cab-package', 'qa-single-cab-package', 'qa-tier-entry', 'qa-tier-plus', 'qa-tier-top'], name: '特仕版升級：前擋隔熱紙改米其林變色膜（補價差）', price: 9000, locks: ['qa-film-michelin-front'], desc: '特仕版內的前擋隔熱紙，升級為米其林變色膜，補價差 9,000 元（特仕版、入門／進階／高階套餐、雙廂旗艦套裝、單廂旗艦套裝皆可加購）' },
 ];
 
 const LATEST_CATALOG_ADDONS = [

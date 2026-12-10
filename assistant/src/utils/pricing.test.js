@@ -1128,7 +1128,9 @@ test('groups window film into front glass and three cab types', () => {
   assert.deepEqual(Object.keys(groups), [
     '隔熱紙（前擋／全車型）', '隔熱紙（單廂）', '隔熱紙（大單廂）', '隔熱紙（雙廂）',
   ]);
-  assert.ok(Object.values(groups).every((items) => items.length === 3));
+  // 前擋多一款米其林變色膜（2026-12-10）
+  assert.equal(groups['隔熱紙（前擋／全車型）'].length, 4);
+  assert.ok(['隔熱紙（單廂）', '隔熱紙（大單廂）', '隔熱紙（雙廂）'].every((cat) => groups[cat].length === 3));
   assert.equal(filmItems.some((item) => item.cat === '隔熱紙'), false);
 });
 
@@ -1540,4 +1542,21 @@ test('倒車雷達成本 3,000：新成本表有、舊成本表升級補上、�
   assert.equal(normalizeCostCatalog(null).addons['qa-reverse-radar'].cost, 3000);
   assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: {} }).addons['qa-reverse-radar'].cost, 3000);
   assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: { 'qa-reverse-radar': { cost: 2800 } } }).addons['qa-reverse-radar'].cost, 2800);
+});
+
+test('米其林變色膜前擋與特仕版升級（2026-12-10）', () => {
+  const a = (id) => DEFAULT_QUOTE_PRESETS.addons.find((x) => x.id === id);
+  const film = a('qa-film-michelin-front');
+  const up = a('qa-pkg1-film-upgrade');
+  assert.equal(film.price, 12000);
+  assert.equal(up.price, 9000);
+  assert.equal(up.parentId, 'qa-pkg1');
+  assert.ok(film.locks.includes('qa-pkg1-film-upgrade') && up.locks.includes('qa-film-michelin-front'));
+  const costs = normalizeCostCatalog(null).addons;
+  assert.equal(costs['qa-film-michelin-front'].cost, 7000);
+  assert.equal(costs['qa-pkg1-film-upgrade'], undefined);
+  // 舊選單升級會補上
+  const old = { ...DEFAULT_QUOTE_PRESETS, _catalog: 'kavan-2026-v78', addons: DEFAULT_QUOTE_PRESETS.addons.filter((x) => !['qa-film-michelin-front', 'qa-pkg1-film-upgrade'].includes(x.id)) };
+  const ids = resolveQuotePresets(old).addons.map((x) => x.id);
+  assert.ok(ids.includes('qa-film-michelin-front') && ids.includes('qa-pkg1-film-upgrade'));
 });

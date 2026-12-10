@@ -29,7 +29,7 @@ npm ci
 npm run dev                      # 開發
 npm run build                    # 產出 dist/index.html（交付物）
 npm run preview -- --port 4173   # 預覽（測試用）
-node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 340 項全過）
+node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 341 項全過）
 ```
 - 端對端：`assistant/e2e/stock-flow.mjs`（需 `playwright-core`，先 preview；見檔頭說明）。完整驗證流程見 `.claude/skills/verify/SKILL.md`。
 - 測試資料庫名 `car_sales_assistant_v1`；測試前請自行 seed 或清空，**不要碰使用者真實資料**。
@@ -56,6 +56,7 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
   - **星星**：客戶**已交車的買車**案件幾台就幾顆 ⭐（`carTags.js` 的 `deliveredCarCounts`／`starText`，5 台以上寫 ⭐×N，有測試；改裝、未交車、回收筒不算）；元件 `CarTags.jsx` 的 `Stars`，顯示在客戶清單、案件卡、案件詳情、今天卡片的名字旁。
   - **退訂**：案件詳情（已訂車、未交車）總覽最下方「↩ 退訂（客人不買了）」（已訂車的案件不再顯示「不追了」）→ `CancelOrderSheet`：選原因（`CANCEL_REASONS` 客人反悔／貸款沒過／買別家／其他）＋備註＋去向 A 收進回收筒／B 回到洽談中（3 天後再聯繫、階段 follow_up）→ 再確認一次 → **輸入統一密碼**（`MasterPinDialog`）才執行 `context.cancelCaseDeal`。成交紀錄**不刪**，只標 `cancelledAt／cancelReason／cancelNote`；**reducer 讓退訂的成交不進 `state.deals`**（只留 DB 與同步），`findDealForCase`、`getCasePipelineStageId` 也略過退訂的，所以今天頁、尚缺配件、待交車預估、星星、第幾台都自動不算。已聯絡廠商的外包配件會列出「記得通知取消」。A：案件 `closedReason:'退訂'`（`CANCEL_REASON`）進回收筒，灰卡標「↩ 退訂」；回收筒恢復＝成交取消退訂、回到已訂車、配件原樣（`restoreCase`）。同一張報價退訂後再成交時，新成交換編號不覆蓋舊紀錄（`confirmQuoteDeal`）。訂金處理沒做（使用者沒回覆，備註可寫）。
 - **停售配件刪除（2026-12-10，使用者：「沒有賣了」）**：報價選單刪掉「DR 車尾後防撞桿（紅光）`qa-rear-dr`」「車尾後防撞桿 `qa-rear`」「煞車劃線碟＋競技來令片 `qa-brake-kit`」；舊選單升級時自動拿掉（`crm.js` 的 `normalizeCurrentAddon` 回傳 null，和中央置物盒同一套）。**舊報價單裡已選的照原樣顯示**，`pricing.js` 的成本項保留（舊報價／成交還要算利潤）；DR 幻彩後防撞桿 `qa-rear-dr-rgb` 沒動。選配表的「後防撞桿」格子是紙本格式，沒動。型錄版本 `kavan-2026-v78`；2027 清單對照測試改 43 項。
+- **米其林變色膜前擋＋特仕版升級（2026-12-10，使用者）**：隔熱紙（前擋／全車型）新增 `qa-film-michelin-front`「米其林變色膜 隔熱紙－前擋」售價 12,000、**成本 7,000**（`V31_FILL_ADDON_COSTS`，成本表版本 31，只補沒有的）；`group:'g-film-front'` 與其他前擋隔熱紙擇一。配備版本新增 `qa-pkg1-film-upgrade`「特仕版升級：前擋隔熱紙改米其林變色膜（補價差）」售價 9,000，`parentIds` 同旗艦機升級（特仕版、入門／進階／高階套餐、雙廂／單廂旗艦套裝內含特仕版才出現），與單買米其林前擋互相 `locks`（避免重複收費）。**升級項的成本使用者沒給，維持待補成本**；說明文字只寫品名與補價差，沒編規格。型錄版本 `kavan-2026-v79`。
 - **雙廂高階套裝改名「雙廂旗艦套裝」（2026-12-08，使用者，照海報；中間短暫改過「雙廂旗艦套餐」，使用者最後選「套裝」）**：`qa-double-cab-package` 名稱「雙廂旗艦套裝（17項配備）」；舊選單還是「雙廂高階套裝」或「雙廂旗艦套餐」的升級自動改（`crm.js`）、舊報價打開時也改（`QuoteModal` 載入項目）；選配表三種名稱都認得；旗艦機升級補價差說明跟著改。單廂維持「單廂旗艦套裝」。型錄版本 `kavan-2026-v77`。**產品型錄海報同日換新**（使用者提供）：`public/catalog/01-premium-package.jpg` 換成「雙廂旗艦套裝」海報（標籤同名）、`16-single-cab-package.jpg` 換成使用者給的單廂旗艦套裝海報；海報上的原配件價值 275,000／243,680 是海報數字，系統報價以實際加總 271,200／243,780 為準。
 - **報價單連結既有客戶用打字搜尋（2026-12-08，使用者：不要只能下拉選單）**：`QuoteModal.jsx` 的 `ClientSearchPicker`：搜尋框（姓名／公司／電話，電話打 3 碼以上可比對數字）＋結果清單（最多 30 筆），點一下選定，選好縮成一行「✓ 名字・電話」＋「換客戶」。
 - **報價單配件搜尋（2026-12-03，使用者要求快速加選）**：「選購配件」區最上方有搜尋框（`QuoteModal.jsx` 的 `addonSearch`），空白分隔的每個字都要出現在 分類／品名／說明；有輸入時隱藏原本的分區、改列符合的配件（依分類、自動展開，勾選／選規格／鎖定重疊照舊），清除即回原樣。
