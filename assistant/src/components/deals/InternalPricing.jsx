@@ -998,8 +998,8 @@ export function PricingEditorModal({
                 <p className="text-base font-bold text-accent tabular-nums leading-tight">{formatMoney(preview.saleTotal)}</p>
               </div>
               <div>
-                <p className="text-[10px] text-ink-3">業務讓利</p>
-                <p className="text-base font-bold text-ink tabular-nums leading-tight">−{formatMoney(preview.profitDiscountTotal)}</p>
+                <p className="text-[10px] text-ink-3">總優惠（折扣＋贈品）</p>
+                <p className="text-base font-bold text-ink tabular-nums leading-tight">−{formatMoney(preview.customerBenefitTotal ?? ((preview.discountTotal || 0) + (preview.giftValueTotal || 0)))}</p>
               </div>
             </div>
             {preview.belowCost && <p className="text-[11px] text-danger font-semibold mt-1">⚠️ 優惠已超過車輛傭金與配件利潤</p>}
