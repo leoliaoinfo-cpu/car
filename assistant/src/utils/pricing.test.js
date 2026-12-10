@@ -1554,7 +1554,7 @@ test('米其林變色膜前擋與特仕版升級（2026-12-10）', () => {
   assert.ok(film.locks.includes('qa-pkg1-film-upgrade') && up.locks.includes('qa-film-michelin-front'));
   const costs = normalizeCostCatalog(null).addons;
   assert.equal(costs['qa-film-michelin-front'].cost, 7000);
-  assert.equal(costs['qa-pkg1-film-upgrade'], undefined);
+  assert.equal(costs['qa-pkg1-film-upgrade'].cost, 7000);
   // 舊選單升級會補上
   const old = { ...DEFAULT_QUOTE_PRESETS, _catalog: 'kavan-2026-v78', addons: DEFAULT_QUOTE_PRESETS.addons.filter((x) => !['qa-film-michelin-front', 'qa-pkg1-film-upgrade'].includes(x.id)) };
   const ids = resolveQuotePresets(old).addons.map((x) => x.id);

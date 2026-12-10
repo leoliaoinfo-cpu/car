@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 31;
+const COST_CATALOG_VERSION = 32;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -276,6 +276,8 @@ const V28_FILL_ADDON_COSTS = { 'qa-single-cab-package': { cost: 180180 } };
 const V29_ADDON_COSTS = { 'qa-dual-fast-charger': { cost: 1580 } };
 // 入門／進階／高階套餐（使用者 2026-12-08）：成本＝內含配件成本加總（贈品另外各自算成本）；只補沒有的
 // 米其林變色膜前擋（使用者 2026-12-10）：成本 7,000，只補沒有的；特仕版升級補價差 9,000 的成本使用者沒給，維持待補
+// 特仕版升級前擋米其林變色膜補價差 9,000，利潤 2,000 → 成本 7,000（使用者 2026-12-10）
+const V32_FILL_ADDON_COSTS = { 'qa-pkg1-film-upgrade': { cost: 7000 } };
 const V31_FILL_ADDON_COSTS = { 'qa-film-michelin-front': { cost: 7000 } };
 const V30_FILL_ADDON_COSTS = {
   'qa-tier-entry': { cost: 40000 }, // 特仕版 11,000＋安全科技版 29,000
@@ -318,6 +320,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V29_ADDON_COSTS,
   ...V30_FILL_ADDON_COSTS,
   ...V31_FILL_ADDON_COSTS,
+  ...V32_FILL_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -783,6 +786,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 28 ? V28_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 30 ? V30_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 31 ? V31_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 32 ? V32_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
