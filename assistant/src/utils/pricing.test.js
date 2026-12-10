@@ -876,7 +876,7 @@ test('matches every known latest-sheet cost to sale price minus bonus', () => {
     ['qa-ts', 29800, 4500], ['qa-block', 7800, 1000],
     ['qa-atc', 18500, 1500], ['qa-leaf', 15500, 2000],
     ['qa-urea', 5500, 1000], ['qa-side', 18900, 3000],
-    ['qa-skid', 12500, 3000],
+    ['qa-skid', 12500, 3000], ['qa-rear', 7500, 1500],
     ['qa-roof', 15500, 2000],
     ['qa-omega', 33800, 4000], ['qa-fog', 5800, 1500],
     ['qa-tail', 11800, 2500], ['qa-gtr', 28900, 3000],
@@ -1101,7 +1101,8 @@ test('adds supplier sheet options to existing quote menus without exposing costs
   assert.equal(resolved.addons.some((item) => item.id === 'qa-android-console-box'), false);
   assert.equal(film.price, 8000);
   assert.equal(Object.prototype.hasOwnProperty.call(film, 'cost'), false);
-  for (const id of ['qa-brake-kit', 'qa-rear', 'qa-rear-dr']) assert.equal(resolved.addons.some((item) => item.id === id), false); // 已停售（使用者 2026-12-10）
+  for (const id of ['qa-brake-kit', 'qa-rear-dr']) assert.equal(resolved.addons.some((item) => item.id === id), false); // 已停售（使用者 2026-12-10）
+  assert.ok(resolved.addons.some((item) => item.id === 'qa-rear')); // 車尾後防撞桿還有賣，已恢復
 });
 
 test('removes the nonexistent lighting bundle and marks every cargo floor as 5mm', () => {

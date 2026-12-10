@@ -34,6 +34,7 @@ const LIST_2027 = [
   ['qa-urea', '尿素桶防撞桿', 5500, 4500, 1000, null, ['橘色', '黑色']],
   ['qa-side', '雙廂滑行測踏組', 18900, 15900, 3000, null, []],
   ['qa-skid', '4WD鋁合金下護板', 12500, 9500, 3000, null, ['4WD', '六期']],
+  ['qa-rear', '車尾後防撞桿', 7500, 6000, 1500, null, ['尾門升降帆無法裝']],
   ['qa-rear-dr-rgb', 'DR車尾後防撞桿(幻彩)', 13800, 11800, 2000, 6, ['尾門車無法']],
   ['qa-roof', '快拆車頂行李籃', 15500, 13500, 2000, null, ['雙廂', '快拆']],
   ['qa-omega', 'OMG鋁圈', 33800, 29800, 4000, null, ['2WD', '全銀', '內黑']],
@@ -72,7 +73,7 @@ test('2027 配件清單：每一項的售價、成本、獎金、保固、備註
     assert.equal(addon.warrantyMonths ?? null, warranty, `${name} 保固`);
     for (const word of notes) assert.ok(`${addon.name} ${addon.desc || ''}`.includes(word), `${name} 備註缺「${word}」：${addon.desc}`);
   }
-  assert.equal(LIST_2027.length, 43); // 圖一的列數（車尾後防撞桿已停售拿掉一項）；全車烤漆依車型拆成 3 項
+  assert.equal(LIST_2027.length, 44); // 圖一的列數；全車烤漆依車型拆成 3 項
 });
 
 test('2027 配件清單：舊成本表（版本 19，舊成本）升級後，清單上的成本一律換成最新標準', () => {
