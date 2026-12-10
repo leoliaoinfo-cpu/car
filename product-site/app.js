@@ -281,23 +281,23 @@
   function render() {
     if (st.drive === '4wd' && !P[st.cab]['4wd']) st.drive = '2wd';
     var cur = P[st.cab][key()], name = CABS.filter(function (c) { return c[0] === st.cab; })[0][1];
-    var h = '<div class="box"><h2>車型價目表</h2><p class="sub">2027 Kia 彰化卡旺・點選看價格</p>';
+    var h = '<div class="box"><div class="hd"><h2>2027 全車系<b>價目表</b></h2><p class="sub">Kia 彰化卡旺・點選看價格</p></div><div class="bd">';
     h += '<div class="lab">① 車廂</div><div class="row">' + CABS.map(function (c) { return btn(st.cab === c[0], false, 'data-cab="' + c[0] + '"', c[1]); }).join('') + '</div>';
     h += '<div class="lab">② 驅動</div><div class="row">' + btn(st.drive === '2wd', false, 'data-drive="2wd"', '2WD 二輪驅動') + btn(st.drive === '4wd', !P[st.cab]['4wd'], 'data-drive="4wd"', P[st.cab]['4wd'] ? '4WD 四輪傳動' : '4WD（無此配置）') + '</div>';
     if (st.drive === '2wd') h += '<div class="lab">③ 變速</div><div class="row">' + btn(st.trans === 'm', false, 'data-trans="m"', '手排六速') + btn(st.trans === 'a', false, 'data-trans="a"', '自排五速') + '</div>';
     var line = st.drive === '4wd' ? '4WD 四輪傳動' : (st.trans === 'm' ? '2WD 手排六速' : '2WD 自排五速');
-    h += '<div class="res"><small>' + name + '・' + line + '</small><div class="big">' + wan(cur) + '<i>萬</i></div><small>' + yuan(cur) + ' 元</small></div>';
+    h += '<div class="res"><span class="pill">' + name + '</span><small>' + line + '</small><div class="big">' + wan(cur) + '<i>萬</i></div><small>' + yuan(cur) + ' 元</small></div>';
     h += '<div class="go"><a href="tel:0979670565">📞 打電話問</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE 問價</a></div>';
-    h += '<table><thead><tr><th></th><th>2WD 手排</th><th>2WD 自排</th><th>4WD</th></tr></thead><tbody>';
+    h += '<div class="cards">';
     CABS.forEach(function (c) {
-      h += '<tr><td class="n">' + c[1].replace('三人座', '').replace('六人座', '') + '</td>';
-      [['2wd', 'm', '2wd-m'], ['2wd', 'a', '2wd-a'], ['4wd', 'm', '4wd']].forEach(function (k) {
+      h += '<div class="pc' + (st.cab === c[0] ? ' on' : '') + '"><h3>' + c[1].replace('三人座', '').replace('六人座', '') + '</h3>';
+      [['2wd', 'm', '2wd-m', '2WD 手排'], ['2wd', 'a', '2wd-a', '2WD 自排'], ['4wd', 'm', '4wd', '4WD']].forEach(function (k) {
         var v = P[c[0]][k[2]], on = st.cab === c[0] && key() === k[2];
-        h += '<td>' + (v ? btn(on, false, 'data-cell="' + c[0] + '|' + k[0] + '|' + k[1] + '"', wan(v)) : btn(false, true, '', '—')) + '</td>';
+        h += v ? '<button type="button"' + (on ? ' class="on"' : '') + ' data-cell="' + c[0] + '|' + k[0] + '|' + k[1] + '"><small>' + k[3] + '</small><b>' + wan(v) + '萬</b></button>' : '<div class="none">' + k[3] + ' 無</div>';
       });
-      h += '</tr>';
+      h += '</div>';
     });
-    h += '</tbody></table><p class="fine">以上為正式售價（萬元），實際內容與優惠依現場報價為準</p></div>';
+    h += '</div><p class="fine">以上為正式售價（萬元），實際內容與優惠依現場報價為準</p></div></div>';
     root.innerHTML = h;
   }
   root.addEventListener('click', function (e) {
