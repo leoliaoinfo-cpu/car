@@ -214,7 +214,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v80';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v81';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -450,6 +450,7 @@ const LATEST_CATALOG_ADDONS = [
 const PAINT_ACCESSORY_ADDONS = [
   { id: 'qa-paint-logo', cat: '烤漆周邊', name: 'Logo', price: 1500 },
   { id: 'qa-paint-wheel-cap', cat: '烤漆周邊', name: '輪胎蓋', price: 3000 },
+  { id: 'qa-paint-deflector', cat: '烤漆周邊', name: '順風板烤漆', price: 2500 }, // 使用者 2026-12-11：售價 2,500、成本 2,500
   {
     id: 'qa-paint-pearl', cat: '車身改色', name: '珍珠漆工法', price: 8000,
     desc: '車身烤漆改色加選工法；售價與成本皆為 8,000 元',

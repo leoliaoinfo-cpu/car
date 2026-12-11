@@ -1561,3 +1561,11 @@ test('米其林變色膜前擋與特仕版升級（2026-12-10）', () => {
   const ids = resolveQuotePresets(old).addons.map((x) => x.id);
   assert.ok(ids.includes('qa-film-michelin-front') && ids.includes('qa-pkg1-film-upgrade'));
 });
+
+test('順風板烤漆 售價 2500、成本 2500，舊選單會補上', () => {
+  const resolved = resolveQuotePresets({ ...DEFAULT_QUOTE_PRESETS, _catalog: 'kavan-2026-v80', addons: DEFAULT_QUOTE_PRESETS.addons.filter((item) => item.id !== 'qa-paint-deflector') });
+  const item = resolved.addons.find((row) => row.id === 'qa-paint-deflector');
+  assert.deepEqual({ cat: item.cat, name: item.name, price: item.price }, { cat: '烤漆周邊', name: '順風板烤漆', price: 2500 });
+  assert.equal(normalizeCostCatalog(null).addons['qa-paint-deflector'].cost, 2500);
+  assert.equal(normalizeCostCatalog({ version: 32, addons: {} }).addons['qa-paint-deflector'].cost, 2500);
+});
