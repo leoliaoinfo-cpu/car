@@ -132,12 +132,13 @@
       es.forEach(function (e) { if (e.isIntersecting) setOn(e.target.id); });
     }, { rootMargin: '-35% 0px -60% 0px' });
     secs.forEach(function (s) { io1.observe(s); });
-    // 首屏已有大按鈕、或聯絡區已在畫面時，收起底部聯絡列（避免重複）
+    // 頂部標題列（有電話／LINE）或聯絡區在畫面時，收起底部聯絡列（避免重複）
     if (secs[0]) setOn(secs[0].id);
+    if (observe.bar) return; observe.bar = 1;
     var seeCta = true, seeContact = false;
     var upd = function () { $('call').classList.toggle('hide', seeCta || seeContact); };
-    new IntersectionObserver(function (es) { seeCta = es[0].isIntersecting; upd(); }, { threshold: 0.2 }).observe(document.querySelector('.cta'));
-    new IntersectionObserver(function (es) { seeContact = es[0].isIntersecting && es[0].intersectionRatio > 0.25; upd(); }, { threshold: [0, 0.25, 0.5] }).observe($('contact'));
+    new IntersectionObserver(function (es) { seeCta = es[0].isIntersecting; upd(); }, { threshold: 0.2 }).observe(document.querySelector('.topbar'));
+    new IntersectionObserver(function (es) { seeContact = es[0].isIntersecting; upd(); }, { rootMargin: '0px 0px -40% 0px' }).observe($('contact'));
     upd();
   }
 
@@ -276,6 +277,5 @@
   var h = '<div class="sh"><h2>2027 全車系價格</h2></div><table><thead><tr><th>車廂</th><th>2WD<small>手排六速</small></th><th>2WD<small>自排五速</small></th><th>4WD<small>四輪傳動</small></th></tr></thead><tbody>';
   CABS.forEach(function (c) { var p = P[c[0]]; h += '<tr><th>' + c[1] + '<small>' + c[2] + '</small></th>' + cell(p['2wd-m']) + cell(p['2wd-a']) + cell(p['4wd']) + '</tr>'; });
   h += '</tbody></table><p class="fine">以上為正式售價（單位：萬元），實際內容與優惠依現場報價為準</p>';
-  h += '<div class="go"><a href="tel:0979670565">打電話問價</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">LINE 問價</a></div>';
   root.innerHTML = h;
 })();
