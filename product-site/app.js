@@ -95,10 +95,10 @@
           var f = el('figure', 'card');
           var ph = el('div', 'ph'); var im = el('img');
           im.src = 'img/' + k + '.jpg'; im.alt = IMGS[k];
-          if (SIZE[k]) { im.width = SIZE[k][0]; im.height = SIZE[k][1]; ph.style.aspectRatio = SIZE[k][0] + ' / ' + SIZE[k][1]; }
+          if (SIZE[k]) { im.width = SIZE[k][0]; im.height = SIZE[k][1]; }
           if (idx > 1) im.loading = 'lazy';
           ph.appendChild(im); f.appendChild(ph);
-          var cap = el('figcaption'); cap.appendChild(el('span', '', IMGS[k])); f.appendChild(cap);
+          var cap = el('figcaption'); cap.appendChild(el('span', '', IMGS[k])); var em = el('em'); em.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></svg>放大'; cap.appendChild(em); f.appendChild(cap);
           list.appendChild(f);
         });
         sec.appendChild(list);
@@ -106,8 +106,8 @@
       root.appendChild(sec);
     });
     if (!edit) {
-      var t = el('a', ''); t.href = '#tour'; t.setAttribute('data-t', 'tour'); t.textContent = '🔄 360 車內'; nav.appendChild(t);
-      var c = el('a', 'contact'); c.href = '#contact'; c.setAttribute('data-t', 'contact'); c.textContent = '💬 聯絡我'; nav.appendChild(c);
+      var t = el('a', ''); t.href = '#tour'; t.setAttribute('data-t', 'tour'); t.textContent = '360 車內'; nav.appendChild(t);
+      var c = el('a', 'contact'); c.href = '#contact'; c.setAttribute('data-t', 'contact'); c.textContent = '聯絡我們'; nav.appendChild(c);
       observe();
     }
   }
@@ -263,51 +263,19 @@
   document.addEventListener('keydown', function (e) { if (lb.style.display !== 'flex') return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
 })();
 
-// ===== 互動價目表（2027 卡旺車價，單位：萬）=====
+// ===== 價目表（2027 卡旺車價，單位：萬；一張表看完，不用點）=====
 (function () {
   var root = document.getElementById('pt'); if (!root) return;
-  var CABS = [['single', '單廂三人座'], ['large', '大單廂三人座'], ['double', '雙廂六人座']];
-  // [cab][drive+trans] ；沒有這個配置就沒有
+  var CABS = [['single', '單廂', '三人座'], ['large', '大單廂', '三人座'], ['double', '雙廂', '六人座']];
   var P = {
     single: { '2wd-m': 81.8, '2wd-a': 85.8, '4wd': 97.8 },
     large: { '2wd-m': 84.8, '2wd-a': 88.8 },
     double: { '2wd-m': 98.8, '2wd-a': 103.8, '4wd': 107.8 }
   };
-  var st = { cab: 'single', drive: '2wd', trans: 'm' };
-  function key() { return st.drive === '4wd' ? '4wd' : '2wd-' + st.trans; }
-  function wan(v) { return (Math.round(v * 10) / 10).toFixed(1); }
-  function yuan(v) { return String(Math.round(v * 10000)).replace(/\B(?=(\d{3})+$)/g, ','); }
-  function btn(on, dis, attr, text) { return '<button type="button"' + (on ? ' class="on"' : '') + (dis ? ' disabled' : '') + ' ' + attr + '>' + text + '</button>'; }
-  function render() {
-    if (st.drive === '4wd' && !P[st.cab]['4wd']) st.drive = '2wd';
-    var cur = P[st.cab][key()], name = CABS.filter(function (c) { return c[0] === st.cab; })[0][1];
-    var h = '<div class="slant"><h2>2027 全車系價格</h2></div>';
-    h += '<div class="lab">① 車廂</div><div class="row">' + CABS.map(function (c) { return btn(st.cab === c[0], false, 'data-cab="' + c[0] + '"', c[1]); }).join('') + '</div>';
-    h += '<div class="lab">② 驅動</div><div class="row">' + btn(st.drive === '2wd', false, 'data-drive="2wd"', '2WD 二輪驅動') + btn(st.drive === '4wd', !P[st.cab]['4wd'], 'data-drive="4wd"', P[st.cab]['4wd'] ? '4WD 四輪傳動' : '4WD（無此配置）') + '</div>';
-    if (st.drive === '2wd') h += '<div class="lab">③ 變速</div><div class="row">' + btn(st.trans === 'm', false, 'data-trans="m"', '手排六速') + btn(st.trans === 'a', false, 'data-trans="a"', '自排五速') + '</div>';
-    var line = st.drive === '4wd' ? '4WD 四輪傳動' : (st.trans === 'm' ? '2WD 手排六速' : '2WD 自排五速');
-    h += '<div class="res"><span class="pill">' + name + '</span><small>' + line + '</small><div class="big">' + wan(cur) + '<i>萬</i></div><small class="y">' + yuan(cur) + ' 元</small></div>';
-    h += '<div class="go"><a href="tel:0979670565">📞 打電話問</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">💬 LINE 問價</a></div>';
-    function row(cab, drive, trans, k, label) {
-      var on = st.cab === cab && key() === k;
-      return '<button type="button"' + (on ? ' class="on"' : '') + ' data-cell="' + cab + '|' + drive + '|' + trans + '"><small>' + label + '：</small><b>' + wan(P[cab][k]) + '<i>萬</i></b></button>';
-    }
-    h += '<div class="cards">';
-    CABS.forEach(function (c) {
-      h += '<div class="pc' + (st.cab === c[0] && st.drive === '2wd' ? ' on' : '') + '"><span class="pill">' + c[1] + '</span>' + row(c[0], '2wd', 'm', '2wd-m', '手排六速') + row(c[0], '2wd', 'a', '2wd-a', '自排五速') + '</div>';
-    });
-    h += '<div class="pc' + (st.drive === '4wd' ? ' on' : '') + '"><span class="pill">4WD 四輪傳動</span>' + row('single', '4wd', 'm', '4wd', '單廂') + row('double', '4wd', 'm', '4wd', '雙廂') + '</div>';
-    h += '</div><p class="fine">以上為正式售價（萬元），實際內容與優惠依現場報價為準</p>';
-    root.innerHTML = h;
-  }
-  root.addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.cab) st.cab = b.dataset.cab;
-    else if (b.dataset.drive) st.drive = b.dataset.drive;
-    else if (b.dataset.trans) st.trans = b.dataset.trans;
-    else if (b.dataset.cell) { var p = b.dataset.cell.split('|'); st.cab = p[0]; st.drive = p[1]; st.trans = p[2]; }
-    else return;
-    render();
-  });
-  render();
+  function cell(v) { return v ? '<td><b>' + v.toFixed(1) + '<i>萬</i></b></td>' : '<td class="na">無此配置</td>'; }
+  var h = '<div class="sh"><h2>2027 全車系價格</h2></div><table><thead><tr><th>車廂</th><th>2WD<small>手排六速</small></th><th>2WD<small>自排五速</small></th><th>4WD<small>四輪傳動</small></th></tr></thead><tbody>';
+  CABS.forEach(function (c) { var p = P[c[0]]; h += '<tr><th>' + c[1] + '<small>' + c[2] + '</small></th>' + cell(p['2wd-m']) + cell(p['2wd-a']) + cell(p['4wd']) + '</tr>'; });
+  h += '</tbody></table><p class="fine">以上為正式售價（單位：萬元），實際內容與優惠依現場報價為準</p>';
+  h += '<div class="go"><a href="tel:0979670565">打電話問價</a><a class="l" href="https://line.me/ti/p/Mrn4VCwGTv" target="_blank" rel="noopener">LINE 問價</a></div>';
+  root.innerHTML = h;
 })();
