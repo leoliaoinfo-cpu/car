@@ -168,7 +168,7 @@ section{scroll-margin-top:70px}
 .loc{border:1px solid var(--line);background:#fff}
 .loc .in{padding:26px}.loc h3{font-size:20px;margin-bottom:6px}.loc p{margin:0;color:var(--ink2);font-size:15px}
 .loc .tag2{display:inline-block;font-size:13px;letter-spacing:.2em;color:var(--red);font-weight:700;margin-bottom:10px}
-.loc img{width:100%;border-top:1px solid var(--line2);cursor:zoom-in}
+.loc img{width:100%;height:auto;display:block;border-top:1px solid var(--line2);cursor:zoom-in}
 .loc .note{padding:14px 26px 22px;font-size:13.5px;color:var(--mute);margin:0}
 
 footer{background:var(--bg2);border-top:1px solid var(--line);color:var(--mute);padding:48px 0 calc(40px + env(safe-area-inset-bottom));font-size:13.5px}
@@ -190,13 +190,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
 .btn,.tabs button,.pic,nav.main a,.lnk a,.menu{-webkit-tap-highlight-color:transparent}a,button,.pic{touch-action:manipulation}.brand{min-height:44px}.rail:focus-visible{outline-offset:-2px}
 </style>
 <style>
-#qz{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column}
-#qz.open{display:flex}
-#qz .qh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px calc(12px);padding-top:calc(12px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--bd)}
-#qz .qh b{font-size:18px}#qz .qh small{display:block;color:var(--mute);font-size:12.5px;font-weight:500}
-#qz .qx{width:40px;height:40px;border:1px solid var(--bd);border-radius:50%;background:#fff;font-size:18px;color:var(--ink);flex:none}
-#qz .qb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
-#qz .qin{max-width:760px;margin:0 auto}
+#qz{min-width:0}
 #qz h3{font-size:15px;margin:4px 0 10px;color:var(--ink)}
 #qz .models{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
 #qz .models button{border:1px solid var(--bd);background:#fff;border-radius:8px;padding:10px 8px;text-align:left;font-family:inherit;color:var(--ink);font-size:14px;font-weight:700;line-height:1.35}
@@ -222,20 +216,35 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
 #qz .ch button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 #qz .qty{display:flex;align-items:center;gap:8px;margin:8px 0 0 30px;font-size:13.5px}
 #qz .qty button{width:32px;height:32px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:18px;color:var(--ink)}
-#qz .qf{background:#fff;border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
-#qz .qf .tt{flex:1;line-height:1.3;font-size:13px;color:var(--mute)}#qz .qf .tt b{display:block;font-size:19px;color:var(--ink)}
-#qz .qf button{border:0;border-radius:10px;background:var(--ink);color:#fff;font-family:inherit;font-weight:800;font-size:15.5px;padding:13px 16px}
-#qz .qf button:disabled{opacity:.4}
-#qt{display:none;position:fixed;inset:0;z-index:45;background:rgba(20,22,24,.55);align-items:flex-end;justify-content:center}
-#qt.open{display:flex}
-#qt .bx{background:#fff;width:100%;max-width:620px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:90vh;display:flex;flex-direction:column}
-@media(min-width:720px){#qt{align-items:center}#qt .bx{border-radius:16px}}
-#qt .bx b{font-size:17px}#qt .bx p{margin:4px 0 10px;color:var(--mute);font-size:13px}
-#qt textarea{flex:1;min-height:260px;width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;padding:12px;font-size:15px;line-height:1.6;font-family:inherit;background:var(--bg);resize:vertical}
-#qt .row{display:flex;gap:8px;margin-top:12px}
-#qt .row a,#qt .row button{flex:1;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:13px 8px;font-family:inherit;font-weight:800;font-size:15.5px;text-decoration:none;color:#fff;background:var(--ink)}
-#qt .row a{background:var(--line)}#qt .row button.g{flex:0 0 auto;background:#eef0f3;color:var(--ink);padding:13px 16px}
-#qz,#qt{font-family:var(--sans)}
+#qz{font-family:var(--sans)}
+.cfgx{display:grid;gap:24px;align-items:start}
+@media(min-width:1000px){.cfgx{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px}#qp{position:sticky;top:88px}}
+@media(max-width:999px){#qp{order:-1}#qp textarea{min-height:150px}#qp .row .qbtn.line{flex:1 1 100%}}
+#qp{background:#fff;border:1px solid var(--line);border-top:3px solid var(--red);padding:22px}
+#qp h3{font-size:18px;margin:0 0 4px}#qp .hint{margin:0 0 12px;color:var(--mute);font-size:14px}
+#qp textarea{display:block;width:100%;box-sizing:border-box;min-height:220px;max-height:46vh;border:1px solid var(--line);border-radius:4px;padding:14px;font-size:15px;line-height:1.7;font-family:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+#qp .tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px;font-size:14px;color:var(--mute)}#qp .tot b{font-size:24px;color:var(--ink);font-family:var(--num)}
+#qp .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.qbtn{flex:1 1 180px;min-height:52px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:2px;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:16px;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .2s}.qbtn:hover{background:#000}.qbtn.line{background:var(--green);color:var(--ink)}.qbtn:disabled{opacity:.45;cursor:not-allowed}
+#qbar{display:flex;gap:12px;align-items:center;position:sticky;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));margin:0 calc(var(--pad)*-1)}
+#qbar .tt{flex:1;font-size:13px;color:var(--mute);line-height:1.3}#qbar .tt b{display:block;font-size:19px;color:var(--ink);font-family:var(--num)}#qbar .qbtn{flex:0 0 auto;padding:0 20px;min-height:48px}
+@media(min-width:1000px){#qbar{display:none}}
+/* 貸款試算 */
+.lnbox{display:grid;gap:28px;align-items:start}
+@media(min-width:1000px){.lnbox{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:48px}}
+.lnin{background:#fff;border:1px solid var(--line);border-top:3px solid var(--red);padding:24px}
+.lnin label{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+.lnrow{display:flex;align-items:center;gap:10px;border:1px solid var(--ink);border-radius:2px;padding:0 16px;background:#fff}.lnrow:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.lnrow input{flex:1;min-width:0;border:0;background:none;font-size:34px;font-weight:700;font-family:var(--num);color:var(--ink);padding:12px 0;outline:none;width:100%}.lnrow span{font-size:18px;font-weight:700;color:var(--ink2)}
+.lnchips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.lnchips button{min-height:44px;min-width:56px;padding:0 12px;border:1px solid var(--line);background:#fff;font-family:var(--num);font-weight:700;font-size:15px;color:var(--ink);border-radius:2px}.lnchips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.lnuse{margin-top:14px;border:0;background:none;color:var(--red);font-weight:700;font-size:14.5px;padding:10px 0;text-decoration:underline;text-underline-offset:3px;min-height:44px;font-family:inherit}
+.lnout{display:grid;gap:16px}@media(min-width:700px){.lnout{grid-template-columns:1fr 1fr}}
+.plan{background:#fff;border:1px solid var(--line);padding:22px}.plan.off{background:var(--bg2)}
+.plan h3{font-size:18px}.plan .ps{color:var(--mute);font-size:14px;margin:2px 0 14px}.plan .ps b{color:var(--red)}
+.plan .pp{padding:14px 0;border-top:1px solid var(--line2)}.plan .pp .pl{font-size:14px;color:var(--ink2);font-weight:600}
+.plan .pp .pm{font-family:var(--num);font-size:34px;font-weight:700;line-height:1.2}.plan .pp .pm small{font-family:var(--sans);font-size:14px;color:var(--mute);margin-left:4px;font-weight:500}
+.plan .pp .pd{font-size:13px;color:var(--mute)}.plan .oor{font-size:13px;color:var(--ink2);background:var(--bg2);padding:8px 10px;margin-bottom:6px}
+.lnfine{font-size:13px;color:var(--mute);margin:16px 0 0}
 #qz .models{border:0;background:none;display:grid}
 #qz .model{padding:0;display:block}
 </style>
@@ -248,7 +257,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
     <span><b>俊宇商用車</b><small>Kia 彰化卡旺</small></span>
   </a>
   <nav class="main" id="nav" aria-label="主選單">
-    <a href="#models">原廠新車</a><a href="#tuning">專業改裝</a><a href="#configure">自己配</a><a href="#inside">車內 360°</a><a href="#contact">聯絡</a>
+    <a href="#models">原廠新車</a><a href="#tuning">專業改裝</a><a href="#configure">自己配</a><a href="#loan">貸款試算</a><a href="#inside">車內 360°</a><a href="#contact">聯絡</a>
   </nav>
   <a class="hcta" href="#configure">自己配看看</a>
   <button class="menu" id="menu" aria-label="開啟選單" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
@@ -316,19 +325,18 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
 </div></section>
 
 <section class="sec" id="configure"><div class="wrap">
-  <div class="cfg rv">
-    <div>
-      <div class="eyebrow"><b>03</b>自己配看看</div>
-      <h2 style="margin-top:12px">先配好，再來問價</h2>
-      <p>勾選車型與配件，系統幫你整理成詢價文字，一鍵複製傳給我，我再幫你算優惠。</p>
-      <button type="button" class="btn" data-open-quote>開始配置<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-    <ol><li>選車型</li><li>勾選配件與規格</li><li>複製詢價文字傳給我</li></ol>
-  </div>
+  <div class="shd"><div><div class="eyebrow rv"><b>03</b>自己配看看</div><h2 class="rv">先配好，再來問價</h2></div><p class="rv">選車型、勾配件，詢價文字會即時產生，按「複製詢價文字」貼到 LINE 傳給我，我再幫你算優惠。</p></div>
+  <div class="cfgx"><div id="qz"></div><aside id="qp" aria-live="polite"></aside></div>
+  <div id="qbar"></div>
+</div></section>
+
+<section class="sec alt" id="loan"><div class="wrap">
+  <div class="shd"><div><div class="eyebrow rv"><b>04</b>貸款試算</div><h2 class="rv">輸入貸款金額，月付馬上算</h2></div><p class="rv">輸入想貸款幾萬，依專案表的利率，同時算出 60 期與 84 期每月應繳。</p></div>
+  <div class="lnbox"><div class="lnin"><label for="lnamt">貸款金額</label><div class="lnrow"><input id="lnamt" type="number" inputmode="decimal" min="0" max="500" step="1" placeholder="例如 80" aria-describedby="lnhint"><span>萬</span></div><div class="lnchips" id="lnchips" role="group" aria-label="常用金額"></div><button type="button" class="lnuse" id="lnuse">帶入我配置的車價</button><p class="lnfine" id="lnhint">專案表金額範圍：A 專案 50–110 萬、B 專案 50–140 萬。</p></div><div id="lnr"></div></div>
 </div></section>
 
 <section class="sec alt" id="inside"><div class="wrap">
-  <div class="shd"><div><div class="eyebrow rv"><b>04</b>車內 360°</div><h2 class="rv">坐進去，再決定</h2></div><p class="rv">單廂、雙廂前座與後座實景，用手指拖曳旋轉、兩指縮放。</p></div>
+  <div class="shd"><div><div class="eyebrow rv"><b>05</b>車內 360°</div><h2 class="rv">坐進去，再決定</h2></div><p class="rv">單廂、雙廂前座與後座實景，用手指拖曳旋轉、兩指縮放。</p></div>
   <div class="tabs" id="panotabs" role="tablist"></div>
   <div class="pbox"><div id="pano"></div></div>
   <p class="tip">拖曳旋轉・兩指（或滾輪）縮放・右上角可全螢幕</p>
@@ -336,7 +344,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
 
 <section class="sec" id="contact"><div class="wrap ct">
   <div>
-    <div class="eyebrow rv"><b>05</b>聯絡我們</div>
+    <div class="eyebrow rv"><b>06</b>聯絡我們</div>
     <h2 class="rv">想問價格或來店看車，<br>直接找我</h2>
     <div class="who rv"><div class="av" aria-hidden="true">廖</div><div><b>廖冠銘</b><span>KIA 商用車彰化區總代理・俊宇車業有限公司</span></div></div>
     <div class="lnk rv">
@@ -424,7 +432,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
   var D = window.QD; if (!D || /[?&]edit\b/.test(location.search)) return;
   var LINE = 'https://line.me/ti/p/Mrn4VCwGTv';
   var byId = {}; D.addons.forEach(function (a) { byId[a.id] = a; });
-  var st = { model: '', picked: {}, q: '' }; // picked[id] = { qty, opt: {label: value} }
+  var st = { model: '', picked: {}, q: '', loan: 0 }; // picked[id] = { qty, opt: {label: value} }
   function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ','); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function groupsOf(a) { return a.choiceGroups ? a.choiceGroups : (a.choices ? [{ label: a.choiceLabel || '規格', choices: a.choices }] : []); }
@@ -453,8 +461,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
     Object.keys(st.picked).forEach(function (id) { var a = byId[id]; if (hasPrice(a)) t += a.price * (st.picked[id].qty || 1); });
     return t;
   }
-  var root = document.createElement('div'); root.id = 'qz'; document.body.appendChild(root);
-  var tm = document.createElement('div'); tm.id = 'qt'; document.body.appendChild(tm);
+  var root = document.getElementById('qz'), panel = document.getElementById('qp'), bar = document.getElementById('qbar'); if (!root) return;
   function row(a, L) {
     var p = st.picked[a.id], lock = L[a.id], child = parents(a).length;
     var h = '<div class="ad' + (child ? ' child' : '') + (lock ? ' lock' : '') + '"><label><input type="checkbox" data-pick="' + a.id + '"' + (p ? ' checked' : '') + (lock ? ' disabled' : '') + '>';
@@ -473,30 +480,29 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
     return h + '</div>';
   }
   var openCats = {};
-  function render(keepScroll) {
-    var body = root.querySelector('.qb'), top = body ? body.scrollTop : 0;
+  function render() {
     var L = locks(), q = st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    var h = '<div class="qh"><div><b>自己配看看</b><small>以下皆為原價，實際優惠請洽業務</small></div><button type="button" class="qx" data-close aria-label="關閉">✕</button></div><div class="qb"><div class="qin">';
-    h += '<h3>① 選車型</h3><div class="models">' + D.models.map(function (m) {
+    var h = '<h3>① 選車型</h3><div class="models">' + D.models.map(function (m) {
       return '<button type="button"' + (st.model === m.id ? ' class="on"' : '') + ' data-model="' + m.id + '">' + esc(m.name) + '<span>' + money(m.price) + ' 元</span></button>';
     }).join('') + '</div>';
-    h += '<h3>② 勾選配件</h3><input class="srch" type="search" placeholder="搜尋配件，例如：帆布、尾門、安卓" value="' + esc(st.q) + '" data-q>';
+    h += '<h3>② 勾選配件</h3><input class="srch" type="search" placeholder="搜尋配件，例如：帆布、尾門、安卓" value="' + esc(st.q) + '" data-q aria-label="搜尋配件">';
     D.cats.forEach(function (cat) {
       var list = D.addons.filter(function (a) { return a.cat === cat && visible(a); });
       if (q.length) list = list.filter(function (a) { var s = (cat + ' ' + a.name + ' ' + (a.desc || '')).toLowerCase(); return q.every(function (t) { return s.indexOf(t) >= 0; }); });
       if (!list.length) return;
-      // 下層（加購）緊接在上層後面
       var tops = list.filter(function (a) { return !parents(a).length; }), ordered = [];
       tops.forEach(function (a) { ordered.push(a); list.forEach(function (c) { if (parents(c).indexOf(a.id) >= 0) ordered.push(c); }); });
       list.forEach(function (c) { if (ordered.indexOf(c) < 0) ordered.push(c); });
       var n = ordered.filter(function (a) { return st.picked[a.id]; }).length;
       h += '<details data-cat="' + esc(cat) + '"' + (q.length || openCats[cat] ? ' open' : '') + '><summary>' + esc(cat) + (n ? '<em>' + n + '</em>' : '') + '</summary>' + ordered.map(function (a) { return row(a, L); }).join('') + '</details>';
     });
-    h += '</div></div>';
-    var n = Object.keys(st.picked).length;
-    h += '<div class="qf"><div class="tt">' + (st.model ? '' : '還沒選車型・') + '已選配件 ' + n + ' 項<b>原價合計 ' + money(total()) + ' 元</b></div><button type="button" data-copy' + (st.model || n ? '' : ' disabled') + '>複製詢價文字</button></div>';
     root.innerHTML = h;
-    if (keepScroll) root.querySelector('.qb').scrollTop = top;
+    renderPanel();
+  }
+  function renderPanel() {
+    var n = Object.keys(st.picked).length, has = st.model || n, txt = has ? text() : '先在左邊選車型、勾配件，這裡會即時產生詢價文字。';
+    panel.innerHTML = '<h3>詢價文字</h3><p class="hint">按「複製詢價文字」，貼到 LINE 傳給我，我再幫你算優惠。</p><textarea readonly aria-label="詢價文字">' + esc(txt) + '</textarea><div class="tot"><span>' + (st.model ? '' : '還沒選車型・') + '已選配件 ' + n + ' 項　原價合計</span><b>' + money(total()) + ' 元</b></div><div class="row"><button type="button" class="qbtn" data-copy' + (has ? '' : ' disabled') + '>複製詢價文字</button><a class="qbtn line" href="' + LINE + '" target="_blank" rel="noopener">開 LINE 傳給我</a></div>';
+    bar.innerHTML = '<div class="tt">已選 ' + n + ' 項<b>' + money(total()) + ' 元</b></div><button type="button" class="qbtn" data-copy' + (has ? '' : ' disabled') + '>複製詢價文字</button>';
   }
   function text() {
     var m = D.models.filter(function (x) { return x.id === st.model; })[0];
@@ -508,21 +514,22 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
       ids.forEach(function (a) {
         var p = st.picked[a.id], qty = p.qty || 1, name = a.name + (qty > 1 ? ' ×' + qty : '');
         t += '・' + name + '：' + (hasPrice(a) ? money(a.price * qty) + ' 元' : '另詢價') + '\n';
-        groupsOf(a).forEach(function (g) { if (p.opt[g.label]) t += '　' + g.label + '：' + p.opt[g.label] + '\n'; });
+        groupsOf(a).forEach(function (g) { t += '　' + g.label + '：' + (p.opt[g.label] || '（尚未選擇）') + '\n'; });
         if (!hasPrice(a)) ask++;
       });
     }
+    var lt = window.__loanText ? window.__loanText() : ''; if (lt) t += '\n' + lt + '\n';
     t += '\n原價合計：' + money(total()) + ' 元' + (ask ? '（另有 ' + ask + ' 項需詢價）' : '') + '\n（以上為網站原價，實際優惠請洽業務）';
     return t;
   }
-  function openText() {
+  function copyNow() {
+    if (!st.model && !Object.keys(st.picked).length) { toast('先選車型或勾幾樣配件'); return; }
     var miss = Object.keys(st.picked).filter(function (id) { return missing(id).length; });
     if (miss.length) { alertMiss(miss); return; }
-    tm.innerHTML = '<div class="bx"><b>詢價文字</b><p>複製後貼到 LINE 傳給我，我再幫你算優惠。</p><textarea readonly>' + esc(text()) + '</textarea><div class="row"><button type="button" class="g" data-tclose>返回</button><button type="button" data-tcopy>複製文字</button><a href="' + LINE + '" target="_blank" rel="noopener">開 LINE 傳給我</a></div></div>';
-    tm.classList.add('open');
+    copy(text());
   }
   function alertMiss(ids) {
-    var a = byId[ids[0]]; openCats[a.cat] = true; render(true);
+    var a = byId[ids[0]]; openCats[a.cat] = true; render();
     var el = root.querySelector('[data-pick="' + ids[0] + '"]'); if (el) el.closest('.ad').scrollIntoView({ block: 'center', behavior: 'smooth' });
     toast('「' + a.name + '」還沒選' + missing(ids[0]).join('、'));
   }
@@ -530,29 +537,58 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
   function copy(s) {
     function done() { toast('已複製，貼到 LINE 傳給我就可以了'); }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(done, fallback); else fallback();
-    function fallback() { var ta = tm.querySelector('textarea'); ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('請長按文字全選複製'); } ta.setAttribute('readonly', ''); }
+    function fallback() { var ta = panel.querySelector('textarea'); ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('請長按文字全選複製'); } ta.setAttribute('readonly', ''); }
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-open-quote]')) { render(); root.classList.add('open'); document.body.style.overflow = 'hidden'; } });
   root.addEventListener('toggle', function (e) { if (e.target.tagName === 'DETAILS' && !st.q) openCats[e.target.dataset.cat] = e.target.open; }, true);
-  root.addEventListener('input', function (e) { if (e.target.dataset.q === undefined) return; st.q = e.target.value; render(true); var s = root.querySelector('[data-q]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); });
+  root.addEventListener('input', function (e) { if (e.target.dataset.q === undefined) return; st.q = e.target.value; render(); var s = root.querySelector('[data-q]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); });
   root.addEventListener('change', function (e) {
     var id = e.target.dataset.pick; if (!id) return;
     if (e.target.checked) { var a = byId[id]; if (a.group) D.addons.forEach(function (x) { if (x.group === a.group && x.id !== id) delete st.picked[x.id]; }); st.picked[id] = { qty: 1, opt: {} }; }
     else delete st.picked[id];
-    prune(); render(true);
+    prune(); render();
   });
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.close !== undefined) { root.classList.remove('open'); document.body.style.overflow = ''; return; }
-    if (b.dataset.model) { st.model = st.model === b.dataset.model ? '' : b.dataset.model; render(true); return; }
-    if (b.dataset.opt) { st.picked[b.dataset.opt].opt[b.dataset.g] = b.dataset.v; render(true); return; }
-    if (b.dataset.qty) { var p = st.picked[b.dataset.qty]; p.qty = Math.max(1, Math.min(99, p.qty + Number(b.dataset.d))); render(true); return; }
-    if (b.dataset.copy !== undefined) openText();
+    if (b.dataset.model) { st.model = st.model === b.dataset.model ? '' : b.dataset.model; render(); return; }
+    if (b.dataset.opt) { st.picked[b.dataset.opt].opt[b.dataset.g] = b.dataset.v; render(); return; }
+    if (b.dataset.qty) { var p = st.picked[b.dataset.qty]; p.qty = Math.max(1, Math.min(99, p.qty + Number(b.dataset.d))); render(); return; }
   });
-  tm.addEventListener('click', function (e) {
-    if (e.target === tm || e.target.closest('[data-tclose]')) { tm.classList.remove('open'); return; }
-    if (e.target.closest('[data-tcopy]')) copy(text());
-  });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-copy]')) copyNow(); });
+  render();
+
+  // ===== 貸款試算（依專案表：A 專案 0%、B 專案年利率 5%，60／84 期；不顯示補貼金額）=====
+  var PLANS = [{ id: 'A', name: 'A 補貼利息專案', rate: 0, tag: '零利率', min: 50, max: 110 }, { id: 'B', name: 'B 低利率專案', rate: 5, tag: '年利率 5%', min: 50, max: 140 }];
+  var TERMS = [60, 84];
+  function pay(P, rate, n) { if (!rate) return Math.ceil(P / n); var r = rate / 1200; return Math.ceil(P * r / (1 - Math.pow(1 + r, -n))); }
+  window.__loanPay = pay;
+  var lnr = document.getElementById('lnr'), lnamt = document.getElementById('lnamt'), lnch = document.getElementById('lnchips');
+  function wanTxt(w) { return String(Math.round(w * 100) / 100); }
+  function renderLoan() {
+    var w = st.loan, P = Math.round(w * 10000);
+    lnch.innerHTML = [50, 60, 70, 80, 90, 100, 110, 120, 130, 140].map(function (v) { return '<button type="button" data-ln="' + v + '"' + (w === v ? ' class="on"' : '') + '>' + v + '</button>'; }).join('');
+    if (!(w > 0)) { lnr.innerHTML = '<div class="plan"><h3>等你輸入金額</h3><p class="ps">在左邊輸入貸款金額（萬），或點常用金額，這裡會同時顯示兩種專案、60 與 84 期的每月應繳。</p></div><p class="lnfine">試算依專案表利率計算，實際利率、月付與核貸結果以銀行審核為準。</p>'; return; }
+    var h = '<div class="lnout">';
+    PLANS.forEach(function (p) {
+      var out = w < p.min || w > p.max;
+      h += '<div class="plan' + (out ? ' off' : '') + '"><h3>' + p.name + '</h3><p class="ps"><b>' + p.tag + '</b>・貸款 ' + wanTxt(w) + ' 萬</p>' + (out ? '<div class="oor">專案表範圍為 ' + p.min + '–' + p.max + ' 萬，此金額僅供參考</div>' : '');
+      TERMS.forEach(function (n) {
+        var m = pay(P, p.rate, n), tot = m * n, it = Math.max(0, tot - P);
+        h += '<div class="pp"><div class="pl">' + n + ' 期（' + (n / 12) + ' 年）</div><div class="pm">' + money(m) + '<small>元／月</small></div><div class="pd">總繳 ' + money(tot) + ' 元' + (p.rate ? '・利息約 ' + money(it) + ' 元' : '・無利息') + '</div></div>';
+      });
+      h += '</div>';
+    });
+    lnr.innerHTML = h + '</div><p class="lnfine">試算依專案表利率計算，月付金額採進位至元；實際利率、月付與核貸結果以銀行審核為準，請以業務報價為準。</p>';
+  }
+  window.__loanText = function () {
+    var w = st.loan, P = Math.round(w * 10000); if (!(w > 0)) return '';
+    var lines = PLANS.filter(function (p) { return w >= p.min && w <= p.max; }).map(function (p) { return p.name + '（' + p.tag + '）：' + TERMS.map(function (n) { return n + ' 期每月 ' + money(pay(P, p.rate, n)) + ' 元'; }).join('、'); });
+    return lines.length ? '【貸款試算】貸款 ' + wanTxt(w) + ' 萬\n' + lines.join('\n') + '\n（試算僅供參考，以銀行核准為準）' : '';
+  };
+  function setLoan(w, fromInput) { st.loan = w > 0 ? w : 0; if (!fromInput) lnamt.value = st.loan ? wanTxt(st.loan) : ''; renderLoan(); renderPanel(); }
+  lnamt.addEventListener('input', function () { setLoan(parseFloat(lnamt.value), true); });
+  lnch.addEventListener('click', function (e) { var b = e.target.closest('[data-ln]'); if (b) setLoan(Number(b.dataset.ln)); });
+  document.getElementById('lnuse').addEventListener('click', function () { var t = total(); if (!t) { toast('先在上面選車型，才能帶入車價'); return; } setLoan(Math.min(500, Math.ceil(t / 10000))); });
+  renderLoan();
 })();
 
 </script>
