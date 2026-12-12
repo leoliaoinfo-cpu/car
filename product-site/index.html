@@ -171,6 +171,56 @@ footer .fine{font-size:12px;color:#8a929b;border-top:1px solid var(--bd);padding
 #lb .nv.p{left:10px}#lb .nv.n{right:10px}
 #lb .hint{text-align:center;color:var(--mute);font-size:12.5px;padding:8px 0 calc(14px + env(safe-area-inset-bottom))}
 
+
+/* ===== 自己配看看（勾選配件＋複製詢價文字，只有原價） ===== */
+#pt .qbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-family:inherit;font-size:16px;font-weight:800;padding:14px 10px;border-radius:10px;cursor:pointer}
+#pt .qbtn small{font-weight:500;color:var(--mute);font-size:13px}
+@media(min-width:720px){#pt .qbtn{max-width:420px}}
+#qz{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column}
+#qz.open{display:flex}
+#qz .qh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px calc(12px);padding-top:calc(12px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--bd)}
+#qz .qh b{font-size:18px}#qz .qh small{display:block;color:var(--mute);font-size:12.5px;font-weight:500}
+#qz .qx{width:40px;height:40px;border:1px solid var(--bd);border-radius:50%;background:#fff;font-size:18px;color:var(--ink);flex:none}
+#qz .qb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
+#qz .qin{max-width:760px;margin:0 auto}
+#qz h3{font-size:15px;margin:4px 0 10px;color:var(--ink)}
+#qz .models{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+#qz .models button{border:1px solid var(--bd);background:#fff;border-radius:8px;padding:10px 8px;text-align:left;font-family:inherit;color:var(--ink);font-size:14px;font-weight:700;line-height:1.35}
+#qz .models button span{display:block;font-weight:600;color:var(--mute);font-size:13px}
+#qz .models button.on{border-color:var(--ink);background:var(--ink);color:#fff}#qz .models button.on span{color:#d5d9de}
+#qz .srch{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;padding:11px 12px;font-size:16px;font-family:inherit;margin-bottom:10px;background:#fff}
+#qz details{background:#fff;border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;overflow:hidden}
+#qz summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;font-weight:800;font-size:15px;cursor:pointer}
+#qz summary::-webkit-details-marker{display:none}
+#qz summary:after{content:"＋";color:var(--mute);font-weight:500}#qz details[open] summary:after{content:"－"}
+#qz summary em{font-style:normal;margin-left:auto;margin-right:10px;background:var(--ink);color:#fff;font-size:12px;border-radius:10px;padding:1px 8px}
+#qz .ad{border-top:1px solid #edf0f3;padding:11px 14px}
+#qz .ad.child{padding-left:30px;background:#fafbfc}
+#qz .ad label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+#qz .ad input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+#qz .ad .nm{flex:1;font-size:14.5px;font-weight:700;line-height:1.4}
+#qz .ad .nm small{display:block;font-weight:400;color:var(--mute);font-size:12.5px;line-height:1.5;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#qz .ad .pr{font-size:14.5px;font-weight:800;white-space:nowrap}
+#qz .ad .pr.ask{color:var(--mute);font-weight:600;font-size:13px}
+#qz .ad.lock{opacity:.45}#qz .ad .lk{display:block;font-size:12px;color:var(--mute);margin:4px 0 0 30px}
+#qz .ch{margin:8px 0 0 30px}#qz .ch p{margin:0 0 6px;font-size:12.5px;color:var(--mute)}#qz .ch p.need{color:var(--ac);font-weight:700}
+#qz .ch button{border:1px solid var(--bd);background:#fff;border-radius:16px;padding:6px 12px;margin:0 6px 6px 0;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink)}
+#qz .ch button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+#qz .qty{display:flex;align-items:center;gap:8px;margin:8px 0 0 30px;font-size:13.5px}
+#qz .qty button{width:32px;height:32px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:18px;color:var(--ink)}
+#qz .qf{background:#fff;border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+#qz .qf .tt{flex:1;line-height:1.3;font-size:13px;color:var(--mute)}#qz .qf .tt b{display:block;font-size:19px;color:var(--ink)}
+#qz .qf button{border:0;border-radius:10px;background:var(--ink);color:#fff;font-family:inherit;font-weight:800;font-size:15.5px;padding:13px 16px}
+#qz .qf button:disabled{opacity:.4}
+#qt{display:none;position:fixed;inset:0;z-index:45;background:rgba(20,22,24,.55);align-items:flex-end;justify-content:center}
+#qt.open{display:flex}
+#qt .bx{background:#fff;width:100%;max-width:620px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:90vh;display:flex;flex-direction:column}
+@media(min-width:720px){#qt{align-items:center}#qt .bx{border-radius:16px}}
+#qt .bx b{font-size:17px}#qt .bx p{margin:4px 0 10px;color:var(--mute);font-size:13px}
+#qt textarea{flex:1;min-height:260px;width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;padding:12px;font-size:15px;line-height:1.6;font-family:inherit;background:var(--bg);resize:vertical}
+#qt .row{display:flex;gap:8px;margin-top:12px}
+#qt .row a,#qt .row button{flex:1;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:13px 8px;font-family:inherit;font-weight:800;font-size:15.5px;text-decoration:none;color:#fff;background:var(--ink)}
+#qt .row a{background:var(--line)}#qt .row button.g{flex:0 0 auto;background:#eef0f3;color:var(--ink);padding:13px 16px}
 /* ===== 後台（?edit）===== */
 #bar{display:none;position:sticky;top:0;z-index:15;background:#fff;color:#111;padding:10px 12px;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--bd)}
 body.edit #bar{display:flex}body.edit nav,body.edit #call,body.edit #contact,body.edit .hero,body.edit .topbar,body.edit #pt,body.edit footer{display:none}
@@ -267,6 +317,7 @@ GitHub 權杖（token）
 <div id="lb"><div class="top"><span id="lb-t"></span><button class="x" id="lb-x" aria-label="關閉">✕</button></div><div class="stage"><button class="nv p" id="lb-p" aria-label="上一張">‹</button><img id="lb-i" alt=""><button class="nv n" id="lb-n" aria-label="下一張">›</button></div><div class="hint">兩指可縮放・點 ✕ 關閉</div></div>
 <script src="sortable.min.js"></script>
 <script src="pannellum.js"></script>
+<script src="quote-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
