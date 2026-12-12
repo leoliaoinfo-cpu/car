@@ -54,17 +54,17 @@ nav.main a:hover{color:var(--ink);border-bottom-color:var(--ink)}
 .hero{padding:clamp(40px,7vw,96px) 0 clamp(48px,7vw,88px)}
 .hero .g{display:grid;gap:44px;align-items:center}
 
-.hero h1{font-size:clamp(32px,5.6vw,60px);line-height:1.25;margin:18px 0 22px;letter-spacing:.03em}
+.hero h1{font-size:clamp(27px,6.2vw,72px);line-height:1.25;margin:18px 0 22px;letter-spacing:.03em}
 .hero h1 span{display:block}.hero h1 em{font-style:normal;color:var(--red)}
-.hero .g>div{max-width:760px}.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:34em;margin:0 0 32px}
+.hero{text-align:center;background:linear-gradient(180deg,#fff 0,var(--bg) 100%)}.hero .eyebrow{justify-content:center}.hero .btns{justify-content:center}.hero p.lead{margin-left:auto;margin-right:auto;max-width:26em;text-wrap:balance}.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:34em;margin:0 0 32px}
 .btns{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:2px;font-size:15.5px;font-weight:600;letter-spacing:.06em;text-decoration:none;border:1px solid var(--ink);transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease)}
 .btn.p{background:var(--ink);color:#fff}.btn.p:hover{background:#000;transform:translateY(-1px)}
 .btn.s{background:transparent;color:var(--ink)}.btn.s:hover{background:var(--ink);color:#fff}
 @media(max-width:560px){.btns .btn{flex:1 1 100%}}
 .btn svg{width:18px;height:18px;transition:transform .25s var(--ease)}.btn:hover svg{transform:translateX(3px)}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,220px));margin:44px 0 0;padding:26px 0 0;list-style:none;border-top:1px solid var(--line)}
-.facts li{padding-right:14px}.facts li+li{padding-left:18px;border-left:1px solid var(--line2)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);margin:56px 0 0;padding:0;list-style:none;border:1px solid var(--line);background:#fff;text-align:center}
+.facts li{padding:26px 10px}.facts li+li{border-left:1px solid var(--line2)}@media(max-width:700px){.facts{grid-template-columns:1fr 1fr}.facts li:nth-child(3){border-left:0}.facts li:nth-child(n+3){border-top:1px solid var(--line2)}}
 .facts b{display:block;font-family:var(--serif);font-size:clamp(22px,2.7vw,32px);line-height:1.15;font-weight:700;white-space:nowrap}
 .facts u{font-family:var(--sans);font-size:15px;font-weight:600;text-decoration:none;margin-left:5px}.facts span{display:block;font-size:12.5px;color:var(--mute);margin-top:6px;letter-spacing:.04em}
 .vr{position:relative}
@@ -254,7 +254,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,25
 <section class="hero"><div class="wrap g">
   <div>
     <div class="eyebrow rv"><b>KIA</b>商用車彰化區總代理</div>
-    <h1 class="rv"><span>為工作而生的</span><span>原廠卡旺，</span><span>為你的行業<em>量身改裝</em>。</span></h1>
+    <h1 class="rv"><span>為工作而生的原廠卡旺，</span><span>為你的行業<em>量身改裝</em>。</span></h1>
     <p class="lead rv">2027 年式 K2500 全車系，加上原廠專業改裝與客製。選車、配備、改裝，一個窗口完成。</p>
     <div class="btns rv">
       <a class="btn p" href="#configure">自己配看看<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
@@ -262,7 +262,9 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,25
     </div>
     <ul class="facts rv" aria-label="重點">
       <li><b>3<u>種</u></b><span>車廂款式</span></li>
-      <li><b>2WD / 4WD</b><span>手排・自排</span></li>
+      <li><b>2WD / 4WD</b><span>驅動方式</span></li>
+      <li><b>手排 / 自排</b><span>變速選擇</span></li>
+      <li><b>81.8<u>萬起</u></b><span>2027 年式 K2500</span></li>
     </ul>
   </div>
 </div></section>
