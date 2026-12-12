@@ -46,26 +46,27 @@ header.top.sc{border-bottom-color:var(--line2);background:rgba(245,246,248,.95)}
 nav.main{display:flex;gap:30px}
 nav.main a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--ink2);padding:6px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
 nav.main a:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.hcta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--ink);color:#fff;text-decoration:none;font-size:14.5px;font-weight:700;letter-spacing:.04em;border-radius:2px;white-space:nowrap;transition:background .2s}.hcta:hover{background:#000}@media(max-width:860px){.bar{gap:8px}.hcta{margin-left:auto;padding:0 14px;font-size:14px}.menu{margin-left:0}}
 .menu{display:none;border:0;background:none;width:44px;height:44px;margin-right:-10px;color:var(--ink)}
 .menu svg{width:24px;height:24px}
 @media(max-width:860px){nav.main{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line2);padding:6px var(--pad) 14px}
  nav.main.open{display:flex}nav.main a{padding:14px 0;border-bottom:1px solid var(--line2);font-size:16px}.menu{display:block}}
 
 /* 首屏 */
-.hero{padding:clamp(40px,7vw,96px) 0 clamp(48px,7vw,88px)}
+.hero{padding:clamp(28px,4.5vw,56px) 0 clamp(48px,6vw,80px)}
 .hero .g{display:grid;gap:44px;align-items:center}
 
-.hero h1{font-size:clamp(27px,6.2vw,72px);line-height:1.25;margin:18px 0 22px;letter-spacing:.03em}
+.hero h1{font-size:clamp(27px,5vw,60px);line-height:1.25;margin:18px 0 22px;letter-spacing:.03em}
 .hero h1 span{display:block}.hero h1 em{font-style:normal;color:var(--red)}
-.hero{text-align:center;background:linear-gradient(180deg,#fff 0,var(--bg) 100%)}.hero .eyebrow{justify-content:center}.hero .btns{justify-content:center}.hero p.lead{margin-left:auto;margin-right:auto;max-width:26em;text-wrap:balance}.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:34em;margin:0 0 32px}
+.hero{text-align:center;background:linear-gradient(180deg,#fff 0,var(--bg) 100%)}.hero .eyebrow{justify-content:center}.hero .btns{justify-content:center}.hero p.lead{margin-left:auto;margin-right:auto;max-width:40em;margin-bottom:26px}.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:40em;margin:0 auto 26px}
 .btns{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:2px;font-size:15.5px;font-weight:600;letter-spacing:.06em;text-decoration:none;border:1px solid var(--ink);transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease)}
 .btn.p{background:var(--ink);color:#fff}.btn.p:hover{background:#000;transform:translateY(-1px)}
 .btn.s{background:transparent;color:var(--ink)}.btn.s:hover{background:var(--ink);color:#fff}
 @media(max-width:560px){.btns .btn{flex:1 1 100%}}
 .btn svg{width:18px;height:18px;transition:transform .25s var(--ease)}.btn:hover svg{transform:translateX(3px)}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);margin:56px 0 0;padding:0;list-style:none;border:1px solid var(--line);background:#fff;text-align:center}
-.facts li{padding:26px 10px}.facts li+li{border-left:1px solid var(--line2)}@media(max-width:700px){.facts{grid-template-columns:1fr 1fr}.facts li:nth-child(3){border-left:0}.facts li:nth-child(n+3){border-top:1px solid var(--line2)}}
+.stage{max-width:1000px;margin:36px auto 0;border:1px solid var(--line);background:#fff;box-shadow:0 34px 64px -36px rgba(30,41,59,.45)}.stage img{display:block;width:100%;height:auto}.facts{position:relative;z-index:2;max-width:900px;margin:-44px auto 0;box-shadow:0 18px 40px -22px rgba(30,41,59,.35);display:grid;grid-template-columns:repeat(4,1fr);padding:0;list-style:none;border:1px solid var(--line);background:#fff;text-align:center}
+.facts li{padding:26px 10px}.facts li+li{border-left:1px solid var(--line2)}@media(max-width:700px){.facts{grid-template-columns:1fr 1fr;margin:12px 0 0}.facts li:nth-child(3){border-left:0}.facts li:nth-child(n+3){border-top:1px solid var(--line2)}}
 .facts b{display:block;font-family:var(--serif);font-size:clamp(22px,2.7vw,32px);line-height:1.15;font-weight:700;white-space:nowrap}
 .facts u{font-family:var(--sans);font-size:15px;font-weight:600;text-decoration:none;margin-left:5px}.facts span{display:block;font-size:13px;color:var(--mute);margin-top:6px;letter-spacing:.04em}
 .vr{position:relative}
@@ -249,6 +250,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
   <nav class="main" id="nav" aria-label="主選單">
     <a href="#models">原廠新車</a><a href="#tuning">專業改裝</a><a href="#configure">自己配</a><a href="#inside">車內 360°</a><a href="#contact">聯絡</a>
   </nav>
+  <a class="hcta" href="#configure">自己配看看</a>
   <button class="menu" id="menu" aria-label="開啟選單" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
 </div></header>
 
@@ -262,6 +264,7 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);fon
       <a class="btn p" href="#configure">自己配看看<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn s" href="#models">查看 2027 價格</a>
     </div>
+    <div class="stage rv"><img src="img/hero-truck.webp" alt="卡旺貨車雙廂配置示意" width="1082" height="490" fetchpriority="high"></div>
     <ul class="facts rv" aria-label="重點">
       <li><b>3<u>種</u></b><span>車廂款式</span></li>
       <li><b>2WD / 4WD</b><span>驅動方式</span></li>
