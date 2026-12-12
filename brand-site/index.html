@@ -11,31 +11,32 @@
 <meta property="og:image" content="img/flag-double.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600;700&family=Noto+Serif+TC:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="pannellum.css">
 <style>
 :root{
-  --bg:#FAFAF9;--bg2:#F1EFEC;--card:#fff;--ink:#1C1917;--ink2:#44403C;--mute:#57534E;--line:#D6D3D1;--line2:#E7E5E4;
+  --bg:#F5F6F8;--bg2:#EBEEF2;--card:#fff;--ink:#1E2022;--ink2:#3A3F45;--mute:#59616A;--line:#CDD3DA;--line2:#DCE1E7;
   --red:#C8232C;--green:#05B34C;--gold:#A16207;
-  --serif:"Cormorant","Noto Serif TC","Songti TC","Source Han Serif TC",Georgia,serif;
-  --zh:"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",serif;
+  --num:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --serif:var(--num);
+  --zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --w:1200px;--pad:clamp(20px,5vw,56px);--ease:cubic-bezier(.22,.61,.36,1);
 }
 *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+body{font-variant-numeric:lining-nums;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}a{color:inherit}
 button{font-family:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
 .wrap{max-width:var(--w);margin:0 auto;padding:0 var(--pad)}
 .eyebrow{font-size:12.5px;letter-spacing:.22em;font-weight:600;color:var(--mute);text-transform:uppercase}
 .eyebrow b{color:var(--red);font-weight:700;margin-right:10px}
-h1,h2,h3{font-family:var(--zh);font-weight:700;margin:0;letter-spacing:.02em;line-height:1.3}
+h1,h2,h3{font-family:var(--zh);font-weight:900;margin:0;letter-spacing:.02em;line-height:1.3}
 .skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;z-index:99}.skip:focus{left:8px}
 
 /* 頁首 */
 header.top{position:sticky;top:0;z-index:30;background:rgba(250,250,249,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .3s,background .3s;padding-top:env(safe-area-inset-top)}
-header.top.sc{border-bottom-color:var(--line2);background:rgba(250,250,249,.95)}
+header.top.sc{border-bottom-color:var(--line2);background:rgba(245,246,248,.95)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:20px;height:68px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
 .brand .mk{width:36px;height:36px;flex:none;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--zh);font-weight:700;font-size:19px;position:relative}.brand .mk:after{content:"";position:absolute;right:0;bottom:0;width:7px;height:7px;background:var(--red)}
@@ -52,19 +53,19 @@ nav.main a:hover{color:var(--ink);border-bottom-color:var(--ink)}
 /* 首屏 */
 .hero{padding:clamp(40px,7vw,96px) 0 clamp(48px,7vw,88px)}
 .hero .g{display:grid;gap:44px;align-items:center}
-@media(min-width:960px){.hero .g{grid-template-columns:1.05fr 1fr;gap:72px}}
+
 .hero h1{font-size:clamp(32px,5.6vw,60px);line-height:1.25;margin:18px 0 22px;letter-spacing:.03em}
 .hero h1 span{display:block}.hero h1 em{font-style:normal;color:var(--red)}
-.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:34em;margin:0 0 32px}
+.hero .g>div{max-width:760px}.hero p.lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink2);max-width:34em;margin:0 0 32px}
 .btns{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:2px;font-size:15.5px;font-weight:600;letter-spacing:.06em;text-decoration:none;border:1px solid var(--ink);transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease)}
 .btn.p{background:var(--ink);color:#fff}.btn.p:hover{background:#000;transform:translateY(-1px)}
 .btn.s{background:transparent;color:var(--ink)}.btn.s:hover{background:var(--ink);color:#fff}
 @media(max-width:560px){.btns .btn{flex:1 1 100%}}
 .btn svg{width:18px;height:18px;transition:transform .25s var(--ease)}.btn:hover svg{transform:translateX(3px)}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);margin:44px 0 0;padding:26px 0 0;list-style:none;border-top:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,220px));margin:44px 0 0;padding:26px 0 0;list-style:none;border-top:1px solid var(--line)}
 .facts li{padding-right:14px}.facts li+li{padding-left:18px;border-left:1px solid var(--line2)}
-.facts b{display:block;font-family:var(--serif);font-size:clamp(22px,2.7vw,32px);line-height:1.15;font-weight:600;white-space:nowrap}
+.facts b{display:block;font-family:var(--serif);font-size:clamp(22px,2.7vw,32px);line-height:1.15;font-weight:700;white-space:nowrap}
 .facts u{font-family:var(--sans);font-size:15px;font-weight:600;text-decoration:none;margin-left:5px}.facts span{display:block;font-size:12.5px;color:var(--mute);margin-top:6px;letter-spacing:.04em}
 .vr{position:relative}
 .vr .frame{position:relative;aspect-ratio:4/5;background:var(--bg2);overflow:hidden;box-shadow:0 30px 60px -30px rgba(28,25,23,.35)}
@@ -96,11 +97,11 @@ section{scroll-margin-top:70px}
 .model .n{font-family:var(--serif);font-size:15px;letter-spacing:.2em;color:var(--mute)}
 .model h3{font-size:26px}
 .model .sub{margin:-8px 0 0;color:var(--mute);font-size:14px}
-.model .pr{font-family:var(--serif);font-size:clamp(54px,7vw,72px);line-height:1;font-weight:600;letter-spacing:-.01em}
+.model .pr{font-family:var(--num);font-size:clamp(52px,6.6vw,68px);line-height:1;font-weight:700;letter-spacing:-.02em}
 .model .pr small{font-family:var(--sans);font-size:15px;letter-spacing:.08em;font-weight:500;margin-left:6px;color:var(--mute)}
 .model dl{margin:0;border-top:1px solid var(--line2)}
 .model dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);font-size:15px}
-.model dt{color:var(--ink2)}.model dd{margin:0;font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.3}
+.model dt{color:var(--ink2)}.model dd{margin:0;font-family:var(--num);font-size:20px;font-weight:700;line-height:1.3}
 .model dd small{font-family:var(--sans);font-size:12.5px;color:var(--mute);font-weight:400;margin-left:2px}
 .model.hl:before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;background:var(--red)}
 
@@ -262,10 +263,8 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,25
     <ul class="facts rv" aria-label="重點">
       <li><b>3<u>種</u></b><span>車廂款式</span></li>
       <li><b>2WD / 4WD</b><span>手排・自排</span></li>
-      <li><b>9<u>項</u></b><span>原廠改裝</span></li>
     </ul>
   </div>
-  <div class="vr rv"><div class="frame"><div id="pano0" role="img" aria-label="卡旺車內 360 度實景，可拖曳旋轉"></div><div class="tag"><i></i>車內實景 360°・拖曳旋轉</div></div></div>
 </div></section>
 
 <section class="sec" id="models"><div class="wrap">
@@ -289,12 +288,6 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,25
 
 <section class="sec alt" id="tuning"><div class="wrap">
   <div class="shd"><div><div class="eyebrow rv"><b>02</b>原廠專業改裝</div><h2 class="rv">依你的工作，<br>把車做到剛好</h2></div><p class="rv">從車斗到底盤、從燈光到影音，原廠專業改裝與客製一次到位。</p></div>
-  <ul class="svc rv">
-    <li><i>01</i>電動尾門</li><li><i>02</i>客製帆布</li><li><i>03</i>廂體製作</li>
-    <li><i>04</i>車體打造</li><li><i>05</i>冷凍冷藏</li><li><i>06</i>電動歐翼</li>
-    <li><i>07</i>避震改裝</li><li><i>08</i>配件開發</li><li><i>09</i>露營廂體</li>
-  </ul>
-
   <div class="sub-h">改裝配件目錄</div>
   <div class="rail" id="rail">
     <figure class="pic" data-zoom><div class="ph"><img src="img/lights.jpg" alt="燈光" loading="lazy"></div><figcaption>燈光<span>放大</span></figcaption></figure>
@@ -390,7 +383,6 @@ footer .fp{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,25
   // 360
   var PANOS = [['大單廂', 'img/pano-cab.jpg'], ['雙廂前座', 'img/pano-double-front.jpg'], ['雙廂後座', 'img/pano-double-rear.jpg']];
   if (window.pannellum) {
-    window.pannellum.viewer('pano0', { type: 'equirectangular', panorama: PANOS[0][1], autoLoad: true, autoRotate: -3, showControls: false, hfov: 105, compass: false, mouseZoom: false });
     var pv = null, tabs = $('#panotabs');
     function show(i) {
       if (pv) pv.destroy();
