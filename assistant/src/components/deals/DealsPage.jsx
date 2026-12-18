@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { revenueSummary, dealRevenue } from '../../utils/revenue';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
 import { FIELD_COLORS, formatMoney, sumDeals } from '../../utils/crm';
@@ -355,6 +356,18 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                 <SummaryMetric label="預估總收益（已含三管道）"
                   value={payrollData.pendingProfitKnown ? payrollData.pendingProfit : null} tone="ok" />
               </div>
+              {(() => { const r = revenueSummary(payrollData.pendingRows.map((row) => row.deal)); return (
+                <div className="mt-3 rounded-lg border border-bdr bg-s1 px-3 py-2">
+                  <p className="text-xs font-bold text-ink">營業額（待交車 {r.count} 台，成交金額已扣優惠、贈品不算）</p>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    <SummaryMetric label="成交總額" value={r.total} tone="ink" />
+                    <SummaryMetric label="其中車價" value={r.vehicle} tone="ink" />
+                    <SummaryMetric label="其中特仕版" value={r.pkg1} tone="ink" />
+                    <SummaryMetric label="扣掉車價、特仕版後" value={r.others} tone="accent" />
+                  </div>
+                  {r.missingQuote > 0 && <p className="mt-1 text-[11px] text-warn">有 {r.missingQuote} 台沒有成交報價，車價與特仕版拆不出來，整筆算在「扣掉後」。</p>}
+                </div>
+              ); })()}
             </div>
             <div className="mt-3 space-y-2">
               {payrollData.pendingRows.length === 0 && <p className="text-xs text-ink-3">目前沒有待交車的購車案件。</p>}
@@ -366,6 +379,7 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
                     <span>利潤（扣折扣後）<b className={profit == null ? 'text-ink-3' : profit < 0 ? 'text-danger' : 'text-ok'}>
                       {profit == null ? '待補成本' : `NT$ ${formatMoney(profit)}`}{profit != null && !complete ? '（成本未齊）' : ''}</b></span>
                   </div>
+                  {(() => { const r = dealRevenue(deal); return <p className="mt-1 text-ink-3">營業額 <b className="text-ink">NT$ {formatMoney(r.total)}</b>・扣車價、特仕版後 <b className="text-accent">NT$ {formatMoney(r.others)}</b></p>; })()}
                   <ExtraIncomeEditor key={JSON.stringify(record?.extraIncome || {})} extra={record?.extraIncome} disabled={!record} onSave={(x) => saveExtraIncome(deal, record, x)} />
                 </div>
               ))}
