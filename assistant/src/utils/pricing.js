@@ -2,7 +2,7 @@
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 
-const COST_CATALOG_VERSION = 33;
+const COST_CATALOG_VERSION = 34;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -280,6 +280,8 @@ const V29_ADDON_COSTS = { 'qa-dual-fast-charger': { cost: 1580 } };
 const V32_FILL_ADDON_COSTS = { 'qa-pkg1-film-upgrade': { cost: 7000 } };
 // 順風板烤漆（使用者 2026-12-11：售價 2,500、成本 2,500）
 const V33_FILL_ADDON_COSTS = { 'qa-paint-deflector': { cost: 2500 } };
+// 倒車雷達成本 3,000 → 2,000（使用者 2026-12-23 指定，升級時直接覆蓋）
+const V34_ADDON_COSTS = { 'qa-reverse-radar': { cost: 2000 } };
 const V31_FILL_ADDON_COSTS = { 'qa-film-michelin-front': { cost: 7000 } };
 const V30_FILL_ADDON_COSTS = {
   'qa-tier-entry': { cost: 40000 }, // 特仕版 11,000＋安全科技版 29,000
@@ -324,6 +326,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V31_FILL_ADDON_COSTS,
   ...V32_FILL_ADDON_COSTS,
   ...V33_FILL_ADDON_COSTS,
+  ...V34_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -798,6 +801,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 22 ? V22_ADDON_COSTS : {}),
     ...(row && previousVersion < 26 ? V26_ADDON_COSTS : {}),
     ...(row && previousVersion < 29 ? V29_ADDON_COSTS : {}),
+    ...(row && previousVersion < 34 ? V34_ADDON_COSTS : {}),
   };
   const migratedAddons = row && previousVersion < 7 ? migrateV7Costs(versionedAddons) : versionedAddons;
   return {

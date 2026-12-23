@@ -1539,12 +1539,6 @@ test('通用的「貨斗橡膠底板」已刪除：預設選單沒有，舊選�
   assert.equal(old.filter((a) => a.id.startsWith('qa-floor-rubber-')).length, 6);
 });
 
-test('倒車雷達成本 3,000：新成本表有、舊成本表升級補上、手填過的不蓋', () => {
-  assert.equal(normalizeCostCatalog(null).addons['qa-reverse-radar'].cost, 3000);
-  assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: {} }).addons['qa-reverse-radar'].cost, 3000);
-  assert.equal(normalizeCostCatalog({ version: 26, models: {}, addons: { 'qa-reverse-radar': { cost: 2800 } } }).addons['qa-reverse-radar'].cost, 2800);
-});
-
 test('米其林變色膜前擋與特仕版升級（2026-12-10）', () => {
   const a = (id) => DEFAULT_QUOTE_PRESETS.addons.find((x) => x.id === id);
   const film = a('qa-film-michelin-front');
@@ -1568,4 +1562,10 @@ test('順風板烤漆 售價 2500、成本 2500，舊選單會補上', () => {
   assert.deepEqual({ cat: item.cat, name: item.name, price: item.price }, { cat: '烤漆周邊', name: '順風板烤漆', price: 2500 });
   assert.equal(normalizeCostCatalog(null).addons['qa-paint-deflector'].cost, 2500);
   assert.equal(normalizeCostCatalog({ version: 32, addons: {} }).addons['qa-paint-deflector'].cost, 2500);
+});
+
+test('倒車雷達成本 2,000（v34 覆蓋舊的 3,000）', () => {
+  assert.equal(normalizeCostCatalog(null).addons['qa-reverse-radar'].cost, 2000);
+  assert.equal(normalizeCostCatalog({ version: 33, addons: { 'qa-reverse-radar': { cost: 3000 } } }).addons['qa-reverse-radar'].cost, 2000);
+  assert.equal(normalizeCostCatalog({ version: 34, addons: { 'qa-reverse-radar': { cost: 2500 } } }).addons['qa-reverse-radar'].cost, 2500);
 });
