@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import {
-  buildDayOccasionRows, buildWorkQueue, findDealForCase, getCaseLastTouchedAt, getCasePipelineStageId, STALE_CASE_DAYS,
+  buildDayOccasionRows, buildWorkQueue, findDealForCase, getCaseLastTouchedAt, getCasePipelineStageId, SALES_ONLY_SOURCES, STALE_CASE_DAYS,
 } from './cases.js';
 
 /** 案件列表用的白話階段（不改資料裡的階段代號）。 */
@@ -64,7 +64,9 @@ export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = 
   const completed = !closed && (stageId === 'completed' || item?.status === 'completed');
   const contactDays = item?.lastContactAt && dayjs(item.lastContactAt).isValid() ? Math.max(0, dayDiff(item.lastContactAt, now)) : null;
   const createdDays = item?.createdAt && dayjs(item.createdAt).isValid() ? Math.max(0, dayDiff(item.createdAt, now)) : null;
-  const followUpIn = item?.nextFollowUpDate && dayjs(item.nextFollowUpDate).isValid() ? dayDiff(now, item.nextFollowUpDate) : null;
+  // 已訂車又還有交車／配件工作：賣車階段的追蹤日不算數（跟「今天」同一條規則，使用者 2026-12-23）
+  const deliveryMode = Boolean(deal) && !completed && !closed && queue.some((row) => row.caseId === item?.id && !SALES_ONLY_SOURCES.includes(row.sourceType));
+  const followUpIn = !deliveryMode && item?.nextFollowUpDate && dayjs(item.nextFollowUpDate).isValid() ? dayDiff(now, item.nextFollowUpDate) : null;
 
   const quoteIds = new Set(item?.quoteIds || []);
   const quoteDates = quotes
@@ -82,7 +84,7 @@ export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = 
   const touchedAt = getCaseLastTouchedAt(item);
   const idleDays = touchedAt ? Math.max(0, dayDiff(touchedAt, now)) : null;
   const hasDatedWork = queue.some((row) => row.caseId === item?.id && row.due && row.sourceType !== 'case-stale');
-  const stale = !closed && !completed && !item?.nextFollowUpDate && !hasDatedWork && idleDays != null && idleDays >= STALE_CASE_DAYS;
+  const stale = !closed && !completed && !deliveryMode && !item?.nextFollowUpDate && !hasDatedWork && idleDays != null && idleDays >= STALE_CASE_DAYS;
   const overdueDays = !closed && !completed && followUpIn != null && followUpIn < 0 ? -followUpIn : 0;
 
   // 排序：逾期（越久越前）→ 太久沒追 → 今天要追 → 之後要追（近的在前）→ 沒排日期 → 已交車。
@@ -99,7 +101,7 @@ export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = 
     // 只有已交車的案件才能歸檔（使用者自己按「歸到已交車」）；成交、等車、改裝、等客人牽車這些階段不能移出全部
     filed: completed && Boolean(item?.filedAt),
     contactDays, createdDays, followUpIn, overdueDays, quoteOutstanding, quoteDays, quoteUnanswered,
-    stale, idleDays, rank,
+    stale, idleDays, rank, deliveryMode,
   };
 }
 
@@ -113,7 +115,7 @@ export function caseStagePill(item, tracking) {
 export function caseTrackingParts(item, tracking) {
   const parts = [{ key: 'stage', text: tracking.stageLabel }];
   if (tracking.closed) return [{ key: 'stage', text: `不追蹤${item?.closedReason ? `・${item.closedReason}` : ''}` }];
-  if (tracking.completed) return parts;
+  if (tracking.completed || tracking.deliveryMode) return parts;
   if (tracking.contactDays != null) parts.push({ key: 'contact', text: tracking.contactDays === 0 ? '今天聯絡過' : `${tracking.contactDays} 天沒聯絡` });
   else parts.push({ key: 'contact', text: tracking.createdDays ? `建立 ${tracking.createdDays} 天還沒聯絡` : '還沒聯絡' });
   if (tracking.overdueDays) parts.push({ key: 'follow', tone: 'danger', text: `該追了（逾期 ${tracking.overdueDays} 天）` });

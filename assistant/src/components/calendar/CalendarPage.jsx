@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useApp } from '../../context';
-import { buildWorkQueue } from '../../utils/cases';
+import { buildWorkQueue, dropSalesRowsForWon } from '../../utils/cases';
 import { buildAgendaByDate } from '../../utils/tracking';
 import { today } from '../../utils/date';
 import { downloadICS } from '../../utils/ics';
@@ -24,7 +24,7 @@ export default function CalendarPage({ onOpenClient, onOpenCase, embedded = fals
   const [eventModal, setEventModal] = useState(null); // null | {date} 新增 | event 物件 編輯
   const [exportMsg, setExportMsg] = useState('');
 
-  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
+  const queue = useMemo(() => dropSalesRowsForWon(buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts })), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
 
   // 月曆格子：從該月第一週的週一到最後一週的週日
   const weeks = useMemo(() => {

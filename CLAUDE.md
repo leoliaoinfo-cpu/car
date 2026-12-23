@@ -29,14 +29,14 @@ npm ci
 npm run dev                      # 開發
 npm run build                    # 產出 dist/index.html（交付物）
 npm run preview -- --port 4173   # 預覽（測試用）
-node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 344 項全過）
+node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script；目前 347 項全過）
 ```
 - 端對端：`assistant/e2e/stock-flow.mjs`（需 `playwright-core`，先 preview；見檔頭說明）。完整驗證流程見 `.claude/skills/verify/SKILL.md`。
 - 測試資料庫名 `car_sales_assistant_v1`；測試前請自行 seed 或清空，**不要碰使用者真實資料**。
 
 ## 4. 架構速覽
 
-- **導覽**（`src/App.jsx`，階段 1 已改）：底部／桌面頂部 今天（key `work`）/ 案件 / 報價 / 客戶（定義在 `Header.jsx` 的 `MAIN_TABS`）；右上 🔎搜尋、🧰工具（`ToolsSheet.jsx`：業績與成本、車高試算、產品型錄、K2500 規格、廠商名冊）、⚙設定。「更多」頁與客戶接待已移除（程式於 2026-11-18 刪除，資料表 `receptionSessions` 保留）；浮動鈕只剩 ＋（新增客戶／案件／報價）；⏱ 膠囊與計時提醒新增入口已移除（到期的舊提醒仍會跳出確認）。
+- **導覽**（`src/App.jsx`，階段 1 已改）：底部／桌面頂部 今天（key `work`）/ 案件 / 報價 / 交車（key `delivery`；客戶頁 2026-12-23 收進工具「客戶名單」，key 仍是 `crm`）（定義在 `Header.jsx` 的 `MAIN_TABS`）；右上 🔎搜尋、🧰工具（`ToolsSheet.jsx`：業績與成本、車高試算、產品型錄、K2500 規格、廠商名冊）、⚙設定。「更多」頁與客戶接待已移除（程式於 2026-11-18 刪除，資料表 `receptionSessions` 保留）；浮動鈕只剩 ＋（新增客戶／案件／報價）；⏱ 膠囊與計時提醒新增入口已移除（到期的舊提醒仍會跳出確認）。
 - **`src/context.jsx`**：全域狀態與所有存取（saveDeal、confirmQuoteDeal、deleteClient…），改資料一律走這裡，別在元件裡直接寫 DB（照片除外）。
 - **`src/db.js`**：IndexedDB（idb），目前 **DB v12**，stores：clients cats stages customFields journalEntries archivedJournal salaryMonths timers timerHistory settings deals dealFields tasks tombstones events photos pricingRecords quoteDrafts receptionSessions suppliers cases workItems activities。所有 `put` 自動蓋 `_ts`、`delete` 自動寫墓碑供同步。
 - **`src/storageKeys.js`**：所有儲存名稱的唯一來源，**一律帶專屬前綴**（見 §6 儲存隔離）。
@@ -58,6 +58,13 @@ node --test $(find src -name '*.test.js')   # 單元測試（無 npm test script
 - **停售配件刪除（2026-12-10，使用者：「沒有賣了」）**：報價選單刪掉「DR 車尾後防撞桿（紅光）`qa-rear-dr`」「煞車劃線碟＋競技來令片 `qa-brake-kit`」（**車尾後防撞桿 `qa-rear` 同日使用者說「車尾防撞鋼樑還有賣、不該刪」，已恢復，在 `SUPPLIER_SHEET_ADDONS`，舊選單升級會補回，型錄版本 v80；2027 清單叫「車尾防撞鋼樑（2WD專用）」，系統名稱仍是「車尾後防撞桿」**）；舊選單升級時自動拿掉（`crm.js` 的 `normalizeCurrentAddon` 回傳 null，和中央置物盒同一套）。**舊報價單裡已選的照原樣顯示**，`pricing.js` 的成本項保留（舊報價／成交還要算利潤）；DR 幻彩後防撞桿 `qa-rear-dr-rgb` 沒動。選配表的「後防撞桿」格子是紙本格式，沒動。型錄版本 `kavan-2026-v78`；2027 清單對照測試維持 44 項。
 - **單車利潤試算最上面固定顯示利潤（2026-12-10，使用者：要直接看到這案件的利潤，好調折扣與專案價）**：`InternalPricing.jsx` 的 `PricingEditorModal` 視窗最上方一條固定列（不跟內容捲動）：「這案件利潤／專案價／總優惠（折扣＋贈品）」（第三格使用者 12-10 要求：贈品價值也算進來，`preview.customerBenefitTotal`＝單項折扣＋中央優惠＋贈品價值，含公司負擔的；不再只顯示業務讓利），改傭金、成本、折扣、中央優惠會即時變；成本沒填齊顯示橘色「⚠ 成本未填齊」、利潤為負顯示紅色、優惠超過利潤顯示紅字警告。原本的視窗標題與重複的 ✕ 已拿掉（標題併進固定列）。新增的中央優惠預設是「公司／活動負擔」，不扣業務利潤，要扣自己勾「業務讓利」。
 - **今天頁一個案件一張卡（2026-12-10，使用者：成交的客戶只該有一個狀態）**：`WorkPage` 用 `utils/cases.js` 的 `oneCardPerCase`（有測試）包住 `buildWorkQueue`：同一案件只留最急的那張，其餘工作在卡片下方小字「同案件還有：…」；**已訂車的案件只要有交車／配件／等車工作，就不再出現賣車階段留下的「聯繫客戶／太久沒追」**（完全沒其他工作才保留，避免自己排的提醒消失）。以案件為單位不是客戶（同一公司買兩台＝兩張卡）。月曆、案件頁、客戶頁仍用完整佇列。
+- **介面精簡第一批（2026-12-23，使用者同意；客戶頁他很少用）**：
+  - **底部「客戶」換成「交車」**（`components/delivery/DeliveryPage.jsx`，純邏輯 `utils/deliveryBoard.js`，有測試）：分頁「等交車 N 台」一台一列（車型車色、車到了沒、還差幾樣配件、下一步、交車日，近的在前、等車的最後；沒標沒填就說沒有，不猜；等車中不採用流程上的交車日期），下一步讀同一份 `buildWorkQueue`；分頁「尚缺配件」＝原本案件頁的 `StockCenter` 搬過來（案件頁那條改成連過去的按鈕）。從交車頁開案件，按 ← 回交車頁。客戶頁功能資料都沒動，入口在 工具→客戶名單、案件→客戶資料。
+  - **案件詳情瘦身**：聯繫列最上面（一行字＋撥號／記錄聯繫）；車型車色平常一行，按「選車色／改車色」才展開；報價／施工進度／客戶資料／卡旺選配表／配件報價單／照片與檔案 併成 3×2 按鈕；「報價」分頁拿掉（總覽本來就有）。
+  - **已訂車不再催追蹤**：有交車／配件／等車工作的已訂車案件，今天、月曆、案件清單、案件詳情共用同一條規則（`cases.js` 的 `dropSalesRowsForWon`、`tracking.js` 的 `deliveryMode`），完全沒其他工作才保留追蹤日；資料沒刪。已訂車的案件編輯時追蹤日改選填。
+  - 累進獎金標題不再寫死「11 月」。
+  - **還沒做**：第二批（報價清單篩選收合、尚缺配件每台收成一行、拿掉單獨的「新增客戶」與舊的隔離提示）、第三批（業績頁重排、廠商名冊移出密碼區、業績裡的交車施工進度拿掉），等使用者說。
+  - `e2e/stock-flow.mjs` 有 5 步在這次改動前就失敗（文件費後來也會帶進核對表，腳本沒跟著改），未修。
 - **待交車營業額（2026-12-18，使用者：單純看營業額、扣掉車價與特仕版剩多少）**：業績與成本「待交車預估」卡片內多一塊「營業額」：成交總額（`deal.amount`，已扣優惠）／其中車價（報價 `kind:'vehicle'`）／其中特仕版（單買 `qa-pkg1`，套餐內含的不拆）／扣掉車價、特仕版後；每台也列一行。贈品不算。純邏輯 `utils/revenue.js`（有測試）；沒有成交報價的舊成交整筆算在「扣掉後」並提示。
 - **順風板烤漆（2026-12-11，使用者）**：烤漆周邊 `qa-paint-deflector`「順風板烤漆」售價 2,500、**成本 2,500**（利潤 0，`V33_FILL_ADDON_COSTS`，成本表版本 33，只補沒有的）；舊選單升級自動補上；和 Logo／輪胎蓋一樣不算車身烤漆。名稱使用者寫「順風版」，我用正式寫法「順風板」。型錄版本 `kavan-2026-v81`。
 - **米其林變色膜前擋＋特仕版升級（2026-12-10，使用者）**：隔熱紙（前擋／全車型）新增 `qa-film-michelin-front`「米其林變色膜 隔熱紙－前擋」售價 12,000、**成本 7,000**（`V31_FILL_ADDON_COSTS`，成本表版本 31，只補沒有的）；`group:'g-film-front'` 與其他前擋隔熱紙擇一。配備版本新增 `qa-pkg1-film-upgrade`「特仕版升級：前擋隔熱紙改米其林變色膜（補價差）」售價 9,000，`parentIds` 同旗艦機升級（特仕版、入門／進階／高階套餐、雙廂／單廂旗艦套裝內含特仕版才出現），與單買米其林前擋互相 `locks`（避免重複收費）。**升級項成本 7,000（利潤 2,000，使用者 12-10 指定，`V32_FILL_ADDON_COSTS`，成本表版本 32）**；說明文字只寫品名與補價差，沒編規格。型錄版本 `kavan-2026-v79`。

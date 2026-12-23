@@ -1,5 +1,6 @@
 const TOOLS = [
   { key: 'performance', icon: '💰', title: '業績與成本', note: '需數字密碼', primary: true },
+  { key: 'clients', icon: '👥', title: '客戶名單', note: '基本資料、名片、整理名單', primary: true },
   { key: 'height', icon: '📏', title: '車高試算', note: '箱體／帆布高度' },
   { key: 'catalog', icon: '📖', title: '產品型錄', note: '原廠圖文' },
   { key: 'specs', icon: '🚚', title: 'K2500 規格', note: '車型、售價、載重' },

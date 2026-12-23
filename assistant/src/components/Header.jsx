@@ -2,7 +2,8 @@ export const MAIN_TABS = [
   { key: 'work', icon: '✓', label: '今天', active: 'bg-copper/15 text-copper ring-1 ring-copper/25', mobile: 'text-copper bg-copper/10' },
   { key: 'cases', icon: '📁', label: '案件', active: 'bg-teal/15 text-teal ring-1 ring-teal/25', mobile: 'text-teal bg-teal/10' },
   { key: 'quotes', icon: '🧾', label: '報價', active: 'bg-gold/15 text-gold ring-1 ring-gold/25', mobile: 'text-gold bg-gold/10' },
-  { key: 'crm', icon: '👥', label: '客戶', active: 'bg-sage/15 text-sage ring-1 ring-sage/25', mobile: 'text-sage bg-sage/10' },
+  // 客戶頁 2026-12-23 收進工具（使用者很少用），位置換成交車
+  { key: 'delivery', icon: '🚚', label: '交車', active: 'bg-sage/15 text-sage ring-1 ring-sage/25', mobile: 'text-sage bg-sage/10' },
 ];
 
 function ActionButtons({ tab, setTab, onOpenCaseSearch, onOpenTools }) {

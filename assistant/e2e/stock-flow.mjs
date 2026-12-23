@@ -73,7 +73,7 @@ await step('中央點貨彙總尚缺配件', async()=>{
   await p.locator('text=/尚缺配件 \\d+ 項/').first().click(); await p.waitForTimeout(500);
   await p.locator('text=韓版後照鏡').first().waitFor(); await p.locator('text=客製帆布').first().waitFor();
   await p.screenshot({path:`${S}/s5.png`,fullPage:true});
-  await p.locator('text=返回案件列表').click();
+  await p.locator('nav').getByText('案件',{exact:true}).click(); await p.waitForTimeout(500);
 });
 await step('工作頁出現「交車將近，尚缺 2 項配件」提醒（核對前）', async()=>{
   await p.locator('nav').getByText('今天',{exact:true}).click(); await p.waitForTimeout(800);

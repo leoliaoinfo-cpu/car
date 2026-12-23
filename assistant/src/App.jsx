@@ -11,6 +11,7 @@ import { loadQuoteWip } from './utils/quoteWip';
 import VehicleQuickReference from './components/vehicles/VehicleQuickReference';
 import TimerModal from './components/TimerModal';
 import WorkPage from './components/work/WorkPage';
+import DeliveryPage from './components/delivery/DeliveryPage';
 import CasesPage from './components/cases/CasesPage';
 import CaseQuickSearch from './components/cases/CaseQuickSearch';
 import QuickCreateSheet from './components/QuickCreateSheet';
@@ -67,6 +68,7 @@ function AppInner() {
   const [caseCreateClientId, setCaseCreateClientId] = useState(null);
   const [caseFocusId, setCaseFocusId] = useState(null);
   const caseOriginRef = useRef(null);
+  const [deliveryView, setDeliveryView] = useState('cars'); // 交車頁：cars＝等交車、stock＝尚缺配件
   const [operationsFocusDealId, setOperationsFocusDealId] = useState(null);
   const [operationsReturn, setOperationsReturn] = useState(null);
   const [operationsSection, setOperationsSection] = useState(null);
@@ -137,6 +139,8 @@ function AppInner() {
     setTab('operations');
   }
 
+  function openStock() { setDeliveryView('stock'); navTo('delivery'); }
+
   function toolAction(key) {
     setShowTools(false);
     if (key === 'performance' || key === 'suppliers') {
@@ -145,6 +149,7 @@ function AppInner() {
       setOperationsSection(key);
       setTab('operations');
     }
+    if (key === 'clients') navTo('crm');
     if (key === 'height') setShowHeightCalc(true);
     if (key === 'catalog') setShowCatalog(true);
     if (key === 'specs') setShowSpecs(true);
@@ -218,7 +223,8 @@ function AppInner() {
       <main className={focusedOperations ? '' : 'pb-44 lg:pb-0'}>
         <div className="anim-fade-in" key={tab}>
           {tab === 'work' && <WorkPage onOpenClient={openClient} onOpenCase={(id) => openCase(id, 'work')} onOpenOperations={openCaseOperations} onQuickCreate={() => setShowQuickCreate(true)} />}
-          {tab === 'cases' && <CasesPage onDetailClosed={handleCaseDetailClosed} focusId={caseFocusId} onFocusConsumed={() => setCaseFocusId(null)} startNewToken={caseStartToken} initialClientId={caseCreateClientId} onStartConsumed={() => setCaseStartToken(null)} onNewClosed={() => setCaseCreateClientId(null)} onOpenClient={openClient} onOpenQuote={openCaseQuote} onOpenOperations={openCaseOperations} />}
+          {tab === 'delivery' && <DeliveryPage view={deliveryView} onViewChange={setDeliveryView} onOpenCase={(id) => openCase(id, 'delivery')} />}
+          {tab === 'cases' && <CasesPage onOpenStock={openStock} onDetailClosed={handleCaseDetailClosed} focusId={caseFocusId} onFocusConsumed={() => setCaseFocusId(null)} startNewToken={caseStartToken} initialClientId={caseCreateClientId} onStartConsumed={() => setCaseStartToken(null)} onNewClosed={() => setCaseCreateClientId(null)} onOpenClient={openClient} onOpenQuote={openCaseQuote} onOpenOperations={openCaseOperations} />}
           {tab === 'crm' && (
             <CrmPage focusId={crmFocusId} focusIntent={crmFocusIntent} onFocusConsumed={() => setCrmFocusId(null)} onFocusIntentConsumed={() => setCrmFocusIntent(null)} startNewToken={clientStartToken} onStartConsumed={() => setClientStartToken(null)} onOpenCase={openCase} onCreateCase={createCaseForClient} />
           )}

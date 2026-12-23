@@ -5,7 +5,7 @@ import CarTags, { Stars } from '../CarTags';
 import { CASE_LIST_FILTERS, caseStagePill, caseTrackingParts, compareCaseTracking, getCaseTracking, matchesCaseListFilter } from '../../utils/tracking';
 import { useApp } from '../../context';
 import {
-  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, CANCEL_REASON, CANCEL_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase,
+  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, CANCEL_REASON, CANCEL_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase, dropSalesRowsForWon,
   carMonthLabel, isAwaitingCar, startAwaitingCar, markCarArrived, stopAwaitingCar,
 } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
@@ -40,7 +40,7 @@ const STAGE_PILL = {
   delivery: 'bg-accent text-on-accent', completed: 'bg-ok text-white', closed: 'bg-ink-3 text-white',
 };
 
-export default function CasesPage({ focusId, startNewToken, initialClientId, onFocusConsumed, onStartConsumed, onNewClosed, onDetailClosed, onOpenClient, onOpenQuote, onOpenOperations }) {
+export default function CasesPage({ focusId, startNewToken, initialClientId, onFocusConsumed, onStartConsumed, onNewClosed, onDetailClosed, onOpenStock, onOpenClient, onOpenQuote, onOpenOperations }) {
   const { cases, deletedCases = [], workItems, activities, tasks, clients, deals, quoteDrafts, quotePresets, events, cats, stages, saveCase, saveDeal, deleteCase, restoreCase, saveWorkItem, saveActivity, saveClient, saveTask, updateClient } = useApp();
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -50,7 +50,6 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
   const [showNew, setShowNew] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
   const [restoreError, setRestoreError] = useState('');
-  const [showStock, setShowStock] = useState(false);
   const [showDup, setShowDup] = useState(false);
   const dupGroups = useMemo(() => findPossibleDuplicateCases(cases), [cases]);
   // 全部進行中成交案件還缺幾項配件；沒有缺就不顯示點貨入口，畫面少一條。
@@ -171,8 +170,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
       </div>
 
       {dupGroups.length > 0 && <button type="button" onClick={() => setShowDup(true)} className="min-h-12 w-full rounded-xl border border-warn/50 bg-warn/10 px-4 text-left text-sm font-bold text-warn">⚠ {dupGroups.map((g) => g.clientName).slice(0, 3).join('、')}{dupGroups.length > 3 ? '等' : ''} 有案件可能重複・點這裡整理</button>}
-      {(showStock || missingStockCount > 0) && <button type="button" onClick={() => setShowStock((value) => !value)} className={`min-h-12 w-full rounded-xl border px-4 text-left text-sm font-bold ${showStock ? 'border-copper bg-copper/12 text-copper' : 'border-bdr bg-s1 text-ink'}`}>📦 {showStock ? '返回案件列表' : `尚缺配件 ${missingStockCount} 項・點我看要叫哪些貨`}</button>}
-      {showStock ? <StockCenter deals={deals} cases={cases} quotes={quoteDrafts} addons={quotePresets?.addons || []} onSaveDeal={saveDeal} onOpenCase={(id) => { setShowStock(false); openedByFocus.current = false; setSelectedId(id); }} /> : <>
+      {missingStockCount > 0 && <button type="button" onClick={onOpenStock} className="min-h-12 w-full rounded-xl border border-bdr bg-s1 px-4 text-left text-sm font-bold text-ink">📦 尚缺配件 {missingStockCount} 項・到交車頁處理 ›</button>}
 
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋姓名、電話、車牌、車型…（含放棄名單）" className="w-full min-h-11" />
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -201,7 +199,6 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
           })}
         </div>
       )}
-      </>}
 
       {showDup && <DuplicateCasesModal groups={dupGroups} deals={deals} quotes={quoteDrafts} onClose={() => setShowDup(false)} onTrash={deleteCase} />}
       {showNew && <NewCaseModal clients={clients} cats={cats} stages={stages} initialClientId={initialClientId} onClose={() => { setShowNew(false); onNewClosed?.(); }} onSaveCase={saveCase} onSaveClient={saveClient} onSaveWorkItem={saveWorkItem} onSaveActivity={saveActivity} onCreated={(id, opts) => { setShowNew(false); onNewClosed?.(); if (opts?.quote && opts.item) onOpenQuote?.(opts.item, null); else setSelectedId(id); }} />}
@@ -267,7 +264,7 @@ function CarBadge({ entry }) {
   return <span className="badge border border-copper/50 bg-copper/10 text-copper">🚚 等車中{label ? `・${label}` : ''}</span>;
 }
 
-function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSaveDeal }) {
+export function StockCenter({ deals, cases, quotes = [], addons = [], onOpenCase, onSaveDeal }) {
   const { suppliers = [] } = useApp();
   const [mode, setMode] = useState('customer');
   const [who, setWho] = useState(''); // 只看某位客戶（案件 id）；空白＝全部
@@ -897,7 +894,7 @@ function CaseEditSheet({ item, currentPipeline = 'new', workItems = [], hasLinke
     event.preventDefault();
     if (saving) return;
     if (!title.trim()) { setError('請輸入案件名稱。'); return; }
-    if (pipelineStage !== 'completed' && !nextFollowUpDate) { setError('請設定下一次追蹤日期。'); return; }
+    if (pipelineStage !== 'completed' && !hasLinkedDeal && !nextFollowUpDate) { setError('請設定下一次追蹤日期。'); return; }
     setSaving(true);
     setError('');
     try {
@@ -983,6 +980,7 @@ function CarColorCard({ item, deals, quotes, onSaveCase }) {
   const repaint = caseRepaint(item);
   const [paintDraft, setPaintDraft] = useState(repaint.color);
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false); // 平常收成一行，要選或要改才展開
   useEffect(() => { setPaintDraft(caseRepaint(item).color); }, [item.id, item.repaint?.color, item.repaint?.on]);
   const ordinal = useMemo(() => purchaseOrdinals(cases, deals).get(item.id), [cases, deals, item.id]);
   const hint = useMemo(() => quoteRepaintHint(item, { deals, quotes }), [item, deals, quotes]);
@@ -999,12 +997,12 @@ function CarColorCard({ item, deals, quotes, onSaveCase }) {
     setRepaint(true, next);
   }
   return (
-    <section className="card p-4">
+    <section className="card p-3" aria-label="車型・車色">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold text-ink-2">車型・車色</p>
-        {saving && <span className="text-xs text-ink-3">儲存中…</span>}
+        <CarTags className="min-w-0" model={caseModelText(item, { deals, quotes })} color={current} repaint={repaintLabel(item)} ordinal={ordinal} />
+        <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className={`ml-auto min-h-11 shrink-0 rounded-xl border-2 px-3 text-sm font-bold ${current || open ? 'border-bdr bg-s1 text-ink-2' : 'border-copper bg-copper/10 text-copper'}`}>{saving ? '儲存中…' : open ? '收起' : current ? '改車色' : '選車色'}</button>
       </div>
-      <CarTags className="mt-1.5" model={caseModelText(item, { deals, quotes })} color={current} repaint={repaintLabel(item)} ordinal={ordinal} />
+      {open && <>
       <p className="mt-3 text-xs font-bold text-ink-2">原廠車色</p>
       <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="原廠車色">
         {colorChoices.map((c) => {
@@ -1032,6 +1030,7 @@ function CarColorCard({ item, deals, quotes, onSaveCase }) {
         <input value={paintDraft} onChange={(e) => setPaintDraft(e.target.value)} onBlur={savePaintColor} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
           placeholder="改成什麼顏色（例：消光黑）" aria-label="烤漆顏色名稱" className="mt-2 min-h-11 w-full" />
       )}
+      </>}
       {hint.found && !repaint.on && (
         <button type="button" onClick={() => setRepaint(true, hint.color || paintDraft)} className="mt-2 w-full rounded-xl border border-warn bg-warn/15 px-3 py-2 text-left text-sm font-bold text-black">
           報價裡有車身烤漆改色{hint.color ? `（${hint.color}）` : ''} → 點這裡標成「有烤漆改色」
@@ -1106,7 +1105,9 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
   const pipelineStageId = getCasePipelineStageId(item, { deals, quotes });
   const caseWork = workItems.filter((row) => row.caseId === item.id);
   // 施工工作由下方的案件施工卡統一處理，避免在「下一步」出現第二套完成入口。
-  const pending = caseQueue.filter((row) => row.sourceType !== 'delivery' && row.sourceType !== 'car-arrival');
+  // 已訂車且還有交車工作：追蹤日不算數（跟今天、月曆、案件清單同一條規則）
+  const { deliveryMode } = getCaseTracking(item, { deals, quotes, queue: caseQueue });
+  const pending = dropSalesRowsForWon(caseQueue).filter((row) => row.sourceType !== 'delivery' && row.sourceType !== 'car-arrival');
   const actionablePending = pending.filter((row) => row.state !== 'waiting');
   const waitingPending = pending.filter((row) => row.state === 'waiting');
   const completed = caseWork.filter((row) => row.state === 'done');
@@ -1224,26 +1225,33 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
         </header>
 
         <div className="p-3 md:p-5 space-y-4 pb-28">
-          {item.type !== 'modification' && <CarColorCard item={item} deals={deals} quotes={quotes} onSaveCase={onSaveCase} />}
           {item.status === 'closed'
             ? <section className="card border-ink-3/40 bg-s2 p-4"><p className="font-bold text-ink">⏹ 已結案・不追蹤{item.closedReason ? `（${item.closedReason}）` : ''}</p>{item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}<p className="mt-1 text-xs text-ink-3">這筆案件不會再出現在「今天」。客戶又有興趣時，按下面重新追蹤。</p><button type="button" disabled={closeBusy} onClick={reopenCase} className="btn-primary mt-3 min-h-11 w-full disabled:opacity-50">{closeBusy ? '處理中…' : '重新追蹤（3 天後再聯繫）'}</button></section>
-            : <section className={`card p-4 ${item.nextFollowUpDate ? 'border-copper/35' : item.status === 'completed' ? '' : 'border-gold/55 bg-gold/5'}`}>
-              <div className="grid grid-cols-2 gap-3"><div><p className="text-[11px] font-bold text-teal">最近聯繫</p><p className="mt-1 text-base font-bold text-ink">{item.lastContactAt ? dayjs(item.lastContactAt).format('YYYY/MM/DD') : '尚未聯繫'}</p></div><div><p className="text-[11px] font-bold text-copper">下次追蹤</p><p className="mt-1 text-base font-bold text-ink">{item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('YYYY/MM/DD') : item.status === 'completed' ? '案件已完成' : '尚未設定'}</p>{item.nextFollowUpDate && <p className={`mt-1 text-xs ${followUpTiming < 0 ? 'font-bold text-danger' : 'text-ink-3'}`}>{followUpTiming < 0 ? `已逾期 ${Math.abs(followUpTiming)} 天` : followUpTiming === 0 ? '今天需要追蹤' : `${followUpTiming} 天後追蹤`}</p>}</div></div>
-              <div className="mt-4 flex gap-2">{phone && <a href={`tel:${phone}`} onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} aria-label={`撥打 ${phone}`} className="btn-outline min-h-12 shrink-0 px-4 font-bold">📞 撥號</a>}<button type="button" onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} className="btn-primary min-h-12 flex-1">✍️ 記錄聯繫</button></div>
+            : <section className={`card p-3 ${item.status === 'completed' || deliveryMode ? '' : item.nextFollowUpDate ? 'border-copper/35' : 'border-gold/55 bg-gold/5'}`}>
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-ink-2">
+                <span>最近聯繫 <b className="text-ink">{item.lastContactAt ? dayjs(item.lastContactAt).format('M/D') : '還沒'}</b></span>
+                {item.status === 'completed' ? <span className="font-bold text-ok">已交車</span>
+                  : deliveryMode ? <span className="font-bold text-copper">已訂車，照施工進度走</span>
+                    : <span>下次追蹤 <b className="text-ink">{item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('M/D') : '沒排'}</b>{item.nextFollowUpDate && <b className={`ml-1.5 ${followUpTiming < 0 ? 'text-danger' : followUpTiming === 0 ? 'text-copper' : 'font-normal text-ink-3'}`}>{followUpTiming < 0 ? `逾期 ${-followUpTiming} 天` : followUpTiming === 0 ? '就是今天' : `${followUpTiming} 天後`}</b>}</span>}
+              </p>
+              <div className="mt-2.5 flex gap-2">{phone && <a href={`tel:${phone}`} onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} aria-label={`撥打 ${phone}`} className="btn-outline min-h-12 shrink-0 px-4 font-bold">📞 撥號</a>}<button type="button" onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} className="btn-primary min-h-12 flex-1">✍️ 記錄聯繫</button></div>
             </section>}
-          <section className="grid grid-cols-3 gap-2">
-            <button type="button" disabled={!item.clientId} onClick={() => item.clientId && onOpenClient?.(item.clientId)} className="card min-h-16 px-2 py-3 text-xs font-bold text-accent disabled:opacity-40">👤 客戶資料</button>
-            <button type="button" onClick={() => (linkedQuotes.length > 1 ? setPickQuote(true) : onOpenQuote?.(item, linkedQuotes[0]?.id || null))} className="card min-h-16 px-2 py-3 text-xs font-bold text-gold">🧾 {linkedQuotes.length ? `報價 ${linkedQuotes.length}` : '建立報價'}</button>
-            <button type="button" disabled={!linkedDeal} onClick={goToSop} className="card min-h-16 px-2 py-3 text-xs font-bold text-copper disabled:opacity-40">🚚 {linkedDeal ? '施工進度' : '尚未成交'}</button>
+          {item.type !== 'modification' && <CarColorCard item={item} deals={deals} quotes={quotes} onSaveCase={onSaveCase} />}
+          <section className="grid grid-cols-3 gap-2" aria-label="案件工具">
+            {[
+              ['🧾', linkedQuotes.length ? `報價 ${linkedQuotes.length}` : '建立報價', '', () => (linkedQuotes.length > 1 ? setPickQuote(true) : onOpenQuote?.(item, linkedQuotes[0]?.id || null)), false],
+              ['🚚', linkedDeal ? '施工進度' : '還沒訂車', '', goToSop, !linkedDeal],
+              ['👤', '客戶資料', '', () => onOpenClient?.(item.clientId), !item.clientId],
+              ['📋', '卡旺選配表', sheetHasContent(normalizeSheet(item.optionSheet)) ? '已填寫' : '', () => setShowSheet(true), false],
+              ['📝', '配件報價單', accessorySheetHasContent(item.accessorySheet) ? '已填寫' : '', () => setShowAccessorySheet(true), false],
+              ['📷', '照片與檔案', '', () => setShowPhotos((value) => !value), !item.clientId],
+            ].map(([icon, label, filled, action, disabled]) => (
+              <button key={label} type="button" disabled={disabled} onClick={action} className="card flex min-h-16 flex-col items-center justify-center px-1 py-2 text-[13px] font-bold text-ink disabled:opacity-40">
+                <span aria-hidden="true" className="text-lg leading-none">{icon}</span><span className="mt-1">{label}</span>
+                {filled && <span className="text-xs font-bold text-ok">✓ {filled}</span>}
+              </button>
+            ))}
           </section>
-          <button type="button" onClick={() => setShowSheet(true)} className="card flex min-h-14 w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink">
-            <span>📋 卡旺選配表</span>
-            <span className="text-xs font-semibold text-ink-3">{sheetHasContent(normalizeSheet(item.optionSheet)) ? '已填寫・點開查看' : '照紙本格式，自己勾選'}</span>
-          </button>
-          <button type="button" onClick={() => setShowAccessorySheet(true)} className="card flex min-h-14 w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink">
-            <span>🧾 配件報價單</span>
-            <span className="text-xs font-semibold text-ink-3">{accessorySheetHasContent(item.accessorySheet) ? '已填寫・點開查看' : '安裝品項／備註／價錢'}</span>
-          </button>
           {pickQuote && (
             <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 md:items-center" onClick={() => setPickQuote(false)}>
               <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-bdr bg-s1 p-4 shadow-panel" onClick={(e) => e.stopPropagation()}>
@@ -1275,16 +1283,12 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
             description={`這張報價會放進回收筒（可以恢復）。${linkedDeal?.quoteId === deleteQuote.id ? '它是已成交的報價：成交紀錄、金額與配件核對表都保留，只是報價單從清單移到回收筒。' : ''}`}
             onCancel={() => setDeleteQuote(null)}
             onVerified={async () => { await archiveQuoteDraft(deleteQuote.id); setDeleteQuote(null); }} />}
-          {item.clientId && (showPhotos
-            ? <div className="space-y-2"><ClientPhotos clientId={item.clientId} caseId={item.id} /><button type="button" onClick={() => setShowPhotos(false)} className="btn-ghost min-h-10 w-full text-xs">收起照片與檔案</button></div>
-            : <button type="button" onClick={() => setShowPhotos(true)} className="card flex min-h-14 w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink">
-              <span>📷 案件照片與檔案</span><span className="text-xs font-semibold text-ink-3">照片、PDF、合約・點開</span>
-            </button>)}
+          {item.clientId && showPhotos && <div className="space-y-2"><ClientPhotos clientId={item.clientId} caseId={item.id} /><button type="button" onClick={() => setShowPhotos(false)} className="btn-ghost min-h-10 w-full text-xs">收起照片與檔案</button></div>}
           {showAccessorySheet && <AccessorySheet item={item} deal={linkedDeal} quotes={linkedQuotes} onClose={() => setShowAccessorySheet(false)} onSave={(accessorySheet) => onSaveCase({ ...item, accessorySheet })} />}
           {showSheet && <OptionSheet item={item} deal={linkedDeal} quotes={linkedQuotes} onClose={() => setShowSheet(false)} onSave={(optionSheet) => onSaveCase({ ...item, optionSheet })} />}
 
-          <nav className="grid grid-cols-4 gap-1 rounded-xl border border-bdr bg-s1 p-1 sticky top-[3.9rem] z-10">
-            {[['overview', '總覽'], ['work', '工作'], ['quotes', '報價'], ['history', '紀錄']].map(([key, label]) => <button key={key} type="button" onClick={() => setSection(key)} className={`min-h-10 rounded-lg text-xs font-bold ${section === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
+          <nav className="grid grid-cols-3 gap-1 rounded-xl border border-bdr bg-s1 p-1 sticky top-[3.9rem] z-10">
+            {[['overview', '總覽'], ['work', '工作'], ['history', '紀錄']].map(([key, label]) => <button key={key} type="button" onClick={() => setSection(key)} className={`min-h-10 rounded-lg text-xs font-bold ${section === key ? 'bg-teal text-on-accent' : 'text-ink-2'}`}>{label}</button>)}
           </nav>
 
           {(section === 'overview' || section === 'work') && linkedDeal && item.status !== 'completed' && <CarArrivalCard item={item} onSaveCase={onSaveCase} onError={setStockError} />}
@@ -1313,7 +1317,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
             </form>
           </section>}
 
-          {(section === 'overview' || section === 'quotes') && <section id="case-quotes" className="card p-4"><div className="flex items-center justify-between"><h2 className="font-bold text-ink">案件報價與成交</h2><button type="button" onClick={() => onOpenQuote?.(item, null)} className="text-xs text-gold">＋ 新報價</button></div>{linkedQuotes.length === 0 && !linkedDeal && <p className="text-sm text-ink-3 mt-3">尚未建立報價或成交資料。</p>}{!linkedDeal?.quoteId && ['won', 'delivery', 'completed'].includes(getCasePipelineStageId(item, { deals, quotes })) && linkedQuotes.length > 0 && <p role="alert" className="mt-3 rounded-xl border border-copper/40 bg-copper/10 px-3 py-2 text-xs font-bold text-copper">⚠ 已標為成交，但還沒指定是哪一張報價成交。請在下方選一張「指定這張成交」。</p>}
+          {section === 'overview' && <section id="case-quotes" className="card p-4"><div className="flex items-center justify-between"><h2 className="font-bold text-ink">案件報價與成交</h2><button type="button" onClick={() => onOpenQuote?.(item, null)} className="text-xs text-gold">＋ 新報價</button></div>{linkedQuotes.length === 0 && !linkedDeal && <p className="text-sm text-ink-3 mt-3">尚未建立報價或成交資料。</p>}{!linkedDeal?.quoteId && ['won', 'delivery', 'completed'].includes(getCasePipelineStageId(item, { deals, quotes })) && linkedQuotes.length > 0 && <p role="alert" className="mt-3 rounded-xl border border-copper/40 bg-copper/10 px-3 py-2 text-xs font-bold text-copper">⚠ 已標為成交，但還沒指定是哪一張報價成交。請在下方選一張「指定這張成交」。</p>}
 {winnerError && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{winnerError}</p>}
 {linkedQuotes.map((quote) => <div key={quote.id} className="mt-3"><button type="button" onClick={() => onOpenQuote?.(item, quote.id)} className="w-full flex items-center justify-between gap-3 text-left"><div><p className="text-sm text-ink">{linkedDeal?.quoteId === quote.id ? '✓ 成交報價' : linkedDeal?.quoteId ? '未採用報價' : '報價'}・{quote.planName ? <b className="font-extrabold">{quote.planName}</b> : (quote.model || '未填車型')}</p><p className="text-xs text-ink-3">{quote.planName ? `${quote.model || '未填車型'}・` : ''}{quote.date}{quote.note ? `・${quote.note}` : ''}</p></div><strong className="text-gold">NT$ {formatMoney(quote.total)} ›</strong></button>
 <button type="button" onClick={() => setDeleteQuote(quote)} className="mt-1 min-h-9 text-[11px] font-semibold text-ink-3 underline underline-offset-2">🗑 刪除這張報價{linkedDeal?.quoteId === quote.id ? '（已成交）' : ''}</button>

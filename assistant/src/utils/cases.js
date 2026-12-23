@@ -544,8 +544,8 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
  * 已訂車的案件：訂車後「聯繫客戶／太久沒追」是賣車階段留下的追蹤日，只要有交車／配件／等車等工作就不再出現，
  * 只有在完全沒有其他工作時才保留（避免自己排的提醒不見）。沒有案件的工作照舊各自一張。
  */
-export function oneCardPerCase(rows = []) {
-  const SALES_ONLY = ['case-follow-up', 'case-stale'];
+export function oneCardPerCase(allRows = []) {
+  const rows = dropSalesRowsForWon(allRows);
   const byCase = new Map();
   rows.forEach((row) => { if (row.caseId) byCase.set(row.caseId, [...(byCase.get(row.caseId) || []), row]); });
   const result = [];
@@ -554,12 +554,19 @@ export function oneCardPerCase(rows = []) {
     if (!row.caseId) { result.push(row); return; }
     if (seen.has(row.caseId)) return;
     seen.add(row.caseId);
-    let list = byCase.get(row.caseId);
-    if (list.some((item) => item.won && !SALES_ONLY.includes(item.sourceType))) list = list.filter((item) => !SALES_ONLY.includes(item.sourceType));
-    const [primary, ...others] = list;
+    const [primary, ...others] = byCase.get(row.caseId);
     result.push(others.length ? { ...primary, others } : primary);
   });
   return result;
+}
+
+/** 賣車階段才需要的提醒。 */
+export const SALES_ONLY_SOURCES = ['case-follow-up', 'case-stale'];
+
+/** 已訂車且還有交車／配件／等車工作的案件，拿掉賣車階段留下的追蹤提醒（今天、月曆共用同一條規則）。 */
+export function dropSalesRowsForWon(rows = []) {
+  const busy = new Set(rows.filter((row) => row.caseId && row.won && !SALES_ONLY_SOURCES.includes(row.sourceType)).map((row) => row.caseId));
+  return rows.filter((row) => !(busy.has(row.caseId) && SALES_ONLY_SOURCES.includes(row.sourceType)));
 }
 
 /** 找出案件已有的（舊）成交：新資料靠 deal.caseId，舊資料可能只有 case.dealId。封存的不算。 */

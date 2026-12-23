@@ -263,7 +263,7 @@ export function CostCatalogPanel({ quotePresets, costCatalog, onSave, initialSea
         <div className="border-b border-bdr bg-accent/5 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-ink">11 月車輛累進獎金</h3>
+              <h3 className="text-sm font-bold text-ink">車輛累進獎金（每月計算）</h3>
               <p className="mt-0.5 text-[11px] text-ink-3">只計入當月已確認實際交車的購車案件，不會依成交日或預計交車日提前計算，也不會顯示在客戶報價。</p>
             </div>
             <label className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-ink-2">
