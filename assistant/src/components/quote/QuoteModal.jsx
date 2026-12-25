@@ -7,7 +7,8 @@ import { useApp } from '../../context';
 import dayjs from 'dayjs';
 import { Field, ConfirmDeleteButton, ChipSelect } from '../ui';
 import ChoicePicker from './ChoicePicker';
-import { addonFitWarning } from '../../utils/addonFit';
+import { catalogAddonFitWarning } from '../../utils/addonFit';
+import { applyQuoteVehicle, planQuoteModelChange, quoteAddonConflicts, quoteFitVariant } from '../../utils/quoteModelChange';
 import { choiceGroupsOf, hasChoices, isChoiceComplete, choiceLabelOf, missingChoiceLabels } from '../../utils/choices';
 import { tailgateSupportMissing } from '../../utils/addonRules';
 import { autoBundle, addPackageGifts } from '../../utils/autoBundle';
@@ -18,7 +19,6 @@ import {
 } from '../../utils/pricing';
 import { buildQuoteMessage, DEFAULT_QUOTE_MODEL_YEAR, quoteBenefits } from '../../utils/quoteText';
 import { addonHeightImpact, calculateHeightCapacity } from '../../utils/reception';
-import { getVehicleVariant } from '../../utils/vehicles';
 
 /** 依類別分組配件，照 QUOTE_ADDON_CATS 順序排列（未知類別歸「其他」放最後）；
  *  每組內金額由高到低排序 */
@@ -361,7 +361,7 @@ function AddonCategoryCard({
                       </span>
                     )}
                     {heightImpact && <span className={`text-[9px] font-bold ${picked ? '' : 'text-warn'}`}>⚠️ {heightImpact.shortLabel}</span>}
-                    {addonFitWarning(addon.id, fitVariant) && <span className={`rounded px-1 py-0.5 text-[9px] font-bold ${picked ? 'bg-white/25 text-white' : 'bg-warn/15 text-black'}`}>⚠️ {addonFitWarning(addon.id, fitVariant)}</span>}
+                    {catalogAddonFitWarning(addon.id, fitVariant, allAddons) && <span className={`rounded px-1 py-0.5 text-[9px] font-bold ${picked ? 'bg-white/25 text-white' : 'bg-warn/15 text-black'}`}>⚠️ {catalogAddonFitWarning(addon.id, fitVariant, allAddons)}</span>}
                     </span>
                     <span className="shrink-0 text-right text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
                       {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
@@ -553,6 +553,12 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const [textCopyStatus, setTextCopyStatus] = useState('');
   const [sentNote, setSentNote] = useState('');
   const [showModelPicker, setShowModelPicker] = useState(() => !quote?.model);
+  const [modelChange, setModelChange] = useState(null);
+  const [modelChangeNotice, setModelChangeNotice] = useState('');
+  const [customModel, setCustomModel] = useState(() => quote?.model || '');
+  const [customYear, setCustomYear] = useState(() => String(quote?.modelYear || DEFAULT_QUOTE_MODEL_YEAR));
+  const hasSelectedModel = !!model.trim();
+
   // 報價送出（分享圖片／下載／複製文字）後自動幫他記一筆並排追蹤，不用自己記。
   async function noteQuoteSent() {
     if (!linkedCaseId || !markQuoteSent) return '';
@@ -613,7 +619,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const hasLeaf = selectedAddonIds.has('qa-leaf') || selectedAddonIds.has('qa-spring');
   const suspensionPlan = hasShock && hasLeaf ? '避震＋葉片' : hasShock ? '改避震' : hasLeaf ? '加葉片' : '原廠高度';
   const selectedModelName = quotePresets.models?.find((row) => row.id === modelId)?.name || model;
-  const selectedVehicleVariant = getVehicleVariant(modelId);
+  const selectedVehicleVariant = quoteFitVariant(modelId, model);
+  const fitConflicts = quoteAddonConflicts(items, selectedVehicleVariant, quotePresets.addons);
   // 套餐原價與套餐優惠（含套餐附送的贈品）：報價圖、LINE 文字共用 quoteBenefits
   const presetLookup = (id) => quotePresets.addons.find((addon) => addon.id === id);
   // 自動換成套餐的提示（顯示在底部固定列，8 秒後自動收起）
@@ -687,20 +694,61 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   const annualRate = selTerm ? Number(selTerm.rate) || 0 : 4.5;
   const monthlyPay = calcMonthlyPayment(loanPrincipal, annualRate, selMonths);
 
-  // 選車型：帶入車型名稱，並把「車輛售價」項目設為該車型售價
-  function pickModel(m) {
-    setModel(m.name);
-    setModelId(m.id);
-    setItems((list) => {
-      const idx = list.findIndex((it) => it.kind === 'vehicle' || it.name.trim() === '車輛售價');
-      if (idx !== -1) return list.map((it, i) => (i === idx ? {
-        ...it, name: '車輛售價', price: String(m.price), pending: false, gift: false, kind: 'vehicle', catalogId: m.id,
-      } : it));
-      return [{
-        id: generateId('qi'), name: '車輛售價', price: String(m.price),
-        pending: false, gift: false, kind: 'vehicle', catalogId: m.id, discounts: [],
-      }, ...list];
+  // 舊報價與新報價共用：先預覽相容性，按確認才一起變更車型、車價、配件。
+  function requestModelChange(m, { isCustom = false, sameModelReview = false } = {}) {
+    const nextYear = m.year ?? modelYear;
+    const name = String(m.name || '').trim();
+    if (!name) return;
+    if (!sameModelReview && modelId === (m.id || null) && model === name && String(nextYear) === String(modelYear)) {
+      setShowModelPicker(false);
+      return;
+    }
+    const nextVariant = quoteFitVariant(m.id, name);
+    const plan = planQuoteModelChange({
+      items,
+      fromVariant: selectedVehicleVariant,
+      toVariant: nextVariant,
+      addons: quotePresets.addons,
     });
+    const proposed = { model: { ...m, name, year: nextYear }, plan, isCustom, sameModelReview };
+    // 已有車型就明確確認；首次選車型若有衝突／待核對配件也需確認。
+    if (hasSelectedModel || plan.changes.length || plan.review.length || isCustom) setModelChange(proposed);
+    else applyModelChange(proposed);
+  }
+
+  function applyModelChange(change) {
+    const next = change.model;
+    const actualModelChanged = !change.sameModelReview && (modelId !== (next.id || null) || model !== next.name);
+    setItems(change.sameModelReview || change.isCustom || !actualModelChanged
+      ? change.plan.items
+      : applyQuoteVehicle(change.plan.items, next, () => generateId('qi')));
+    setModel(next.name);
+    setModelId(next.id || null);
+    setModelYear(String(next.year || modelYear));
+    if (actualModelChanged) {
+      setHeightEstimateSettings((current) => ({ ...current, drive: '', vehicleHeightCm: '' }));
+      // 車型不再相同，配件分類先前的「不選」狀態不可直接視為新車已核對。
+      setNoOptionCategories([]);
+      setDismissedBundleKey('');
+    }
+    setRecordError(''); setExportError('');
+    setShowModelPicker(false);
+    setModelChange(null);
+    if (change.plan.changes.length || change.plan.review.length || (actualModelChanged && hasSelectedModel)) {
+      const replaced = change.plan.changes.filter((entry) => entry.replacement).length;
+      const removed = change.plan.changes.length - replaced;
+      setModelChangeNotice([
+        change.sameModelReview ? '已重新核對配件' : '已更換車型',
+        replaced ? `已換 ${replaced} 項適用配件` : '',
+        removed ? `已移除 ${removed} 項不適用配件` : '',
+        change.plan.review.length ? `${change.plan.review.length} 項待重新核對` : '',
+        change.isCustom && actualModelChanged ? '請自行確認車輛售價' : '',
+      ].filter(Boolean).join('・') + '，請核對總價與優惠後儲存。');
+    }
+  }
+
+  function reviewCurrentModel() {
+    requestModelChange({ id: modelId, name: model, year: modelYear }, { isCustom: !modelId, sameModelReview: true });
   }
 
   function toggleVehiclePrice(exclude) {
@@ -1020,6 +1068,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   }
 
   function confirmAddonReview() {
+    if (fitConflicts.length) {
+      setExportError(`目前車型有 ${fitConflicts.length} 項不適用配件。請先核對並修正配件，再儲存或出圖。`);
+      reviewCurrentModel();
+      return false;
+    }
     const missingChoice = selectedItems.find((item) => {
       const addon = quotePresets.addons.find((candidate) => candidate.id === item.catalogId);
       return hasChoices(addon) && !isChoiceComplete(addon, item.optionValue);
@@ -1325,39 +1378,55 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                 </div>
               </details>
             )}
-            <Field label="車型">
-              {model && !showModelPicker
-                ? <button type="button" onClick={() => setShowModelPicker(true)} className="flex w-full min-h-12 items-center gap-2 rounded-lg border border-teal/50 bg-teal/10 px-3 py-2 text-left">
-                    <span className="min-w-0 flex-1 text-sm font-bold text-ink">✓ {modelYear ? `${modelYear} ` : ''}{model}</span>
-                    <span className="shrink-0 text-xs font-semibold text-teal">換車型</span>
+            <div role="group" aria-label="車型" className="rounded-xl border border-bdr bg-s1 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-ink-2">車型</span>
+                {hasSelectedModel && <button type="button" aria-label={showModelPicker ? "取消更換" : "更換車型"}
+                  onClick={() => { setShowModelPicker((v) => !v); setCustomModel(model); setCustomYear(modelYear); }}
+                  className="btn-outline min-h-11 px-3 text-sm font-bold text-teal">{showModelPicker ? '取消更換' : '更換車型'}</button>}
+              </div>
+              {hasSelectedModel && <div className="rounded-lg border border-teal/50 bg-teal/10 px-3 py-2 text-sm font-bold text-ink">
+                ✓ {modelYear ? `${modelYear} ` : ''}{model}
+              </div>}
+              {(!hasSelectedModel || showModelPicker) && <div className="space-y-1.5">
+                <p className="text-xs text-ink-3">{hasSelectedModel ? '選擇新車型，系統會重新核對車價及已選配件。' : '請選擇車型'}</p>
+                {(quotePresets.models || []).map((m) => (
+                  <button key={m.id} type="button" onClick={() => requestModelChange(m)}
+                    className={`flex w-full min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${modelId === m.id ? 'border-teal bg-teal/10' : 'border-bdr'}`}>
+                    <span className="min-w-0 flex-1 text-ink">{m.name}</span>
+                    <span className="shrink-0 font-bold text-teal">{formatMoney(m.price)}</span>
                   </button>
-                : <div className="space-y-1.5">
-                    {(quotePresets.models || []).map((m) => (
-                      <button key={m.id} type="button" onClick={() => { pickModel(m); setShowModelPicker(false); }}
-                        className={`flex w-full min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${modelId === m.id ? 'border-teal bg-teal/10' : 'border-bdr'}`}>
-                        <span className="min-w-0 flex-1 text-ink">{m.name}</span>
-                        <span className="shrink-0 font-bold text-teal">{formatMoney(m.price)}</span>
-                      </button>
-                    ))}
-                    <details className="rounded-lg border border-bdr">
-                      <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-ink-2">自己輸入車名／年式</summary>
-                      <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 border-t border-bdr p-2">
-                        <input type="number" min="2000" max="2100" value={modelYear}
-                          onChange={(e) => setModelYear(e.target.value)} aria-label="車輛年式"
-                          placeholder="年式" className="w-full text-sm" />
-                        <input value={model} onChange={(e) => { setModel(e.target.value); setModelId(null); }}
-                          placeholder="例：單廂三人座 手排六速" className="flex-1 min-w-0 text-sm" />
-                        {model && <button type="button" onClick={() => setShowModelPicker(false)} className="btn-outline col-span-2 min-h-10 text-xs">好了</button>}
-                      </div>
-                    </details>
-                  </div>}
-              <label className="flex items-center gap-2 mt-2 text-xs text-ink-2 cursor-pointer">
+                ))}
+                <details className="rounded-lg border border-bdr">
+                  <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-ink-2">自己輸入車名／年式</summary>
+                  <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 border-t border-bdr p-2">
+                    <input type="number" min="2000" max="2100" value={customYear}
+                      onChange={(e) => setCustomYear(e.target.value)} aria-label="車輛年式"
+                      placeholder="年式" className="w-full text-sm" />
+                    <input value={customModel} onChange={(e) => setCustomModel(e.target.value)}
+                      aria-label="自訂車名" placeholder="例：單廂三人座 手排六速" className="flex-1 min-w-0 text-sm" />
+                    <button type="button" disabled={!customModel.trim()} onClick={() => {
+                      const matched = (quotePresets.models || []).find((m) => m.name === customModel.trim());
+                      requestModelChange({ ...(matched || { id: null, name: customModel }), year: customYear }, { isCustom: !matched });
+                    }} className="btn-outline col-span-2 min-h-11 text-xs">套用自訂車型</button>
+                  </div>
+                </details>
+              </div>}
+              {modelChangeNotice && <p role="status" className="rounded-lg border border-ok/30 bg-ok/10 p-2 text-xs font-semibold text-ink">{modelChangeNotice}</p>}
+              {fitConflicts.length > 0 && (
+                <div className="rounded-lg border border-danger/40 bg-danger/10 p-2 space-y-1">
+                  <p className="text-xs font-bold text-danger">目前有 {fitConflicts.length} 項配件與車型不符</p>
+                  {fitConflicts.map(({ item, reason }) => <p key={item.id} className="text-[11px] text-ink-2">{item.name}：{reason}</p>)}
+                  <button type="button" onClick={reviewCurrentModel} className="btn-outline w-full min-h-11 text-sm font-bold">核對並修正配件</button>
+                </div>
+              )}
+              <label className="flex items-center gap-2 text-xs text-ink-2 cursor-pointer">
                 <input type="checkbox" checked={excludeVehiclePrice}
                   onChange={(event) => toggleVehiclePrice(event.target.checked)} />
                 此單只報改裝，不含車輛售價
               </label>
-              {excludeVehiclePrice && <p className="text-[11px] text-ink-3 mt-1">保留車型供選配與成本比對；車價不計入總額，也不顯示在報價圖片。</p>}
-            </Field>
+              {excludeVehiclePrice && <p className="text-[11px] text-ink-3">保留車型供選配與成本比對；車價不計入總額，也不顯示在報價圖片。</p>}
+            </div>
 
             {/* 選購配件（依類別分組、組內金額由高到低；可展開看產品介紹） */}
             {quotePresets.addons.length > 0 && (
@@ -2165,6 +2234,44 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
           </div>
         </div>
       </div>
+      {modelChange && (
+        <div className="safe-screen fixed inset-0 z-[100] bg-black/70 px-3 flex items-center justify-center">
+          <section role="dialog" aria-modal="true" aria-labelledby="model-change-title"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-2xl border border-bdr bg-s1 shadow-panel">
+            <div className="shrink-0 border-b border-bdr p-4">
+              <h3 id="model-change-title" className="text-lg font-bold text-ink">{modelChange.sameModelReview ? '核對不相容配件' : '確認更換車型'}</h3>
+              {!modelChange.sameModelReview && <p className="mt-2 text-sm text-ink-2">{model || '未選車型'} → <strong className="text-ink">{modelChange.model.name}</strong></p>}
+              {!modelChange.sameModelReview && !modelChange.isCustom && !excludeVehiclePrice && <p className="mt-1 text-sm font-bold text-teal">新車售價 NT$ {formatMoney(modelChange.model.price)}</p>}
+              {modelChange.isCustom && !modelChange.sameModelReview && <p className="mt-1 text-xs font-bold text-warn">自訂車型沒有型錄售價，請自行核對車價與適用規格。</p>}
+            </div>
+            <div className="min-h-0 overflow-y-auto p-4 space-y-3">
+              {modelChange.plan.changes.length === 0 && <p className="rounded-lg bg-ok/10 p-3 text-sm font-semibold text-ink">未發現明確不相容配件，已選項目予以保留。</p>}
+              {modelChange.plan.changes.length > 0 && <>
+                <p className="text-sm font-bold text-ink">以下 {modelChange.plan.changes.length} 項需要調整</p>
+                {modelChange.plan.changes.map(({ item, reason, replacement }) => (
+                  <div key={item.id} className="rounded-lg border border-bdr bg-s2 p-3">
+                    <p className="text-sm font-semibold text-ink">{item.name} <span className="font-normal text-xs text-ink-3">{item.pending ? '待報價' : item.gift ? '贈送' : `NT$ ${formatMoney(item.price)}`}</span></p>
+                    <p className="mt-1 text-xs text-danger">{reason}</p>
+                    {replacement ? <div className="mt-2 border-l-2 border-teal pl-2">
+                      <p className="text-xs font-bold text-teal">改為 {replacement.name}</p>
+                      <p className="text-xs text-ink-2">新型錄價 {replacement.pending ? '待報價' : `NT$ ${formatMoney(replacement.price)}`}；原項目優惠／扣項需重新確認。</p>
+                    </div> : <p className="mt-2 text-xs font-bold text-danger">移除此項，若有需要請再選適用配件。</p>}
+                  </div>
+                ))}
+              </>}
+              {modelChange.plan.review.length > 0 && <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 space-y-1">
+                <p className="text-xs font-bold text-ink">下列配件先保留，請重新核對</p>
+                {modelChange.plan.review.map(({ item, reason }) => <p key={item.id} className="text-xs text-ink-2">{item.name}：{reason}</p>)}
+              </div>}
+              <p className="text-xs text-ink-3">未確認前不改動；確認後會重新計算，仍需按「儲存」才更新原報價。</p>
+            </div>
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-bdr p-3">
+              <button type="button" onClick={() => setModelChange(null)} className="btn-outline min-h-12 text-sm">取消，保留原報價</button>
+              <button type="button" onClick={() => applyModelChange(modelChange)} className="btn-primary min-h-12 text-sm">{modelChange.sameModelReview ? '確認調整配件' : '確認更換車型'}</button>
+            </div>
+          </section>
+        </div>
+      )}
       {showCloseConfirm && (
         <div className="safe-screen fixed inset-0 z-[100] bg-black/70 px-4 flex items-center justify-center">
           <section role="alertdialog" aria-modal="true" aria-labelledby="quote-close-title"

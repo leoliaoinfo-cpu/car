@@ -2,7 +2,7 @@
 // 純函式，QuoteModal 每次加選配件後呼叫。
 import { bundledAddonIds } from './crm.js';
 import { choiceGroupsOf, choiceLabelOf } from './choices.js';
-import { addonFitWarning, ADDON_FIT } from './addonFit.js';
+import { addonFitRule, catalogAddonFitWarning } from './addonFit.js';
 
 let seq = 0;
 const newId = () => `qi-auto-${Date.now().toString(36)}-${(seq += 1)}`;
@@ -69,7 +69,8 @@ export function autoBundle(items, addons, { fitVariant = null } = {}) {
     for (const pkg of addons) {
       if (!pkg.includes?.length || selectedIds.has(pkg.id) || locked.has(pkg.id) || pkg.pendingPrice) continue;
       // 有限定車型的套裝（雙廂／單廂套裝）：沒選車型或不適用就不自動換
-      if (ADDON_FIT[pkg.id] && (!fitVariant || addonFitWarning(pkg.id, fitVariant))) continue;
+      if (addonFitRule(pkg.id) && !fitVariant) continue;
+      if (catalogAddonFitWarning(pkg.id, fitVariant, addons)) continue;
       if (!pkg.includes.every(isCovered)) continue;
       const inside = expanded(pkg.id);
       // 要被換掉的配件：本身在套裝裡，或是完全被套裝包含的小套裝
