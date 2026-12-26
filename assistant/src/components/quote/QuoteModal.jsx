@@ -696,9 +696,10 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
 
   // 舊報價與新報價共用：先預覽相容性，按確認才一起變更車型、車價、配件。
   function requestModelChange(m, { isCustom = false, sameModelReview = false } = {}) {
-    const nextYear = m.year ?? modelYear;
+    const catalogYear = String(m.catalogYear ?? DEFAULT_QUOTE_MODEL_YEAR);
+    const nextYear = String(m.year ?? (sameModelReview ? modelYear : catalogYear));
     const name = String(m.name || '').trim();
-    if (!name) return;
+    if (!name || (!sameModelReview && (!/^\d{4}$/.test(nextYear) || Number(nextYear) < 2000 || Number(nextYear) > 2100))) return;
     if (!sameModelReview && modelId === (m.id || null) && model === name && String(nextYear) === String(modelYear)) {
       setShowModelPicker(false);
       return;
@@ -710,18 +711,21 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       toVariant: nextVariant,
       addons: quotePresets.addons,
     });
-    const proposed = { model: { ...m, name, year: nextYear }, plan, isCustom, sameModelReview };
+    const manualPrice = !sameModelReview && (isCustom || nextYear !== catalogYear);
+    const proposed = { model: { ...m, name, year: nextYear }, plan, isCustom, sameModelReview, manualPrice, enteredPrice: '' };
     // 已有車型就明確確認；首次選車型若有衝突／待核對配件也需確認。
-    if (hasSelectedModel || plan.changes.length || plan.review.length || isCustom) setModelChange(proposed);
+    if (hasSelectedModel || plan.changes.length || plan.review.length || manualPrice) setModelChange(proposed);
     else applyModelChange(proposed);
   }
 
   function applyModelChange(change) {
     const next = change.model;
-    const actualModelChanged = !change.sameModelReview && (modelId !== (next.id || null) || model !== next.name);
-    setItems(change.sameModelReview || change.isCustom || !actualModelChanged
+    const actualModelChanged = !change.sameModelReview && (modelId !== (next.id || null) || model !== next.name || String(modelYear) !== next.year);
+    if (change.manualPrice && !excludeVehiclePrice && !(Number(change.enteredPrice) > 0 && Number.isFinite(Number(change.enteredPrice)))) return;
+    const chosenPrice = change.manualPrice ? (excludeVehiclePrice ? '' : change.enteredPrice) : next.price;
+    setItems(change.sameModelReview || !actualModelChanged
       ? change.plan.items
-      : applyQuoteVehicle(change.plan.items, next, () => generateId('qi')));
+      : applyQuoteVehicle(change.plan.items, { ...next, price: chosenPrice }, () => generateId('qi')));
     setModel(next.name);
     setModelId(next.id || null);
     setModelYear(String(next.year || modelYear));
@@ -742,7 +746,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         replaced ? `已換 ${replaced} 項適用配件` : '',
         removed ? `已移除 ${removed} 項不適用配件` : '',
         change.plan.review.length ? `${change.plan.review.length} 項待重新核對` : '',
-        change.isCustom && actualModelChanged ? '請自行確認車輛售價' : '',
+        change.manualPrice && actualModelChanged && !excludeVehiclePrice ? '已採用手動確認車價' : '',
       ].filter(Boolean).join('・') + '，請核對總價與優惠後儲存。');
     }
   }
@@ -755,10 +759,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
     setExcludeVehiclePrice(exclude);
     if (exclude) return;
     const selectedModel = quotePresets.models?.find((row) => row.id === modelId);
-    if (!selectedModel) return;
     setItems((list) => list.some((item) => item.kind === 'vehicle') ? list : [{
-      id: generateId('qi'), name: '車輛售價', price: String(selectedModel.price),
-      pending: false, gift: false, kind: 'vehicle', catalogId: selectedModel.id, discounts: [],
+      id: generateId('qi'), name: '車輛售價', price: selectedModel && String(modelYear) === String(DEFAULT_QUOTE_MODEL_YEAR) ? String(selectedModel.price) : '',
+      pending: false, gift: false, kind: 'vehicle', catalogId: selectedModel?.id || null, discounts: [],
     }, ...list]);
   }
 
@@ -1068,6 +1071,11 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   }
 
   function confirmAddonReview() {
+    const vehicleRow = items.find((item) => item.kind === 'vehicle');
+    if (hasSelectedModel && !excludeVehiclePrice && vehicleRow && !vehicleRow.pending && !(Number(vehicleRow.price) > 0)) {
+      setExportError('請先填寫車輛售價，若只報改裝請勾選不含車輛售價。');
+      return false;
+    }
     if (fitConflicts.length) {
       setExportError(`目前車型有 ${fitConflicts.length} 項不適用配件。請先核對並修正配件，再儲存或出圖。`);
       reviewCurrentModel();
@@ -1389,7 +1397,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                 ✓ {modelYear ? `${modelYear} ` : ''}{model}
               </div>}
               {(!hasSelectedModel || showModelPicker) && <div className="space-y-1.5">
-                <p className="text-xs text-ink-3">{hasSelectedModel ? '選擇新車型，系統會重新核對車價及已選配件。' : '請選擇車型'}</p>
+                <p className="text-xs text-ink-3">{hasSelectedModel ? '選擇新車型，系統會重新核對車價及已選配件。型錄為當前年式；其他年式請自己輸入車名／年式。' : '請選擇車型'}</p>
                 {(quotePresets.models || []).map((m) => (
                   <button key={m.id} type="button" onClick={() => requestModelChange(m)}
                     className={`flex w-full min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${modelId === m.id ? 'border-teal bg-teal/10' : 'border-bdr'}`}>
@@ -1405,7 +1413,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                       placeholder="年式" className="w-full text-sm" />
                     <input value={customModel} onChange={(e) => setCustomModel(e.target.value)}
                       aria-label="自訂車名" placeholder="例：單廂三人座 手排六速" className="flex-1 min-w-0 text-sm" />
-                    <button type="button" disabled={!customModel.trim()} onClick={() => {
+                    <button type="button" disabled={!customModel.trim() || !/^\d{4}$/.test(customYear) || Number(customYear) < 2000 || Number(customYear) > 2100} onClick={() => {
                       const matched = (quotePresets.models || []).find((m) => m.name === customModel.trim());
                       requestModelChange({ ...(matched || { id: null, name: customModel }), year: customYear }, { isCustom: !matched });
                     }} className="btn-outline col-span-2 min-h-11 text-xs">套用自訂車型</button>
@@ -2240,11 +2248,17 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
             className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-2xl border border-bdr bg-s1 shadow-panel">
             <div className="shrink-0 border-b border-bdr p-4">
               <h3 id="model-change-title" className="text-lg font-bold text-ink">{modelChange.sameModelReview ? '核對不相容配件' : '確認更換車型'}</h3>
-              {!modelChange.sameModelReview && <p className="mt-2 text-sm text-ink-2">{model || '未選車型'} → <strong className="text-ink">{modelChange.model.name}</strong></p>}
-              {!modelChange.sameModelReview && !modelChange.isCustom && !excludeVehiclePrice && <p className="mt-1 text-sm font-bold text-teal">新車售價 NT$ {formatMoney(modelChange.model.price)}</p>}
-              {modelChange.isCustom && !modelChange.sameModelReview && <p className="mt-1 text-xs font-bold text-warn">自訂車型沒有型錄售價，請自行核對車價與適用規格。</p>}
+              {!modelChange.sameModelReview && <p className="mt-2 text-sm text-ink-2">{model ? `${modelYear} 年式 ${model}` : '未選車型'} → <strong className="text-ink">{modelChange.model.year} 年式 {modelChange.model.name}</strong></p>}
+              {!modelChange.sameModelReview && !modelChange.manualPrice && !excludeVehiclePrice && <p className="mt-1 text-sm font-bold text-teal">{modelChange.model.year} 年式型錄售價 NT$ {formatMoney(modelChange.model.price)}</p>}
+              {modelChange.manualPrice && !modelChange.sameModelReview && <p className="mt-1 text-xs font-bold text-warn">此年式／車型沒有可直接套用的型錄售價，不沿用舊車價。</p>}
+              {!modelChange.sameModelReview && String(modelYear) !== modelChange.model.year && <p className="mt-1 text-xs font-bold text-warn">年式將由 {modelYear} 改為 {modelChange.model.year}，請確認符合客戶選購年式。</p>}
             </div>
             <div className="min-h-0 overflow-y-auto p-4 space-y-3">
+              {modelChange.manualPrice && !excludeVehiclePrice && <label className="block rounded-lg border border-warn/40 bg-s2 p-3 space-y-1">
+                <span className="block text-sm font-bold text-ink">請輸入已確認的車輛售價（元）</span>
+                <input type="number" min="1" step="1" inputMode="numeric" aria-label="確認車輛售價" placeholder="車價需自行核對"
+                  value={modelChange.enteredPrice} onChange={(e) => setModelChange((current) => ({ ...current, enteredPrice: e.target.value }))} className="w-full text-base" />
+              </label>}
               {modelChange.plan.changes.length === 0 && <p className="rounded-lg bg-ok/10 p-3 text-sm font-semibold text-ink">未發現明確不相容配件，已選項目予以保留。</p>}
               {modelChange.plan.changes.length > 0 && <>
                 <p className="text-sm font-bold text-ink">以下 {modelChange.plan.changes.length} 項需要調整</p>
@@ -2267,7 +2281,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
             </div>
             <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-bdr p-3">
               <button type="button" onClick={() => setModelChange(null)} className="btn-outline min-h-12 text-sm">取消，保留原報價</button>
-              <button type="button" onClick={() => applyModelChange(modelChange)} className="btn-primary min-h-12 text-sm">{modelChange.sameModelReview ? '確認調整配件' : '確認更換車型'}</button>
+              <button type="button" onClick={() => applyModelChange(modelChange)} disabled={modelChange.manualPrice && !excludeVehiclePrice && !(Number(modelChange.enteredPrice) > 0 && Number.isFinite(Number(modelChange.enteredPrice)))} className="btn-primary min-h-12 text-sm disabled:opacity-40">{modelChange.sameModelReview ? '確認調整配件' : '確認更換車型'}</button>
             </div>
           </section>
         </div>
