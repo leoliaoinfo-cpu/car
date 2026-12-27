@@ -1,6 +1,8 @@
 // 報價配件的搭配規則（使用者 2026-12-08）：加了尾門，就必須選「彈簧鋼板（葉片彈簧）／抗震優力膠／強化支撐彈簧」其中一項。
 // 沒選不能儲存、出圖、複製 LINE 文字（和規格沒選一樣擋在 QuoteModal 的 confirmAddonReview）。
 
+export const TAILGATE_INCLUDED_IDS = ['qa-tailgate-step', 'qa-tailgate-remote'];
+export const TAILGATE_INCLUDED_TEXT = '含遙控及腳踏收合';
 export const TAILGATE_SUPPORT_IDS = ['qa-spring', 'qa-block', 'qa-leaf'];
 const SUPPORT_NAME = /彈簧鋼板|葉片彈簧|優力膠|支撐彈簧/;
 const TAILGATE_ID = /^qa-tailgate-(?:\d|double-fold-)/; // 升降尾門各尺寸、雙折尾門（油壓缸、腳踏、遙控不算）

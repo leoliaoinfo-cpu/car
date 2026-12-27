@@ -1,6 +1,7 @@
 /** 報價／成本純計算工具。此檔不碰 UI 或 IndexedDB，方便單元測試。 */
 import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
+import { TAILGATE_INCLUDED_IDS } from './addonRules.js';
 
 const COST_CATALOG_VERSION = 34;
 
@@ -952,7 +953,13 @@ export function applicableSupplierCosts(costCatalog, addonId, modelId) {
 }
 
 /** 未指定供應商先採適用成本最高者；有供應商資料卻沒有適用車型時視為缺成本。 */
-export function resolveAddonCost(costCatalog, addonId, modelId, supplierId = null) {
+export function resolveAddonCost(costCatalog, addonId, modelId, supplierId = null, tailgateAccessoriesIncluded = false) {
+  if (tailgateAccessoriesIncluded) {
+    const base = resolveAddonCost(costCatalog, addonId, modelId, supplierId);
+    const accessories = TAILGATE_INCLUDED_IDS.map((id) => resolveAddonCost(costCatalog, id, modelId).cost);
+    const extra = accessories.every((cost) => cost != null) ? accessories.reduce((sum, cost) => sum + cost, 0) : null;
+    return { ...base, cost: base.cost != null && extra != null ? base.cost + extra : null };
+  }
   const costId = sharedAddonCostId(addonId);
   const entry = costCatalog?.addons?.[costId] || costCatalog?.addons?.[addonId];
   if (Array.isArray(entry?.supplierCosts) && entry.supplierCosts.length > 0) {
@@ -1025,7 +1032,7 @@ export function buildPricingRecord({ quote, costCatalog, existing = null, kind =
         costSource = 'bundle-components';
       } else {
         const resolved = resolveAddonCost(catalog, item.catalogId, quote?.modelId,
-          sameModel && sameItem ? existing?.supplierSelections?.[item.id] : null);
+          sameModel && sameItem ? existing?.supplierSelections?.[item.id] : null, !!item.tailgateAccessoriesIncluded);
         cost = resolved.cost != null ? resolved.cost * Math.max(1, Math.floor(Number(item.quantity) || 1)) : null; // 數量×單位成本
         costSource = resolved.source;
         supplierId = resolved.supplierId;
@@ -1055,6 +1062,7 @@ export function buildPricingRecord({ quote, costCatalog, existing = null, kind =
       supplierId,
       supplierName,
       backendCustom: !!item.backendCustom,
+      ...(item.tailgateAccessoriesIncluded ? { tailgateAccessoriesIncluded: true } : {}),
     };
   });
   const otherCosts = partitionedCosts.otherCosts;

@@ -855,7 +855,7 @@ export function PricingEditorModal({
   }
 
   function selectSupplier(line, supplierId) {
-    const selected = resolveAddonCost(costCatalog, line.catalogId, record.modelId, supplierId || null);
+    const selected = resolveAddonCost(costCatalog, line.catalogId, record.modelId, supplierId || null, !!line.tailgateAccessoriesIncluded);
     setLineCosts((current) => ({ ...current, [line.id]: selected.cost == null ? '' : String(selected.cost) }));
     setLineCostSources((current) => ({ ...current, [line.id]: selected.source }));
     setSupplierSelections((current) => {

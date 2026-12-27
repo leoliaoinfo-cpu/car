@@ -1,5 +1,6 @@
 import { calculateQuoteTotals } from './pricing.js';
 import { DEFAULT_QUOTE_PRESETS } from './crm.js';
+import { TAILGATE_INCLUDED_TEXT } from './addonRules.js';
 
 const money = (value) => Math.max(0, Math.round(Number(value) || 0));
 export const DEFAULT_QUOTE_MODEL_YEAR = 2027;
@@ -209,6 +210,7 @@ export function buildQuoteMessage({
       const listText = saving ? `（原價 ${formatLineWan(saving.list)}${saving.giftValue ? `，含贈品 ${formatTwd(saving.giftValue)} 元` : ''}）` : '';
       rows.push(item.pending ? `・${name}：待廠商報價` : `・${name}：+${formatLineWan(item.price)}${listText}`);
       // 套餐要介紹裡面有什麼：有寫好的內容（lineContents）就用；否則有內含配件的套裝列出內含品名
+      if (item.tailgateAccessoriesIncluded) rows.push(`${INDENT}✔ ${TAILGATE_INCLUDED_TEXT}`);
       for (const line of packageContentLines(item)) rows.push(`${INDENT}✔ ${line}`);
       const itemNote = String(item.note || '').trim();
       if (itemNote) rows.push(`${INDENT}備註：${itemNote}`);

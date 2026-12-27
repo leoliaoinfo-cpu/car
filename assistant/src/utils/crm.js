@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { quoteVehicleModels } from './vehicles.js';
+import { TAILGATE_INCLUDED_IDS, TAILGATE_INCLUDED_TEXT } from './addonRules.js';
 
 // 莫蘭迪色調（低彩度，深淺主題皆可讀）
 export const STATUS_COLOR = {
@@ -214,7 +215,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v81';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v82';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -243,14 +244,14 @@ const TAILGATE_PRICE_BY_SIZE_ID = {
 
 // 報價配備分類顯示順序
 export const QUOTE_ADDON_CATS = [
-  '配備版本', '駕駛科技', '貨斗底板', SWIFT_TAILGATE_CATEGORY, DOUBLE_FOLD_TAILGATE_CATEGORY, TAILGATE_CYLINDER_CATEGORY, TAILGATE_ACCESSORY_CATEGORY, '客製車體', ...BODY_BUILD_CATEGORIES, '外觀空力', '燈組', '音響', '配件', PERIPHERAL_ACCESSORY_CATEGORY, ...WINDOW_FILM_CATEGORIES, '底盤強化', '金屬製研', '車身改色', '防刮漆料', '烤漆周邊', '鋁圈',
+  '配備版本', '駕駛科技', '貨斗底板', SWIFT_TAILGATE_CATEGORY, DOUBLE_FOLD_TAILGATE_CATEGORY, TAILGATE_CYLINDER_CATEGORY, '客製車體', ...BODY_BUILD_CATEGORIES, '外觀空力', '燈組', '音響', '配件', PERIPHERAL_ACCESSORY_CATEGORY, ...WINDOW_FILM_CATEGORIES, '底盤強化', '金屬製研', '車身改色', '防刮漆料', '烤漆周邊', '鋁圈',
 ];
 
 export const QUOTE_ADDON_SECTIONS = [
   {
     key: 'tailgate-system',
     label: '尾門系統',
-    categories: [SWIFT_TAILGATE_CATEGORY, DOUBLE_FOLD_TAILGATE_CATEGORY, TAILGATE_CYLINDER_CATEGORY, TAILGATE_ACCESSORY_CATEGORY],
+    categories: [SWIFT_TAILGATE_CATEGORY, DOUBLE_FOLD_TAILGATE_CATEGORY, TAILGATE_CYLINDER_CATEGORY],
   },
   { key: 'window-film', label: '隔熱紙', categories: WINDOW_FILM_CATEGORIES },
   { key: 'body-color', label: '車身顏色', categories: ['車身改色', '防刮漆料', '烤漆周邊'] },
@@ -270,6 +271,19 @@ const RUBBER_PREVIOUS_PRICES = {
   'qa-floor-rubber-full-s': 8200, 'qa-floor-rubber-full-l': 7800, 'qa-floor-rubber-full-d': 7000,
   'qa-floor-rubber-only-s': 5600, 'qa-floor-rubber-only-l': 5400, 'qa-floor-rubber-only-d': 5000,
 };
+
+function withTailgateAccessories(item) {
+  if (!/^qa-tailgate-(?:25|30|35|40|45|50|55|60-special|double-fold-(?:35|40|45|50|55|60))$/.test(item.id)) return item;
+  const base = Number(item.price) || 0;
+  return {
+    ...item,
+    price: item.tailgateAccessoriesIncluded || item.pendingPrice || base <= 0 ? base : base + 3000,
+    tailgateAccessoriesIncluded: true,
+    desc: String(item.desc || '').includes(TAILGATE_INCLUDED_TEXT)
+      ? item.desc : [item.desc, TAILGATE_INCLUDED_TEXT].filter(Boolean).join('；'),
+    locks: [...new Set([...(item.locks || []), ...TAILGATE_INCLUDED_IDS])],
+  };
+}
 
 const VENDOR_QUOTE_ADDONS = [
   { id: 'qa-floor-rubber-full-s', cat: '貨斗底板', group: 'g-cargo-floor', name: '貨斗橡膠墊－全封（單廂）', price: 7200, desc: '材質厚度 5mm；橡膠墊鋪滿、邊縫用矽利康封死' },
@@ -291,8 +305,6 @@ const VENDOR_QUOTE_ADDONS = [
   { id: 'qa-tailgate-60-special', cat: SWIFT_TAILGATE_CATEGORY, group: 'g-tailgate-size', name: '升降尾門（6尺特規）', price: 0, pendingPrice: true, desc: '6尺屬特殊規格，需依車型、載重、平台尺寸與施工內容向廠商確認價格' },
   { id: 'qa-tailgate-double-cylinder', cat: TAILGATE_CYLINDER_CATEGORY, name: '雙缸油壓缸（800～1,000kg）', price: 8000, desc: '搭配升降尾門尺寸選用；實際承重仍依車型、平台與施工內容確認' },
   { id: 'qa-tailgate-four-cylinder', cat: TAILGATE_CYLINDER_CATEGORY, name: '四缸油壓缸（約1,200kg 特製規格）', price: 0, pendingPrice: true, desc: '需確認載重、平台尺寸、車體與四缸配置後向廠商報價' },
-  { id: 'qa-tailgate-step', cat: TAILGATE_ACCESSORY_CATEGORY, name: '尾門腳踏', price: 1000, desc: '升降尾門用輔助腳踏' },
-  { id: 'qa-tailgate-remote', cat: TAILGATE_ACCESSORY_CATEGORY, name: '尾門遙控', price: 2000, desc: '升降尾門遙控操作配件' },
   ...[
     ['35', '3.5'], ['40', '4'], ['45', '4.5'], ['50', '5'], ['55', '5.5'], ['60', '6'],
   ].map(([id, size]) => ({
@@ -306,7 +318,7 @@ const VENDOR_QUOTE_ADDONS = [
   { id: 'qa-truck-air-deflector', cat: '客製車體', name: '貨車導流板', price: 3500, pendingPrice: false, desc: '依車型、車頭與車體尺寸安裝；售價 3,500 元' },
   { id: 'qa-h-rack-single', cat: '客製車體', name: 'H架（一支）', price: 5000, pendingPrice: false, desc: '單支 H 架；實際高度與固定方式依載運需求確認' },
   { id: 'qa-h-rack-pair', cat: '客製車體', name: 'H架（兩支一組）', price: 9000, pendingPrice: false, desc: '兩支 H 架一組；實際高度、間距與固定方式依載運需求確認' },
-];
+].map(withTailgateAccessories);
 
 // 2026 卡旺配件表與 2025/11 商用車隔熱紙表中，原選單尚未拆開列出的品項。
 // 這裡只放客戶可見的名稱、售價與規格；業務價／成本另外存在內部成本資料，不進客戶報價。
@@ -759,7 +771,8 @@ export function resolveQuotePresets(row) {
   if (!row || !Array.isArray(row.addons)) return DEFAULT_QUOTE_PRESETS;
   const cargoFloorCategory = (row.addonCategoryAliases || {})['貨斗底板'] || '貨斗底板';
   const normalizeCurrentAddon = (item) => {
-    if (item.id === 'qa-lighting-custom') return null;
+    if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id)) return null;
+    item = withTailgateAccessories(item);
     // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
     if (['qa-rear-dr', 'qa-brake-kit'].includes(item.id)) return null; // 車尾後防撞桿 qa-rear 使用者 12-10 說還有賣，已恢復
     if (item.id === 'qa-android-console-box') return null; // 9吋、12.3吋安卓機都內含中央置物盒（使用者 2026-12-04），加購品項已刪
@@ -797,6 +810,7 @@ export function resolveQuotePresets(row) {
         ...item,
         ...replacement,
         price: Number.isFinite(Number(item.price)) ? Number(item.price) : replacement.price,
+        tailgateAccessoriesIncluded: Number.isFinite(Number(item.price)) ? !!item.tailgateAccessoriesIncluded : replacement.tailgateAccessoriesIncluded,
         pendingPrice: item.pendingPrice ?? replacement.pendingPrice,
       };
     });
@@ -898,6 +912,7 @@ export function resolveQuotePresets(row) {
       migrated = {
         ...migrated,
         price: tailgateDefault.price,
+        tailgateAccessoriesIncluded: tailgateDefault.tailgateAccessoriesIncluded,
         pendingPrice: tailgateDefault.pendingPrice,
         desc: tailgateDefault.desc,
       };
@@ -995,8 +1010,10 @@ export function resolveQuotePresets(row) {
     storedCategories.splice(storedCategories.indexOf(doubleFoldCategory) + 1, 0, tailgateCylinderCategory);
   }
   const tailgateAccessoryCategory = categoryAliases[TAILGATE_ACCESSORY_CATEGORY] || TAILGATE_ACCESSORY_CATEGORY;
-  if (!storedCategories.includes(tailgateAccessoryCategory)) {
-    storedCategories.splice(storedCategories.indexOf(tailgateCylinderCategory) + 1, 0, tailgateAccessoryCategory);
+  // 舊尾門配件選單取消；若使用者另有自行新增的品項，不刪除該分類。
+  if (!addons.some((addon) => addon.cat === tailgateAccessoryCategory)) {
+    const index = storedCategories.indexOf(tailgateAccessoryCategory);
+    if (index >= 0) storedCategories.splice(index, 1);
   }
   const missingFilmCategories = WINDOW_FILM_CATEGORIES.filter((category) => !storedCategories.includes(category));
   if (missingFilmCategories.length > 0) {

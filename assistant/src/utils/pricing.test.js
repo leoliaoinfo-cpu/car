@@ -910,18 +910,15 @@ test('upgrades warranty, lamp choices and supplier notes without replacing custo
   assert.match(resolved.addons.find((item) => item.id === 'qa-omega').desc, /全銀輪圈／內黑配色/);
 });
 
-test('adds tailgate accessories and costs while preserving a manually edited tailgate cost', () => {
+test('retires tailgate accessory options while preserving historical accessory costs and custom base costs', () => {
   const resolved = resolveQuotePresets({
     ...DEFAULT_QUOTE_PRESETS,
     _catalog: 'kavan-2026-v14',
     addonCategories: DEFAULT_QUOTE_PRESETS.addonCategories.filter((category) => category !== '尾門配件'),
     addons: DEFAULT_QUOTE_PRESETS.addons.filter((item) => !['qa-tailgate-step', 'qa-tailgate-remote'].includes(item.id)),
   });
-  assert.deepEqual(
-    resolved.addons.filter((item) => item.cat === '尾門配件').map((item) => [item.id, item.price]),
-    [['qa-tailgate-step', 1000], ['qa-tailgate-remote', 2000]],
-  );
-  assert.equal(resolved.addonCategories.indexOf('尾門配件'), resolved.addonCategories.indexOf('升降尾門的油壓缸') + 1);
+  assert.equal(resolved.addons.some((item) => ['qa-tailgate-step', 'qa-tailgate-remote'].includes(item.id)), false);
+  assert.equal(resolved.addonCategories.includes('尾門配件'), false);
 
   const costs = normalizeCostCatalog({
     key: 'costCatalog', version: 5, models: {}, addons: { 'qa-tailgate-35': { cost: 36000 } },
@@ -953,7 +950,7 @@ test('single-fold and double-fold tailgates share the same size-based cost', () 
   assert.equal(resolveAddonCost(migrated, 'qa-tailgate-double-fold-40', null).cost, 39000);
 });
 
-test('separates regular and double-fold liftgates and restores the accessory section', () => {
+test('separates regular and double-fold liftgates and removes retired accessory section', () => {
   const resolved = resolveQuotePresets({
     ...DEFAULT_QUOTE_PRESETS,
     _catalog: 'kavan-2026-v16',
@@ -966,16 +963,13 @@ test('separates regular and double-fold liftgates and restores the accessory sec
   });
   assert.equal(resolved.addons.filter((item) => item.cat === '滑特(升降尾門)').length, 8);
   assert.equal(resolved.addons.filter((item) => item.cat === '雙折尾門').length, 6);
+  assert.deepEqual(resolved.addons.filter((item) => item.cat === '尾門配件'), []);
   assert.deepEqual(
-    resolved.addons.filter((item) => item.cat === '尾門配件').map((item) => item.name),
-    ['尾門腳踏', '尾門遙控'],
-  );
-  assert.deepEqual(
-    resolved.addonCategories.slice(3, 7),
-    ['滑特(升降尾門)', '雙折尾門', '升降尾門的油壓缸', '尾門配件'],
+    resolved.addonCategories.slice(3, 6),
+    ['滑特(升降尾門)', '雙折尾門', '升降尾門的油壓缸'],
   );
   assert.deepEqual(QUOTE_ADDON_SECTIONS.map((section) => [section.label, section.categories.length]), [
-    ['尾門系統', 4], ['隔熱紙', 4], ['車身顏色', 3], ['車體打造', 5], ['周邊配件', 1],
+    ['尾門系統', 3], ['隔熱紙', 4], ['車身顏色', 3], ['車體打造', 5], ['周邊配件', 1],
   ]);
 });
 
@@ -1154,12 +1148,12 @@ test('splits cargo floors and liftgates into quote categories with special order
   const addons = DEFAULT_QUOTE_PRESETS.addons;
   assert.equal(addons.find((item) => item.id === 'qa-floor-rubber-full-s').cat, '貨斗底板');
   assert.equal(addons.some((item) => item.id === 'qa-floor-rubber'), false); // 通用橡膠底板已刪除（2026-11-20）
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-30').price, 40000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-35').price, 40000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-40').price, 43000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-45').price, 43000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-50').price, 48000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-55').price, 48000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-30').price, 43000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-35').price, 43000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-40').price, 46000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-45').price, 46000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-50').price, 51000);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-55').price, 51000);
   assert.equal(addons.some((item) => item.id === 'qa-tailgate-30-35'), false);
   assert.equal(addons.find((item) => item.id === 'qa-tailgate-double-cylinder').price, 8000);
   assert.equal(addons.find((item) => item.id === 'qa-tailgate-double-cylinder').cat, '升降尾門的油壓缸');
@@ -1168,16 +1162,15 @@ test('splits cargo floors and liftgates into quote categories with special order
   assert.equal(addons.find((item) => item.id === 'qa-tailgate-four-cylinder').pendingPrice, true);
   assert.equal(addons.find((item) => item.id === 'qa-tailgate-four-cylinder').cat, '升降尾門的油壓缸');
   assert.equal(addons.find((item) => item.id === 'qa-tailgate-four-cylinder').name, '四缸油壓缸（約1,200kg 特製規格）');
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-step').cat, '尾門配件');
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-step').price, 1000);
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-remote').cat, '尾門配件');
-  assert.equal(addons.find((item) => item.id === 'qa-tailgate-remote').price, 2000);
+  assert.equal(addons.some((item) => ['qa-tailgate-step', 'qa-tailgate-remote'].includes(item.id)), false);
+  assert.equal(addons.find((item) => item.id === 'qa-tailgate-25').price, 40000);
+  assert.match(addons.find((item) => item.id === 'qa-tailgate-25').desc, /含遙控及腳踏收合/);
   assert.deepEqual(
     addons.filter((item) => item.cat === '升降尾門的油壓缸').map((item) => item.id).sort(),
     ['qa-tailgate-double-cylinder', 'qa-tailgate-four-cylinder'],
   );
   assert.equal(addons.some((item) => (item.desc || '').includes('單缸油壓')), false);
-  for (const [id, size, price] of [['35', '3.5', 40000], ['40', '4', 43000], ['45', '4.5', 43000], ['50', '5', 48000], ['55', '5.5', 48000], ['60', '6', 0]]) {
+  for (const [id, size, price] of [['35', '3.5', 43000], ['40', '4', 46000], ['45', '4.5', 46000], ['50', '5', 51000], ['55', '5.5', 51000], ['60', '6', 0]]) {
     const doubleFold = addons.find((item) => item.id === `qa-tailgate-double-fold-${id}`);
     assert.equal(doubleFold.name, `雙折尾門（${size}尺）`);
     assert.equal(doubleFold.cat, '雙折尾門');
@@ -1211,13 +1204,13 @@ test('moves saved tailgates into size and cylinder categories without restoring 
   assert.equal(upgraded.addons.filter((item) => item.id.startsWith('qa-tailgate-double-fold-')).length, 6);
   assert.ok(upgraded.addons.filter((item) => item.id.startsWith('qa-tailgate-double-fold-'))
     .every((item) => item.cat === '雙折尾門'));
-  assert.equal(upgraded.addons.find((item) => item.id === 'qa-tailgate-double-fold-35').price, 40000);
+  assert.equal(upgraded.addons.find((item) => item.id === 'qa-tailgate-double-fold-35').price, 43000);
   assert.equal(upgraded.addons.find((item) => item.id === 'qa-tailgate-double-fold-35').pendingPrice, false);
   assert.equal(upgraded.addons.find((item) => item.id === 'qa-tailgate-double-fold-60').pendingPrice, true);
   assert.equal(upgraded.addonCategories.includes('升降尾門'), false);
   assert.equal(upgraded.addonCategories.includes('尾門其他配備'), false);
   assert.equal(upgraded.addonCategories.includes('升降尾門的油壓缸'), true);
-  assert.equal(upgraded.addonCategories.includes('尾門配件'), true);
+  assert.equal(upgraded.addonCategories.includes('尾門配件'), false);
   assert.equal(upgraded.addons.find((item) => item.id === 'qa-tailgate-four-cylinder').cat, '升降尾門的油壓缸');
   assert.equal(upgraded.addons.some((item) => (item.desc || '').includes('單缸油壓')), false);
   assert.equal(upgraded.addonCategories.includes('隔熱紙'), false);
@@ -1265,7 +1258,7 @@ test('moves default tailgate sizes into the Swift category without overwriting c
   assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-30').cat, '滑特(升降尾門)');
   assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-35').name, '自訂款（3.5尺）');
   assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-35').cat, '我的尾門');
-  assert.deepEqual(resolved.addonCategories.slice(0, 6), ['貨斗底板', '滑特(升降尾門)', '雙折尾門', '升降尾門的油壓缸', '尾門配件', '配件']);
+  assert.deepEqual(resolved.addonCategories.slice(0, 5), ['貨斗底板', '滑特(升降尾門)', '雙折尾門', '升降尾門的油壓缸', '配件']);
 });
 
 test('upgrades the old pending deflector price while preserving custom edits', () => {
@@ -1322,8 +1315,8 @@ test('splits existing combined liftgate sizes into individual quote options', ()
     ],
   });
   assert.equal(resolved.addons.some((item) => item.id === 'qa-tailgate-30-35'), false);
-  assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-30').price, 41000);
-  assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-35').price, 41000);
+  assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-30').price, 44000);
+  assert.equal(resolved.addons.find((item) => item.id === 'qa-tailgate-35').price, 44000);
   assert.ok(resolved.addons.find((item) => item.id === 'qa-tailgate-40'));
   assert.ok(resolved.addons.find((item) => item.id === 'qa-tailgate-45'));
   assert.ok(resolved.addons.find((item) => item.id === 'qa-tailgate-50'));
@@ -1568,4 +1561,32 @@ test('倒車雷達成本 2,000（v34 覆蓋舊的 3,000）', () => {
   assert.equal(normalizeCostCatalog(null).addons['qa-reverse-radar'].cost, 2000);
   assert.equal(normalizeCostCatalog({ version: 33, addons: { 'qa-reverse-radar': { cost: 3000 } } }).addons['qa-reverse-radar'].cost, 2000);
   assert.equal(normalizeCostCatalog({ version: 34, addons: { 'qa-reverse-radar': { cost: 2500 } } }).addons['qa-reverse-radar'].cost, 2500);
+});
+
+test('v81 tailgate pricing upgrades exactly once, old quote items remain intact, and new cost includes both accessories', () => {
+  const oldGate = { id:'qa-tailgate-35', name:'升降尾門（3.5尺）', cat:'滑特(升降尾門)', price:42000, desc:'自訂說明' };
+  const oldRemote = { id:'qa-tailgate-remote',name:'尾門遙控',cat:'尾門配件',price:2000 };
+  const oldStep = { id:'qa-tailgate-step',name:'尾門腳踏',cat:'尾門配件',price:1000 };
+  const old = {_catalog:'kavan-2026-v81',addonCategories:['滑特(升降尾門)','尾門配件'],addons:[oldGate,oldRemote,oldStep]};
+  const once = resolveQuotePresets(old);
+  const twice = resolveQuotePresets(once);
+  const gate = twice.addons.find(item=>item.id===oldGate.id);
+  assert.equal(gate.price,45000);
+  assert.equal(gate.tailgateAccessoriesIncluded,true);
+  assert.match(gate.desc,/自訂說明；含遙控及腳踏收合/);
+  assert.deepEqual(gate.locks,['qa-tailgate-step','qa-tailgate-remote']);
+  assert.equal(twice.addons.some(item=>['qa-tailgate-remote','qa-tailgate-step'].includes(item.id)),false);
+  assert.equal(oldGate.price,42000);
+  const legacy = [{id:'oldgate',catalogId:oldGate.id,kind:'addon',name:oldGate.name,price:42000},
+    {id:'remote',catalogId:oldRemote.id,kind:'addon',name:oldRemote.name,price:2000},
+    {id:'step',catalogId:oldStep.id,kind:'addon',name:oldStep.name,price:1000}];
+  assert.deepEqual(removeBundledQuoteItems(legacy,twice.addons),legacy);
+  const costs = normalizeCostCatalog({version:5,models:{},addons:{'qa-tailgate-35':{cost:36000}}});
+  const historical = buildPricingRecord({quote:{id:'old',items:legacy},costCatalog:costs});
+  const current = buildPricingRecord({quote:{id:'new',items:[{...legacy[0],price:45000,tailgateAccessoriesIncluded:true}]},costCatalog:costs});
+  assert.equal(historical.saleTotal,current.saleTotal);
+  assert.equal(historical.costTotal,current.costTotal);
+  assert.equal(historical.profit,current.profit);
+  assert.equal(current.lines[0].tailgateAccessoriesIncluded,true);
+  assert.equal(current.lines[0].cost,39000);
 });

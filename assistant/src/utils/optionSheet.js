@@ -254,6 +254,7 @@ export function matchSheetIds(item) {
   const pkg = PACKAGES.find(([re]) => re.test(text));
   if (pkg) return pkg[1];
   const hit = RULES.filter(([, re]) => re.test(text)).map(([id]) => id);
+  if (item?.tailgateAccessoriesIncluded && hit.includes('tailgate') && !hit.includes('remote')) hit.push('remote');
   // 「魚眼霧燈」會同時符合「LED 霧燈」之外的規則，這裡以較具體的為準
   if (hit.includes('led-fog') && hit.includes('fish-fog')) return hit.filter((id) => id !== 'led-fog');
   // 後照鏡保護殼 與 LED 後照鏡 不重複

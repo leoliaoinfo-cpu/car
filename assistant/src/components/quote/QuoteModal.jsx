@@ -10,7 +10,7 @@ import ChoicePicker from './ChoicePicker';
 import { catalogAddonFitWarning } from '../../utils/addonFit';
 import { applyQuoteVehicle, planQuoteModelChange, quoteAddonConflicts, quoteFitVariant } from '../../utils/quoteModelChange';
 import { choiceGroupsOf, hasChoices, isChoiceComplete, choiceLabelOf, missingChoiceLabels } from '../../utils/choices';
-import { tailgateSupportMissing } from '../../utils/addonRules';
+import { tailgateSupportMissing, TAILGATE_INCLUDED_TEXT } from '../../utils/addonRules';
 import { autoBundle, addPackageGifts } from '../../utils/autoBundle';
 import ProductCatalog from '../catalog/ProductCatalog';
 import {
@@ -95,8 +95,11 @@ function warrantyText(addon) {
   return `保固 ${months % 12 === 0 ? `${months / 12} 年` : `${months} 個月`}`;
 }
 
-function withWarrantyDescription(addon, description = '') {
-  const base = String(description || addon?.desc || '').trim();
+function withWarrantyDescription(addon, description = '', includedTailgateAccessories = false) {
+  const fallback = addon?.tailgateAccessoriesIncluded && !includedTailgateAccessories
+    ? String(addon.desc || '').replace(`；${TAILGATE_INCLUDED_TEXT}`, '').replace(TAILGATE_INCLUDED_TEXT, '')
+    : addon?.desc || '';
+  const base = String(description || fallback).trim();
   const warranty = warrantyText(addon);
   if (!warranty || /保固/u.test(base)) return base;
   return [base, warranty].filter(Boolean).join('；');
@@ -245,6 +248,8 @@ function AddonCategoryCard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {list.map((addon) => {
                 const picked = isPicked(addon);
+                const pickedTailgate = picked && addon.tailgateAccessoriesIncluded ? selectedItemForAddon(addon) : null;
+                const legacyTailgate = pickedTailgate && !pickedTailgate.tailgateAccessoriesIncluded;
                 const lockedBy = bundleLocks.get(addon.id);
                 const packageAddon = isPackageAddon(addon);
                 const heightImpact = addonHeightImpact(addon, heightConfig);
@@ -263,7 +268,7 @@ function AddonCategoryCard({
                         {packageAddon && <span className="ml-1.5 rounded bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">套餐</span>}
                       </p>
                       <span className="text-xs font-bold shrink-0" style={{ color }}>
-                        {addon.pendingPrice ? '待廠商報價' : formatMoney(addon.price)}
+                        {pickedTailgate ? (pickedTailgate.pending ? '待廠商報價' : formatMoney(pickedTailgate.price)) : addon.pendingPrice ? '待廠商報價' : formatMoney(addon.price)}
                       </span>
                     </div>
                     {addon.warrantyMonths != null && (
@@ -309,7 +314,7 @@ function AddonCategoryCard({
                           )}
                         </>
                       ) : (
-                        <p className="text-[11px] text-black mt-1.5 leading-relaxed">{addon.desc}</p>
+                        <p className="text-[11px] text-black mt-1.5 leading-relaxed">{legacyTailgate ? `舊報價（原單價保留）；新選購才${TAILGATE_INCLUDED_TEXT}` : addon.desc}</p>
                       )
                     )}
                     {heightImpact && (
@@ -333,6 +338,8 @@ function AddonCategoryCard({
               {(() => {
                 const renderRow = (addon) => {
                 const picked = isPicked(addon);
+                const pickedTailgate = picked && addon.tailgateAccessoriesIncluded ? selectedItemForAddon(addon) : null;
+                const legacyTailgate = pickedTailgate && !pickedTailgate.tailgateAccessoriesIncluded;
                 const lockedBy = bundleLocks.get(addon.id);
                 const packageAddon = isPackageAddon(addon);
                 const heightImpact = addonHeightImpact(addon, heightConfig);
@@ -349,6 +356,7 @@ function AddonCategoryCard({
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
                     {addon.parentId && <span className={picked ? '' : 'text-ink-3'}>↳</span>}
                     <span style={picked ? { color: '#fff' } : undefined} className={picked ? 'font-semibold' : 'text-ink'}>{addon.name}</span>
+                    {addon.tailgateAccessoriesIncluded && <span className={`block w-full text-[10px] font-semibold ${picked ? 'text-white/90' : 'text-ink-3'}`}>{legacyTailgate ? '舊報價・原單價保留' : TAILGATE_INCLUDED_TEXT}</span>}
                     {packageAddon && <span className="rounded bg-red-600 px-1 py-0.5 text-[9px] font-bold text-white">套餐</span>}
                     {addon.warrantyMonths != null && (
                       <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${picked ? 'bg-white/20 text-white' : 'bg-ok/10 text-ok'}`}>
@@ -364,7 +372,7 @@ function AddonCategoryCard({
                     {catalogAddonFitWarning(addon.id, fitVariant, allAddons) && <span className={`rounded px-1 py-0.5 text-[9px] font-bold ${picked ? 'bg-white/25 text-white' : 'bg-warn/15 text-black'}`}>⚠️ {catalogAddonFitWarning(addon.id, fitVariant, allAddons)}</span>}
                     </span>
                     <span className="shrink-0 text-right text-sm font-bold" style={{ color: picked ? '#fff' : color }}>
-                      {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
+                      {lockedBy ? (lockedBy.overlap ? '重疊' : '套裝已含') : pickedTailgate ? (pickedTailgate.pending ? '待報價' : formatMoney(pickedTailgate.price)) : addon.pendingPrice ? '待報價' : formatMoney(addon.price)}
                       {addon.gifts?.length > 0 && !lockedBy && (
                         <span className={`block text-[10px] font-semibold ${picked ? 'text-white/90' : 'text-ok'}`}>🎁 送 {addon.gifts.length} 項</span>
                       )}
@@ -898,6 +906,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         kind: 'addon',
         catalogId,
         description: desc,
+        tailgateAccessoriesIncluded: !!addon.tailgateAccessoriesIncluded,
         note: '',
         optionLabel: choiceLabelOf(addon),
         optionValue: '',
@@ -1020,7 +1029,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         description: withWarrantyDescription(
           quotePresets.addons.find((addon) => addon.id === it.catalogId),
           it.description,
+          !!it.tailgateAccessoriesIncluded,
         ),
+        ...(it.tailgateAccessoriesIncluded ? { tailgateAccessoriesIncluded: true } : {}),
         note: String(it.note || '').trim(),
         optionLabel: String(it.optionLabel || choiceLabelOf(quotePresets.addons.find((addon) => addon.id === it.catalogId)) || '').trim(),
         optionValue: String(it.optionValue || '').trim(),
@@ -2013,7 +2024,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
                       const hasDiscount = itemTotal.discount > 0;
                       const itemName = splitQuoteItemName(item.name);
                       const catalogItem = quotePresets.addons.find((addon) => addon.id === item.catalogId);
-                      const itemDescription = withWarrantyDescription(catalogItem, item.description);
+                      const itemDescription = withWarrantyDescription(catalogItem, item.description, !!item.tailgateAccessoriesIncluded);
                       return (
                         <div key={item.id} style={{ padding: '10px 0', borderBottom: '1px solid #f0f3f5' }}>
                           <div style={{
