@@ -215,7 +215,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v82';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v83';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -463,6 +463,7 @@ const PAINT_ACCESSORY_ADDONS = [
   { id: 'qa-paint-logo', cat: '烤漆周邊', name: 'Logo', price: 1500 },
   { id: 'qa-paint-wheel-cap', cat: '烤漆周邊', name: '輪胎蓋', price: 3000 },
   { id: 'qa-paint-deflector', cat: '烤漆周邊', name: '順風板烤漆', price: 2500 }, // 使用者 2026-12-11：售價 2,500、成本 2,500
+  { id: 'qa-paint-cargo-box', cat: '烤漆周邊', name: '車廂烤漆', price: 12000, pendingPrice: false, desc: '車廂烤漆，不含全車車身改色' },
   {
     id: 'qa-paint-pearl', cat: '車身改色', name: '珍珠漆工法', price: 8000,
     desc: '車身烤漆改色加選工法；售價與成本皆為 8,000 元',
@@ -801,7 +802,14 @@ export function resolveQuotePresets(row) {
   const airDeflector = REQUIRED_QUOTE_ADDONS.find((item) => item.id === 'qa-truck-air-deflector');
   const galvanizedFloor = REQUIRED_QUOTE_ADDONS.find((item) => item.id === 'qa-floor-galvanized');
   const androidSurround = REQUIRED_QUOTE_ADDONS.find((item) => item.id === 'qa-android-surround');
+  const cargoPaintPreset = REQUIRED_QUOTE_ADDONS.find((item) => item.id === 'qa-paint-cargo-box');
+  let hasCargoPaintId = row.addons.some((item) => item.id === cargoPaintPreset.id);
   const splitAddons = row.addons.flatMap((item) => {
+    if (item.name?.trim() === cargoPaintPreset.name && item.id !== cargoPaintPreset.id) {
+      if (hasCargoPaintId) return [];
+      hasCargoPaintId = true;
+      return [{ ...item, ...cargoPaintPreset, cat: row.addonCategoryAliases?.[cargoPaintPreset.cat] || cargoPaintPreset.cat }];
+    }
     const replacementIds = LEGACY_TAILGATE_SIZE_SPLITS[item.id];
     if (!replacementIds) return [item];
     return replacementIds.map((id) => {

@@ -1590,3 +1590,22 @@ test('v81 tailgate pricing upgrades exactly once, old quote items remain intact,
   assert.equal(current.lines[0].tailgateAccessoriesIncluded,true);
   assert.equal(current.lines[0].cost,39000);
 });
+
+test('車廂烤漆新增獨立品項，舊選單升級不重複，售價與成本同額', () => {
+  const id = 'qa-paint-cargo-box';
+  const fresh = DEFAULT_QUOTE_PRESETS.addons.find((item) => item.id === id);
+  assert.deepEqual([fresh.cat, fresh.name, fresh.price], ['烤漆周邊','車廂烤漆',12000]);
+  const old = { ...DEFAULT_QUOTE_PRESETS, _catalog:'kavan-2026-v82', addons: DEFAULT_QUOTE_PRESETS.addons.filter(item=>item.id!==id) };
+  const upgraded = resolveQuotePresets(old);
+  assert.equal(upgraded.addons.filter(item=>item.id===id).length,1);
+  const custom = resolveQuotePresets({ ...old,addons:[...old.addons,{id:'custom-paint',name:'車廂烤漆',price:13000,cat:'客製車體'}] });
+  assert.equal(custom.addons.filter(item=>item.name==='車廂烤漆').length,1);
+  assert.equal(custom.addons.find(item=>item.id===id).price,12000);
+  assert.equal(normalizeCostCatalog(null).addons[id].cost,12000);
+  const costs=normalizeCostCatalog({version:34,addons:{}});
+  assert.equal(costs.addons[id].cost,12000);
+  const record=buildPricingRecord({quote:{id:'paint-test',items:[{id:'paint',kind:'addon',catalogId:id,name:fresh.name,price:fresh.price}]},costCatalog:costs});
+  assert.equal(record.saleTotal,12000);
+  assert.equal(record.costTotal,12000);
+  assert.equal(record.profit,0);
+});

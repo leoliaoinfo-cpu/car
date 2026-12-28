@@ -77,3 +77,9 @@ test('星星：已交車的買車才算，改裝／未交車／回收筒不算�
   assert.equal(starText(0), '');
   assert.equal(starText(7), '⭐×7');
 });
+
+test('車廂烤漆不是車身改色，不影響車身顏色標籤',()=>{
+  const c={id:'c1'};
+  const quotes=[{id:'q1',caseId:'c1',items:[{catalogId:'qa-paint-cargo-box',name:'車廂烤漆',note:'白色'}]}];
+  assert.deepEqual(quoteRepaintHint(c,{quotes}),{found:false,color:''});
+});

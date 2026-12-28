@@ -103,7 +103,7 @@ export function repaintLabel(caseItem) {
 const isBodyPaint = (item = {}) => {
   const name = String(item.name || '');
   const id = String(item.catalogId || '');
-  if (item.cat === '烤漆周邊' || /^qa-paint-(logo|wheel-cap)$/.test(id) || /Logo|標誌|輪胎蓋/i.test(name)) return false;
+  if (item.cat === '烤漆周邊' || /^qa-paint-(logo|wheel-cap|cargo-box)$/.test(id) || /Logo|標誌|輪胎蓋|車廂烤漆/i.test(name)) return false;
   return item.cat === '車身改色' || /^qa-paint/.test(id) || /烤漆|改色|珍珠漆/.test(name);
 };
 

@@ -3,7 +3,7 @@ import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 import { TAILGATE_INCLUDED_IDS } from './addonRules.js';
 
-const COST_CATALOG_VERSION = 34;
+const COST_CATALOG_VERSION = 35;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -283,6 +283,7 @@ const V32_FILL_ADDON_COSTS = { 'qa-pkg1-film-upgrade': { cost: 7000 } };
 const V33_FILL_ADDON_COSTS = { 'qa-paint-deflector': { cost: 2500 } };
 // 倒車雷達成本 3,000 → 2,000（使用者 2026-12-23 指定，升級時直接覆蓋）
 const V34_ADDON_COSTS = { 'qa-reverse-radar': { cost: 2000 } };
+const V35_FILL_ADDON_COSTS = { 'qa-paint-cargo-box': { cost: 12000 } };
 const V31_FILL_ADDON_COSTS = { 'qa-film-michelin-front': { cost: 7000 } };
 const V30_FILL_ADDON_COSTS = {
   'qa-tier-entry': { cost: 40000 }, // 特仕版 11,000＋安全科技版 29,000
@@ -328,6 +329,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V32_FILL_ADDON_COSTS,
   ...V33_FILL_ADDON_COSTS,
   ...V34_ADDON_COSTS,
+  ...V35_FILL_ADDON_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -795,6 +797,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 31 ? V31_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 32 ? V32_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 33 ? V33_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 35 ? V35_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
