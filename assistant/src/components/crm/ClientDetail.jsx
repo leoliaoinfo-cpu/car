@@ -647,7 +647,7 @@ export default function ClientDetail({ client, cats, stages, initialIntent = nul
                         <span className="badge bg-copper/12 text-copper">{getCasePipelineStage(item, { deals, quotes: quoteDrafts })}</span>
                       </div>
                       <p className="mt-1.5 truncate text-sm font-semibold text-ink">{item.title || '未命名案件'}</p>
-                      <p className="mt-1 text-[11px] text-ink-3">最近聯繫：{item.lastContactAt ? dayjs(item.lastContactAt).format('YYYY/MM/DD') : '尚未聯繫'}・{findDealForCase(deals, item) && item.status !== 'completed' ? (item.type === 'modification' ? '已成交' : '已訂車') : '下次追蹤'}：{findDealForCase(deals, item) && item.status !== 'completed' ? (item.type === 'modification' ? '查看施工進度' : '到交車頁看進度') : item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('YYYY/MM/DD') : item.status === 'completed' ? '已完成' : '尚未設定'}</p>
+                      <p className="mt-1 text-[11px] text-ink-3">最近聯繫：{item.lastContactAt ? dayjs(item.lastContactAt).format('YYYY/MM/DD') : '尚未聯繫'}・{findDealForCase(deals, item) && item.status !== 'completed' ? (item.type === 'modification' ? '已成交(改裝)' : '已訂車') : '下次追蹤'}：{findDealForCase(deals, item) && item.status !== 'completed' ? (item.type === 'modification' ? '查看施工進度' : '到交車頁看進度') : item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('YYYY/MM/DD') : item.status === 'completed' ? '已完成' : '尚未設定'}</p>
                     </div>
                     <span className="text-ink-3">›</span>
                   </div>

@@ -203,12 +203,12 @@ test('改裝成交與完工使用獨立狀態及案件篩選，保留原階段�
   const deals=[{id:'d',caseId:'m'}];
   const won=getCaseTracking(mod,{deals});
   assert.equal(won.stageId,'won');
-  assert.equal(caseStagePill(mod,won).text,'已成交');
-  assert.equal(getCasePipelineStage(mod,{deals}),'已成交');
+  assert.equal(caseStagePill(mod,won).text,'已成交(改裝)');
+  assert.equal(getCasePipelineStage(mod,{deals}),'已成交(改裝)');
   assert.equal(matchesCaseListFilter('won',won),false);
   assert.equal(matchesCaseListFilter('modification-won',won),true);
   assert.equal(matchesCaseListFilter('all',won),false);
-  assert.equal(clientStatus([mod],{deals}).pill.text,'已成交');
+  assert.equal(clientStatus([mod],{deals}).pill.text,'已成交(改裝)');
   const preparing={...mod,pipelineStage:'delivery'};
   assert.equal(getCaseTracking(preparing,{deals}).stageLabel,'準備施工');
   assert.equal(getCasePipelineStage(preparing,{deals}),'安排施工');

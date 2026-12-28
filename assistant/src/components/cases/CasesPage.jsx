@@ -27,11 +27,11 @@ import {
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
 const isTrash = (row) => Boolean(row.deletedAt) || row.status === 'closed';
 // 搜尋結果分段（使用者 2026-12-09）
-const SECTION_ORDER = ['洽談中', '已訂車', '改裝成交', '已交車', '改裝完工', '回收筒'];
+const SECTION_ORDER = ['洽談中', '已訂車', casePipelineStageLabel('won', 'modification'), '已交車', '改裝完工', '回收筒'];
 function caseSection(row, tracking) {
   if (isTrash(row) || !tracking) return '回收筒';
   if (tracking.completed) return tracking.modification ? '改裝完工' : '已交車';
-  if (['won', 'delivery'].includes(tracking.stageId)) return tracking.modification ? '改裝成交' : '已訂車';
+  if (['won', 'delivery'].includes(tracking.stageId)) return tracking.modification ? casePipelineStageLabel('won', 'modification') : '已訂車';
   return '洽談中';
 }
 // 狀態標籤的顏色：一眼分得出洽談／成交／交車（粗體＋深色外框）
@@ -117,7 +117,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                     <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
                     <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
                     {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
-                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === CANCEL_REASON ? (item.type === 'modification' ? '・恢復後回到已成交' : '・恢復後回到已訂車') : item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
+                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === CANCEL_REASON ? (item.type === 'modification' ? '・恢復後回到已成交(改裝)' : '・恢復後回到已訂車') : item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
                   </div>
                   <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreFromTrash(item); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
                 </div>
@@ -1231,7 +1231,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-ink-2">
                 <span>最近聯繫 <b className="text-ink">{item.lastContactAt ? dayjs(item.lastContactAt).format('M/D') : '還沒'}</b></span>
                 {item.status === 'completed' ? <span className="font-bold text-ok">{item.type === 'modification' ? '已完工' : '已交車'}</span>
-                  : deliveryMode ? <span className="font-bold text-copper">{item.type === 'modification' ? '已成交，照施工進度走' : '已訂車，照施工進度走'}</span>
+                  : deliveryMode ? <span className="font-bold text-copper">{item.type === 'modification' ? '已成交(改裝)，照施工進度走' : '已訂車，照施工進度走'}</span>
                     : <span>下次追蹤 <b className="text-ink">{item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('M/D') : '沒排'}</b>{item.nextFollowUpDate && <b className={`ml-1.5 ${followUpTiming < 0 ? 'text-danger' : followUpTiming === 0 ? 'text-copper' : 'font-normal text-ink-3'}`}>{followUpTiming < 0 ? `逾期 ${-followUpTiming} 天` : followUpTiming === 0 ? '就是今天' : `${followUpTiming} 天後`}</b>}</span>}
               </p>
               <div className="mt-2.5 flex gap-2">{phone && <a href={`tel:${phone}`} onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} aria-label={`撥打 ${phone}`} className="btn-outline min-h-12 shrink-0 px-4 font-bold">📞 撥號</a>}<button type="button" onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} className="btn-primary min-h-12 flex-1">✍️ 記錄聯繫</button></div>

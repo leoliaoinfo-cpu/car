@@ -73,7 +73,7 @@ export const CASE_PIPELINE_STAGES = [
 /** 買車、改裝共用階段代號與成交紀錄，只有畫面上的文字因案件種類而異。 */
 export function casePipelineStageLabel(stageId, type = 'purchase') {
   if (type === 'modification') {
-    const label = { won: '已成交', delivery: '安排施工', completed: '已完工' }[stageId];
+    const label = { won: '已成交(改裝)', delivery: '安排施工', completed: '已完工' }[stageId];
     if (label) return label;
   }
   if (type === 'all') {

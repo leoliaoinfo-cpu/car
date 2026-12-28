@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import {
-  buildDayOccasionRows, buildWorkQueue, findDealForCase, getCaseLastTouchedAt, getCasePipelineStageId, SALES_ONLY_SOURCES, STALE_CASE_DAYS,
+  buildDayOccasionRows, buildWorkQueue, casePipelineStageLabel, findDealForCase, getCaseLastTouchedAt, getCasePipelineStageId, SALES_ONLY_SOURCES, STALE_CASE_DAYS,
 } from './cases.js';
 
 /** 案件列表用的白話階段（不改資料裡的階段代號）。 */
@@ -19,7 +19,7 @@ export const CASE_LIST_FILTERS = [
   ['follow', '要追蹤'],
   ['quoted', '已報價'],
   ['won', '已訂車'],
-  ['modification-won', '改裝成交'],
+  ['modification-won', casePipelineStageLabel('won', 'modification')],
   ['delivered', '已交車'],
   ['modification-done', '改裝完工'],
   // 「不追蹤」區已拿掉（使用者 2026-12-09：跟回收筒一樣意思）；結案的一律在回收筒。
@@ -62,7 +62,7 @@ function dayDiff(from, to) {
 export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = {}, now = new Date()) {
   const stageId = getCasePipelineStageId(item, { deals, quotes });
   const modification = item?.type === 'modification';
-  const modificationLabel = { won: '已成交', delivery: '準備施工', completed: '已完工' };
+  const modificationLabel = { won: casePipelineStageLabel('won', 'modification'), delivery: '準備施工', completed: '已完工' };
   const deal = findDealForCase(deals, item);
   const closed = item?.status === 'closed';
   const completed = !closed && (stageId === 'completed' || item?.status === 'completed');

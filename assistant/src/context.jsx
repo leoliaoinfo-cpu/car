@@ -903,7 +903,7 @@ export function AppProvider({ children }) {
         dispatch({ type: 'UPSERT_DEAL', payload: next });
         await db.put('deals', next);
       }
-      const restoreNote = { id: generateId('activity'), caseId: id, clientId: open.clientId, clientName: open.clientName, type: 'work', text: open.type === 'modification' ? '從回收筒恢復退訂，回到已成交' : '從回收筒恢復退訂，回到已訂車', date: today(), createdAt: now, updatedAt: now };
+      const restoreNote = { id: generateId('activity'), caseId: id, clientId: open.clientId, clientName: open.clientName, type: 'work', text: open.type === 'modification' ? '從回收筒恢復退訂，回到已成交(改裝)' : '從回收筒恢復退訂，回到已訂車', date: today(), createdAt: now, updatedAt: now };
       await db.put('activities', restoreNote);
       dispatch({ type: 'UPSERT_ACTIVITY', payload: restoreNote });
     } else if (rest.status === 'closed') {
