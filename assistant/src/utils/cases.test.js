@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import dayjs from 'dayjs';
 import {
-  advanceCasePipeline, assignCaseNumbers, buildLegacyCaseSeeds, buildWorkQueue, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, inferCaseType, resolveCaseFollowUpTarget,
+  advanceCasePipeline, assignCaseNumbers, buildLegacyCaseSeeds, buildWorkQueue, canAbandonWorkRow, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, inferCaseType, resolveCaseFollowUpTarget,
 } from './cases.js';
 
 test('案件編號從 100 起補齊、保留既有編號並修復重複編號', () => {
@@ -389,4 +389,32 @@ test('oneCardPerCase：同案件只留一張，已訂車不再出現聯繫客戶
   assert.deepEqual(out[0].others.map((row) => row.id), ['d2']);
   assert.deepEqual(out[2].others.map((row) => row.id), ['t1']);
   assert.equal(out[1].others, undefined);
+});
+
+test('所有追客卡片可放棄，不限到期日；成交及無關待辦受保護', () => {
+  const cases = [
+    { id: 'a', status: 'active', pipelineStage: 'follow_up' },
+    { id: 'm', status: 'active', type: 'modification', pipelineStage: 'new' },
+    { id: 'w', status: 'active', pipelineStage: 'won' },
+    { id: 'd', status: 'active' },
+    { id: 'c', status: 'closed' },
+    { id: 'x', status: 'active', deletedAt: '2026-12-01' },
+    { id: 'f', status: 'completed' },
+  ];
+  const deals = [{ id: 'deal-d', caseId: 'd' }];
+  for (const group of ['overdue', 'today', 'waiting', 'next']) {
+    for (const sourceType of ['case-follow-up', 'case-stale', 'workItem', 'task', 'client-todo']) {
+      assert.equal(canAbandonWorkRow({ sourceType, group, caseId: 'a' }, cases, deals), true);
+      assert.equal(canAbandonWorkRow({ sourceType, group, caseId: 'm' }, cases, deals), true);
+    }
+    assert.equal(canAbandonWorkRow({ sourceType: 'client-follow', group, clientId: 'legacy' }, cases, deals), true);
+  }
+  for (const caseId of ['w', 'd', 'c', 'x', 'f', 'missing']) {
+    assert.equal(canAbandonWorkRow({ sourceType: 'case-follow-up', caseId }, cases, deals), false);
+  }
+  for (const sourceType of ['delivery', 'car-arrival', 'stock-alert', 'client-delivery', 'event']) {
+    assert.equal(canAbandonWorkRow({ sourceType, caseId: 'a' }, cases, deals), false);
+  }
+  assert.equal(canAbandonWorkRow({ sourceType: 'task', clientId: 'legacy' }, cases, deals), false);
+  assert.equal(canAbandonWorkRow({ sourceType: 'case-follow-up', caseId: 'a', won: true }, cases, deals), false);
 });

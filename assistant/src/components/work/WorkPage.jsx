@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
 import { deliveredCarCounts, starText } from '../../utils/carTags';
-import { ABANDON_REASON, applyCaseContact, buildWorkQueue, oneCardPerCase, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
+import { ABANDON_REASON, applyCaseContact, buildWorkQueue, canAbandonWorkRow, oneCardPerCase, CASE_CLOSE_REASONS, CONTACT_PRESETS, getCasePipelineStageId } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
 import { generateId } from '../../utils/crm';
 import { normalizeDeliveryWorkflow } from '../../utils/delivery';
@@ -67,6 +67,15 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
   const [contactError, setContactError] = useState('');
   const [contactSaving, setContactSaving] = useState(false);
   const phoneByClient = useMemo(() => new Map(clients.map((row) => [row.id, String(row.phone || '').trim()])), [clients]);
+
+  const canAbandon = (row) => canAbandonWorkRow(row, cases, deals);
+
+  function startAbandon(row) {
+    if (!canAbandon(row) || completeBusy.current) return;
+    setAbandonNote('');
+    setSnoozing(null); setClosing(null); setCanceling(null);
+    setAbandonRow(row);
+  }
 
   function startContact(row) {
     setContact(row); setContactText(''); setContactError(''); setAbandonNote('');
@@ -198,8 +207,9 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
 
   // 不追了：案件改成「結案（不追蹤）」，之後不再出現在今天；客戶層追蹤日則直接清掉。到案件頁「回收筒」恢復就重新追蹤。
   async function closeRow(row, reason, note = '') {
-    if (completeBusy.current) return;
+    if (completeBusy.current || !canAbandon(row)) return;
     completeBusy.current = true;
+    setCompletingId(row.id);
     try {
       const stamp = new Date().toISOString();
       if (row.caseId) {
@@ -223,6 +233,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       window.alert(err?.message || '儲存失敗，請再試一次。');
     } finally {
       completeBusy.current = false;
+      setCompletingId(null);
     }
   }
 
@@ -353,8 +364,9 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
                 {phoneByClient.get(row.clientId) && <a href={`tel:${phoneByClient.get(row.clientId)}`} onClick={() => { if (['case-follow-up', 'case-stale'].includes(row.sourceType)) startContact(row); }} aria-label={`撥打給${row.clientName || '客戶'}`} className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center p-0 text-lg">📞</a>}
                 <button type="button" disabled={completingId != null} onClick={() => complete(row)} className={`${phoneByClient.get(row.clientId) ? 'btn-outline' : 'btn-primary'} h-11 shrink-0 px-2.5 text-sm font-bold disabled:opacity-50`}>{row.sourceType === 'car-arrival' ? '車到了' : row.sourceType === 'stock-alert' ? '核對' : row.sourceType === 'delivery' ? '處理' : ['case-follow-up', 'case-stale'].includes(row.sourceType) ? '記錄' : row.sourceType === 'event' ? '月曆' : row.sourceType === 'client-delivery' ? '開啟' : row.sourceType === 'client-follow' ? '已聯繫' : '✓ 完成'}</button>
                 {!['stock-alert', 'event', 'client-delivery'].includes(row.sourceType) && <button type="button" onClick={() => { if (row.sourceType === 'delivery') { row.caseId ? onOpenCase?.(row.caseId) : onOpenOperations?.(row.dealId, row.caseId); return; } setClosing(null); setCanceling(null); setSnoozing(snoozing === row.id ? null : row.id); }} className="h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-ink-3">{row.sourceType === 'delivery' ? '案件' : '延後'}</button>}
+                {canAbandon(row) && (!askAbandon(row) || closing === row.id || snoozing === row.id) && <button type="button" aria-label="放棄名單" disabled={completingId != null} onClick={() => startAbandon(row)} className="h-11 shrink-0 rounded-xl border border-danger/35 px-2 text-xs font-bold text-danger disabled:opacity-50">放棄</button>}
               </div>
-              {askAbandon(row) && closing !== row.id && snoozing !== row.id && <div className="mt-2 flex items-center gap-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><p className="min-w-0 flex-1 text-xs font-bold text-danger">{row.sourceType === 'case-stale' ? '超過 2 週沒動靜' : `逾期 ${dayjs().startOf('day').diff(dayjs(row.due).startOf('day'), 'day')} 天`}，要放棄嗎？</p><button type="button" disabled={completingId != null} onClick={() => { setAbandonNote(''); setAbandonRow(row); }} className="btn-danger min-h-10 shrink-0 px-3 text-xs font-bold disabled:opacity-50">🚫 放棄名單</button><button type="button" onClick={() => snooze(row, 2)} className="btn-outline bg-s1 min-h-10 shrink-0 px-2 text-xs font-bold">還要追・2 天後</button></div>}
+              {canAbandon(row) && askAbandon(row) && closing !== row.id && snoozing !== row.id && <div className="mt-2 flex items-center gap-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><p className="min-w-0 flex-1 text-xs font-bold text-danger">{row.sourceType === 'case-stale' ? '超過 2 週沒動靜' : `逾期 ${dayjs().startOf('day').diff(dayjs(row.due).startOf('day'), 'day')} 天`}，要放棄嗎？</p><button type="button" disabled={completingId != null} onClick={() => startAbandon(row)} className="btn-danger min-h-10 shrink-0 px-3 text-xs font-bold disabled:opacity-50">🚫 放棄名單</button><button type="button" onClick={() => snooze(row, 2)} className="btn-outline bg-s1 min-h-10 shrink-0 px-2 text-xs font-bold">還要追・2 天後</button></div>}
               {closing === row.id && <div className="mt-2 rounded-xl bg-s2 p-2"><p className="px-1 text-xs font-bold text-ink-2">為什麼不追了？（選一個就結案，之後不會再出現）</p><div className="mt-2 grid grid-cols-2 gap-2">{CASE_CLOSE_REASONS.map((reason) => <button key={reason} type="button" onClick={() => closeRow(row, reason)} className="btn-outline bg-s1 min-h-10 text-xs font-bold">{reason}</button>)}</div><button type="button" onClick={() => setClosing(null)} className="mt-2 w-full min-h-9 text-xs text-ink-3">先不要</button></div>}
               {canceling === row.id && (
                 <div role="alert" className="mt-2 rounded-xl border border-danger/35 bg-danger/5 p-3">
@@ -369,7 +381,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
               {snoozing === row.id && (
                 <div className="grid grid-cols-3 gap-2 mt-2 rounded-xl bg-s2 p-2">
                   {[1, 3, 7].map((days) => <button key={days} type="button" onClick={() => snooze(row, days)} className="btn-outline bg-s1 min-h-10">＋{days} 天</button>)}
-                  {['case-stale', 'case-follow-up', 'client-follow'].includes(row.sourceType)
+                  {canAbandon(row) && ['case-stale', 'case-follow-up', 'client-follow'].includes(row.sourceType)
                     ? <button type="button" onClick={() => { setSnoozing(null); setClosing(row.id); }} className="col-span-3 min-h-10 rounded-lg text-sm font-semibold text-ink-2">⏹ 不追了（沒興趣／買別家／聯絡不上…）</button>
                     : !['stock-alert', 'event', 'client-delivery', 'delivery', 'car-arrival'].includes(row.sourceType) && <button type="button" onClick={() => { setSnoozing(null); setCanceling(row.id); }} className="col-span-3 min-h-10 rounded-lg text-sm font-semibold text-danger">不用做了（取消這件）</button>}
                 </div>
@@ -381,6 +393,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       </>}
       {abandonRow && <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 md:items-center md:p-4"><div className="w-full max-w-md rounded-t-3xl border border-bdr bg-s1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-panel md:rounded-2xl">
         <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold text-danger">放棄名單</p><h2 className="truncate text-lg font-bold text-ink">{abandonRow.clientName || abandonRow.title}</h2></div><button type="button" onClick={() => setAbandonRow(null)} className="h-11 w-11 shrink-0 rounded-xl border border-bdr" aria-label="關閉">×</button></div>
+        <p className="mt-2 text-sm text-ink-2">{abandonRow.caseId ? "案件與報價會收進回收筒，保留資料，可隨時恢復。" : "停止這筆客戶追蹤提醒，保留客戶資料與紀錄。"}</p>
         <textarea value={abandonNote} onChange={(event) => setAbandonNote(event.target.value)} rows={3} placeholder="放棄原因備註（選填，例：預算不夠、買別家）" aria-label="放棄名單備註" className="mt-3 w-full resize-none text-sm" />
         <button type="button" disabled={completingId != null} onClick={async () => { const row = abandonRow; const note = abandonNote.trim(); setAbandonRow(null); await closeRow(row, ABANDON_REASON, note); }} className="btn-danger mt-3 min-h-14 w-full text-sm font-bold disabled:opacity-50">🚫 放棄名單（不再追）</button>
         <button type="button" onClick={() => setAbandonRow(null)} className="mt-2 w-full min-h-10 text-xs font-semibold text-ink-3">先不要</button>
@@ -389,7 +402,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
         <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold text-teal">記錄聯繫</p><h2 className="truncate text-lg font-bold text-ink">{contact.clientName || '未命名客戶'}</h2><p className="truncate text-xs text-ink-3">{contact.caseTitle}</p></div><button type="button" onClick={() => setContact(null)} className="h-11 w-11 shrink-0 rounded-xl border border-bdr" aria-label="關閉">×</button></div>
         <p className="mt-4 text-xs font-bold text-ink-2">結果是？按一下就記好</p>
         <div className="mt-2 grid grid-cols-2 gap-2">{CONTACT_PRESETS.map((preset) => <button key={preset.label} type="button" disabled={contactSaving} onClick={() => recordContact(null, preset)} className="btn-primary min-h-16 px-2 text-sm font-bold disabled:opacity-50">{preset.label}</button>)}
-          {!contact.won && <div className="col-span-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><textarea value={abandonNote} onChange={(event) => setAbandonNote(event.target.value)} rows={2} placeholder="放棄原因備註（選填，例：預算不夠、買別家）" aria-label="放棄名單備註" className="w-full resize-none text-sm" /><button type="button" disabled={contactSaving} onClick={async () => { const row = contact; const note = abandonNote.trim(); setContact(null); await closeRow(row, ABANDON_REASON, note); }} className="btn-danger mt-2 min-h-14 w-full px-2 text-sm font-bold disabled:opacity-50">🚫 放棄名單（不再追）</button></div>}</div>
+          {canAbandon(contact) && <div className="col-span-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><textarea value={abandonNote} onChange={(event) => setAbandonNote(event.target.value)} rows={2} placeholder="放棄原因備註（選填，例：預算不夠、買別家）" aria-label="放棄名單備註" className="w-full resize-none text-sm" /><button type="button" disabled={contactSaving} onClick={async () => { const row = contact; const note = abandonNote.trim(); setContact(null); await closeRow(row, ABANDON_REASON, note); }} className="btn-danger mt-2 min-h-14 w-full px-2 text-sm font-bold disabled:opacity-50">🚫 放棄名單（不再追）</button></div>}</div>
         <details className="mt-4 rounded-xl border border-bdr"><summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink-2">自己寫結果／指定日期</summary><div className="border-t border-bdr p-3">
           <label className="block text-xs font-bold text-ink-2">聯繫結果<textarea value={contactText} onChange={(event) => setContactText(event.target.value)} rows={2} placeholder="例：客戶確認要雙廂自排，等待貸款資料" className="mt-2 w-full resize-none" /></label>
           <label className="mt-3 block text-xs font-bold text-ink-2">下次追蹤日<input type="date" value={contactDate} onChange={(event) => setContactDate(event.target.value)} className="mt-2 min-h-12 w-full" /></label>

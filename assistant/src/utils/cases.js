@@ -582,6 +582,16 @@ export function dropSalesRowsForWon(rows = []) {
   return rows.filter((row) => !(busy.has(row.caseId) && SALES_ONLY_SOURCES.includes(row.sourceType)));
 }
 
+/** 追客卡片可直接放棄，不限逾期天數；已成交（含舊階段）、施工、交車、一般待辦不走這個流程。 */
+export function canAbandonWorkRow(row, cases = [], deals = []) {
+  if (!row || row.won) return false;
+  if (row.sourceType === 'client-follow' && !row.caseId) return Boolean(row.clientId);
+  if (!row.caseId || !['case-follow-up', 'case-stale', 'workItem', 'task', 'client-todo'].includes(row.sourceType)) return false;
+  const current = cases.find((item) => item.id === row.caseId);
+  return Boolean(current && !current.deletedAt && isOpenCase(current)
+    && ['new', 'follow_up'].includes(getCasePipelineStageId(current, { deals })));
+}
+
 /** 找出案件已有的（舊）成交：新資料靠 deal.caseId，舊資料可能只有 case.dealId。封存的不算。 */
 export function findDealForCase(deals = [], caseItem) {
   if (!caseItem) return null;
