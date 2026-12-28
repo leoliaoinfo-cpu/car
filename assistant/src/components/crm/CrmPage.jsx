@@ -6,7 +6,7 @@ import {
   CAT_COLORS,
   generateId, findDuplicateClient,
 } from '../../utils/crm';
-import { advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseTotalElapsedDays, findDealForCase } from '../../utils/cases';
+import { advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, casePipelineStageLabel, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseTotalElapsedDays, findDealForCase } from '../../utils/cases';
 import { formatDate } from '../../utils/date';
 import ClientDetail from './ClientDetail';
 import { Field, ChipSelect } from '../ui';
@@ -501,7 +501,7 @@ function BoardView({ clients, cases, deals, quotes, workQueue, onOpenCase, onSav
     )));
     return map;
   }, [visibleCases, deals, quotes]);
-  const displayedStages = hideCompleted ? CASE_PIPELINE_STAGES.filter((stage) => stage.id !== 'completed') : CASE_PIPELINE_STAGES;
+  const displayedStages = (hideCompleted ? CASE_PIPELINE_STAGES.filter((stage) => stage.id !== 'completed') : CASE_PIPELINE_STAGES).map((stage) => ({ ...stage, label: casePipelineStageLabel(stage.id, typeFilter) }));
 
   function toggleCompletedVisibility() {
     setHideCompleted((previous) => {
@@ -643,7 +643,7 @@ function BoardView({ clients, cases, deals, quotes, workQueue, onOpenCase, onSav
           </div>
         </div>
       </div>
-      {pendingMove && <><div className="overlay" onClick={() => setPendingMove(null)} /><div className="modal"><div className="z-50 w-full max-w-sm rounded-2xl border border-bdr bg-s1 p-5 shadow-panel"><p className="text-xs font-bold text-copper">確認案件進度</p><h3 className="mt-1 text-lg font-bold text-ink">{pendingMove.item.clientName}・{pendingMove.item.title}</h3><p className="mt-3 text-sm text-ink-2">{CASE_PIPELINE_STAGES.find((stage) => stage.id === pendingMove.from)?.label} → <strong>{CASE_PIPELINE_STAGES.find((stage) => stage.id === pendingMove.to)?.label}</strong></p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" onClick={() => setPendingMove(null)} className="btn-outline min-h-12">取消</button><button type="button" onClick={confirmMove} className="btn-primary min-h-12">確認變更</button></div></div></div></>}
+      {pendingMove && <><div className="overlay" onClick={() => setPendingMove(null)} /><div className="modal"><div className="z-50 w-full max-w-sm rounded-2xl border border-bdr bg-s1 p-5 shadow-panel"><p className="text-xs font-bold text-copper">確認案件進度</p><h3 className="mt-1 text-lg font-bold text-ink">{pendingMove.item.clientName}・{pendingMove.item.title}</h3><p className="mt-3 text-sm text-ink-2">{casePipelineStageLabel(pendingMove.from, pendingMove.item.type)} → <strong>{casePipelineStageLabel(pendingMove.to, pendingMove.item.type)}</strong></p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" onClick={() => setPendingMove(null)} className="btn-outline min-h-12">取消</button><button type="button" onClick={confirmMove} className="btn-primary min-h-12">確認變更</button></div></div></div></>}
     </div>
   );
 }
@@ -667,7 +667,7 @@ function BoardCard({ item, client, stageId, stageUpdatedAt, pendingItems = [], d
       <button type="button" onClick={onOpen} className="w-full text-left">
         <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate font-bold text-ink">{item.clientName || client?.name || '未命名客戶'}</p><p className="mt-1 truncate text-sm text-ink-2">{item.title || '未命名案件'}</p></div><span className="text-ink-3">›</span></div>
       </button>
-      {stageId === 'completed' && stageUpdatedAt && <p className="mt-2 inline-flex rounded-full bg-ok/15 px-2 py-1 text-[10px] font-bold text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}交車</p>}
+      {stageId === 'completed' && stageUpdatedAt && <p className="mt-2 inline-flex rounded-full bg-ok/15 px-2 py-1 text-[10px] font-bold text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}{item.type === 'modification' ? '完工' : '交車'}</p>}
       {(item.urgent || item.desiredDeliveryDate || deal?.quoteId) && <p className={`mt-2 text-[11px] font-bold ${stock.deliveryRisk ? 'text-danger' : 'text-copper'}`}>{item.urgent ? '🔴 急件・' : ''}{item.desiredDeliveryDate ? `希望 ${dayjs(item.desiredDeliveryDate).format('MM/DD')} 交車・` : ''}{deal?.quoteId ? `備品尚缺 ${stock.missing} 項` : '成交配件待核對'}</p>}
       <div className="mt-2 grid grid-cols-2 gap-1.5">
           {[['modification', '🛠 改裝'], ['purchase', '🚚 買車']].map(([kind, label]) => (

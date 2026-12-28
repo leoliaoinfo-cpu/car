@@ -315,7 +315,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       </div></div>}
       {view === 'calendar' ? <CalendarPage embedded onOpenClient={onOpenClient} onOpenCase={onOpenCase} /> : <>
       <div className="grid grid-cols-2 gap-1 rounded-xl border border-bdr bg-s2 p-1" role="tablist" aria-label="追客或已成交">
-        {[['follow', '追客（報價後回追）'], ['won', '已訂車・交車準備']].map(([key, label]) => (
+        {[['follow', '追客（報價後回追）'], ['won', '已成交・施工／交車']].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={lane === key} onClick={() => { setLane(key); setPicked(null); }}
             className={`min-h-11 rounded-lg px-2 text-sm font-bold ${lane === key ? (key === 'won' ? 'bg-copper text-white' : 'bg-teal text-on-accent') : 'text-ink-2'}`}>
             {label}{laneCounts[key] > 0 && <span className={`ml-1.5 inline-block min-w-5 rounded-full px-1.5 text-xs ${lane === key ? 'bg-white/25' : 'bg-danger text-white'}`}>{laneCounts[key]}</span>}

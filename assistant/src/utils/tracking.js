@@ -19,7 +19,9 @@ export const CASE_LIST_FILTERS = [
   ['follow', '要追蹤'],
   ['quoted', '已報價'],
   ['won', '已訂車'],
+  ['modification-won', '改裝成交'],
   ['delivered', '已交車'],
+  ['modification-done', '改裝完工'],
   // 「不追蹤」區已拿掉（使用者 2026-12-09：跟回收筒一樣意思）；結案的一律在回收筒。
 ];
 
@@ -59,6 +61,8 @@ function dayDiff(from, to) {
  */
 export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = {}, now = new Date()) {
   const stageId = getCasePipelineStageId(item, { deals, quotes });
+  const modification = item?.type === 'modification';
+  const modificationLabel = { won: '已成交', delivery: '準備施工', completed: '已完工' };
   const deal = findDealForCase(deals, item);
   const closed = item?.status === 'closed';
   const completed = !closed && (stageId === 'completed' || item?.status === 'completed');
@@ -97,7 +101,7 @@ export function getCaseTracking(item, { deals = [], quotes = [], queue = [] } = 
   else if (followUpIn != null) rank = 3;
 
   return {
-    stageId, stageLabel: CASE_STAGE_PLAIN[stageId] || '洽談中', completed, closed, hasDeal: Boolean(deal),
+    stageId, stageLabel: (modification && modificationLabel[stageId]) || CASE_STAGE_PLAIN[stageId] || '洽談中', modification, completed, closed, hasDeal: Boolean(deal),
     // 只有已交車的案件才能歸檔（使用者自己按「歸到已交車」）；成交、等車、改裝、等客人牽車這些階段不能移出全部
     filed: completed && Boolean(item?.filedAt),
     contactDays, createdDays, followUpIn, overdueDays, quoteOutstanding, quoteDays, quoteUnanswered,
@@ -132,8 +136,10 @@ export function matchesCaseListFilter(filter, tracking) {
   if (tracking.closed) return false; // 結案不追蹤的只出現在「不追蹤」
   if (filter === 'follow') return ['new', 'follow_up'].includes(tracking.stageId);
   if (filter === 'quoted') return tracking.quoteOutstanding;
-  if (filter === 'won') return ['won', 'delivery'].includes(tracking.stageId);
-  if (filter === 'delivered') return tracking.completed;
+  if (filter === 'won') return !tracking.modification && ['won', 'delivery'].includes(tracking.stageId);
+  if (filter === 'modification-won') return !!tracking.modification && ['won', 'delivery'].includes(tracking.stageId);
+  if (filter === 'delivered') return !tracking.modification && tracking.completed;
+  if (filter === 'modification-done') return !!tracking.modification && tracking.completed;
   // 洽談中：還沒訂車的（已訂車、準備交車、已交車各自在自己的區）
   return !tracking.completed && !['won', 'delivery'].includes(tracking.stageId);
 }
@@ -152,7 +158,7 @@ export function compareCaseTracking(a, b) {
  * 回傳 { group, pill:{text,tone}, caseItem, tracking }；group＝won｜talking｜done｜closed｜none。
  */
 export const CLIENT_GROUPS = [
-  ['won', '已訂車（未交車）'], ['talking', '洽談中'], ['done', '已交車'], ['closed', '不追蹤'], ['none', '沒有案件'],
+  ['won', '已成交（未完成）'], ['talking', '洽談中'], ['done', '已完成'], ['closed', '不追蹤'], ['none', '沒有案件'],
 ];
 export function clientStatus(clientCases = [], ctx = {}) {
   const rank = { won: 0, talking: 1, done: 2, closed: 3 };

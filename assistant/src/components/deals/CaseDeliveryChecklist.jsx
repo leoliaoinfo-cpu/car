@@ -249,7 +249,7 @@ export default function CaseDeliveryChecklist({ deal, caseItem, onGoStock }) {
           <h2 className="font-bold text-ink">🚚 施工進度</h2>
           <p className="mt-0.5 text-[11px] text-ink-3">{delivered ? `已於 ${dayjs(deal.deliveredAt || caseItem?.completedAt || deal.date).format('YYYY/MM/DD')} 交車` : `完成 ${complete}/${workflow.length}・點圓圈就完成，點錯可按「復原」`}</p>
         </div>
-        <span className="rounded-full bg-ok/12 px-3 py-1 text-xs font-bold text-ok">{delivered ? '已交車' : `${percent}%`}</span>
+        <span className="rounded-full bg-ok/12 px-3 py-1 text-xs font-bold text-ok">{delivered ? (caseItem?.type === 'modification' ? '已完工' : '已交車') : `${percent}%`}</span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-s3"><div className="h-full rounded-full bg-ok" style={{ width: `${delivered ? 100 : percent}%` }} /></div>
       {error && <p role="alert" className="mt-2 rounded-xl border border-danger/40 bg-danger/10 p-2.5 text-sm text-danger">{error}</p>}
@@ -320,7 +320,7 @@ export default function CaseDeliveryChecklist({ deal, caseItem, onGoStock }) {
             <div className="rounded-xl border border-bdr bg-s2/70 p-3 text-xs text-ink-2">
               <p className="font-bold text-ink">確認後會：</p>
               <ul className="mt-1.5 space-y-1">
-                <li>・案件改為「已完工交車」，結束追蹤、收掉成交前的待辦</li>
+                <li>・案件改為「{caseItem?.type === 'modification' ? '已完工' : '已完工交車'}」，結束追蹤、收掉成交前的待辦</li>
                 <li>・不會自動建立任何回訪提醒；需要回訪時在案件手動加待辦</li>
                 <li>・購車案件會認列 {dayjs(dialog.date || today()).format('YYYY 年 M 月')} 薪資</li>
                 {dialog.skipped.length > 0 && <li className="text-copper">・還沒做的 {dialog.skipped.length} 個步驟會標為略過：{dialog.skipped.join('、')}</li>}

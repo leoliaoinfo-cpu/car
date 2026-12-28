@@ -195,3 +195,28 @@ test('客戶狀態：已成交未交車優先，其次洽談中、已交車、�
   assert.equal(clientStatus([{ id: 'x', status: 'closed' }], {}).group, 'closed');
   assert.equal(clientStatus([], {}).group, 'none');
 });
+
+test('改裝成交與完工使用獨立狀態及案件篩選，保留原階段代號', async () => {
+  const { clientStatus }=await import('./tracking.js');
+  const { getCasePipelineStage } = await import('./cases.js');
+  const mod={id:'m',type:'modification',status:'active',pipelineStage:'new',dealId:'d'};
+  const deals=[{id:'d',caseId:'m'}];
+  const won=getCaseTracking(mod,{deals});
+  assert.equal(won.stageId,'won');
+  assert.equal(caseStagePill(mod,won).text,'已成交');
+  assert.equal(getCasePipelineStage(mod,{deals}),'已成交');
+  assert.equal(matchesCaseListFilter('won',won),false);
+  assert.equal(matchesCaseListFilter('modification-won',won),true);
+  assert.equal(matchesCaseListFilter('all',won),false);
+  assert.equal(clientStatus([mod],{deals}).pill.text,'已成交');
+  const preparing={...mod,pipelineStage:'delivery'};
+  assert.equal(getCaseTracking(preparing,{deals}).stageLabel,'準備施工');
+  assert.equal(getCasePipelineStage(preparing,{deals}),'安排施工');
+  const finished={...mod,status:'completed'};
+  const done=getCaseTracking(finished,{deals});
+  assert.equal(done.stageLabel,'已完工');
+  assert.equal(matchesCaseListFilter('delivered',done),false);
+  assert.equal(matchesCaseListFilter('modification-done',done),true);
+  assert.equal(getCaseTracking({...mod,type:'purchase'},{deals}).stageLabel,'已訂車');
+  assert.equal(mod.pipelineStage,'new');
+});

@@ -70,6 +70,19 @@ export const CASE_PIPELINE_STAGES = [
   { id: 'completed', label: '已完工交車' },
 ];
 
+/** 買車、改裝共用階段代號與成交紀錄，只有畫面上的文字因案件種類而異。 */
+export function casePipelineStageLabel(stageId, type = 'purchase') {
+  if (type === 'modification') {
+    const label = { won: '已成交', delivery: '安排施工', completed: '已完工' }[stageId];
+    if (label) return label;
+  }
+  if (type === 'all') {
+    const label = { won: '已成交', delivery: '安排施工／交車', completed: '已完成' }[stageId];
+    if (label) return label;
+  }
+  return CASE_PIPELINE_STAGES.find((stage) => stage.id === stageId)?.label || '新開發';
+}
+
 export function getCasePipelineStageId(item, { deals = [], quotes = [] } = {}) {
   const normalizedExplicit = item?.pipelineStage === 'quoted' ? 'new' : item?.pipelineStage;
   const explicit = CASE_PIPELINE_STAGES.findIndex((stage) => stage.id === normalizedExplicit);
@@ -115,7 +128,7 @@ export function getCaseStatusLabel(item) {
 
 export function getCasePipelineStage(item, { deals = [], quotes = [] } = {}) {
   const id = getCasePipelineStageId(item, { deals, quotes });
-  return CASE_PIPELINE_STAGES.find((stage) => stage.id === id)?.label || '新開發';
+  return casePipelineStageLabel(id, item?.type);
 }
 
 /**

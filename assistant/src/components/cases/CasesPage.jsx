@@ -5,7 +5,7 @@ import CarTags, { Stars } from '../CarTags';
 import { CASE_LIST_FILTERS, caseStagePill, caseTrackingParts, compareCaseTracking, getCaseTracking, matchesCaseListFilter } from '../../utils/tracking';
 import { useApp } from '../../context';
 import {
-  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, CANCEL_REASON, CANCEL_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase, dropSalesRowsForWon,
+  ABANDON_REASON, advanceCasePipeline, buildWorkQueue, CASE_PIPELINE_STAGES, casePipelineStageLabel, CASE_TYPE_LABEL, getCasePipelineElapsedDays, getCasePipelineStage, getCasePipelineStageId, getCasePipelineUpdatedAt, getCaseStatusLabel, getCaseTotalElapsedDays, resolveCaseFollowUpTarget, findDealForCase, CASE_CLOSE_REASONS, CANCEL_REASON, CANCEL_REASONS, findPossibleDuplicateCases, applyCaseContact, CONTACT_PRESETS, isOpenCase, dropSalesRowsForWon,
   carMonthLabel, isAwaitingCar, startAwaitingCar, markCarArrived, stopAwaitingCar,
 } from '../../utils/cases';
 import { addDays, today } from '../../utils/date';
@@ -27,11 +27,11 @@ import {
 const STATUS_FILTERS = [...CASE_LIST_FILTERS, ['deleted', '回收筒']];
 const isTrash = (row) => Boolean(row.deletedAt) || row.status === 'closed';
 // 搜尋結果分段（使用者 2026-12-09）
-const SECTION_ORDER = ['洽談中', '已訂車', '已交車', '回收筒'];
+const SECTION_ORDER = ['洽談中', '已訂車', '改裝成交', '已交車', '改裝完工', '回收筒'];
 function caseSection(row, tracking) {
   if (isTrash(row) || !tracking) return '回收筒';
-  if (tracking.completed) return '已交車';
-  if (['won', 'delivery'].includes(tracking.stageId)) return '已訂車';
+  if (tracking.completed) return tracking.modification ? '改裝完工' : '已交車';
+  if (['won', 'delivery'].includes(tracking.stageId)) return tracking.modification ? '改裝成交' : '已訂車';
   return '洽談中';
 }
 // 狀態標籤的顏色：一眼分得出洽談／成交／交車（粗體＋深色外框）
@@ -117,7 +117,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                     <h2 className="mt-2 truncate font-bold text-ink">{item.clientName || '未命名客戶'}</h2>
                     <p className="truncate text-sm text-ink-2">{item.title || '未命名案件'}</p>
                     {item.closedNote && <p className="mt-1 text-sm text-ink-2">📝 {item.closedNote}</p>}
-                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === CANCEL_REASON ? '・恢復後回到已訂車' : item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
+                    <p className="mt-1 text-[11px] text-ink-3">{item.closedReason ? '不追於' : '刪除於'} {dayjs(item.deletedAt || item.closedAt || item.updatedAt).format('YYYY/MM/DD HH:mm')}{item.closedReason === CANCEL_REASON ? (item.type === 'modification' ? '・恢復後回到已成交' : '・恢復後回到已訂車') : item.closedReason ? '・恢復後 3 天後再聯繫' : ''}</p>
                   </div>
                   <button type="button" disabled={restoringId === item.id} onClick={async () => { setRestoringId(item.id); setRestoreError(''); try { await restoreFromTrash(item); } catch (cause) { setRestoreError(cause?.message || '案件恢復失敗。'); } finally { setRestoringId(null); } }} className="btn-outline min-h-11 shrink-0 text-xs">{restoringId === item.id ? '恢復中…' : '↶ 恢復'}</button>
                 </div>
@@ -133,7 +133,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
             const stageDays = getCasePipelineElapsedDays(item, { deals, quotes: quoteDrafts });
             const totalDays = getCaseTotalElapsedDays(item, { deals, quotes: quoteDrafts });
             return (
-              <div key={item.id} className={`card text-left transition-all ${tracking && (matchesCaseListFilter('won', tracking) || matchesCaseListFilter('delivered', tracking)) ? 'border-danger/35 bg-danger/10' : 'hover:border-teal/50'}`}>
+              <div key={item.id} className={`card text-left transition-all ${tracking && (['won','modification-won','delivered','modification-done'].some((section) => matchesCaseListFilter(section, tracking))) ? 'border-danger/35 bg-danger/10' : 'hover:border-teal/50'}`}>
                 <button type="button" onClick={() => { openedByFocus.current = false; setSelectedId(item.id); }} className="block w-full p-4 text-left active:scale-[0.99] transition-all">
 
                 <div className="flex items-start justify-between gap-3">
@@ -142,7 +142,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                       <span className={`badge ${item.type === 'modification' ? 'bg-warn text-black' : 'bg-danger text-white'}`}>{CASE_TYPE_LABEL[item.type] || '案件'}</span>
                       {tracking && (() => { const pill = caseStagePill(item, tracking); return <span className={`rounded-md border-2 border-ink px-2 py-0.5 text-xs font-extrabold leading-tight ${STAGE_PILL[pill.tone] || STAGE_PILL.new}`}>{pill.text}</span>; })()}
                       {isAwaitingCar(item) && <span className="rounded-md border-2 border-copper bg-copper/10 px-2 py-0.5 text-xs font-extrabold leading-tight text-copper">🚚 等車中{item.expectedCarMonth ? `・${carMonthLabel(item.expectedCarMonth)}` : ''}</span>}
-                      {pipelineStageId === 'completed' && dayjs(stageUpdatedAt).isValid() && <span className="badge bg-ok/15 text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}交車</span>}
+                      {pipelineStageId === 'completed' && dayjs(stageUpdatedAt).isValid() && <span className="badge bg-ok/15 text-ok">{dayjs(stageUpdatedAt).format('YYYY 年 MM 月')}{item.type === 'modification' ? '完工' : '交車'}</span>}
                     </div>
                     <h2 className="font-bold text-ink mt-2 flex min-w-0 items-center gap-1.5"><span className="truncate">{item.clientName || '未命名客戶'}</span><Stars count={starCounts.get(item.clientId) || 0} className="text-sm" /></h2>
                     <p className="text-sm text-ink-2 truncate">{item.title || '未命名案件'}</p>
@@ -155,7 +155,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
                     <span key={part.key} className={part.tone === 'danger' ? 'font-bold text-danger' : part.tone === 'warn' ? 'font-semibold text-gold' : ''}>{part.text}</span>
                   ))}
                 </p>
-                {deal?.quoteId && !stock.delivered && <p className={`mt-2 text-xs font-bold ${stock.deliveryRisk ? 'text-danger' : stock.missing ? 'text-copper' : 'text-ok'}`}>📦 {stock.missing ? `尚缺 ${stock.missing} 項配件${stock.deliveryRisk ? '・交車將近' : ''}` : '配件已核對完成'}{stock.inquiryNoDate ? '・待廠商確認未排再追日' : ''}</p>}
+                {deal?.quoteId && !stock.delivered && <p className={`mt-2 text-xs font-bold ${stock.deliveryRisk ? 'text-danger' : stock.missing ? 'text-copper' : 'text-ok'}`}>📦 {stock.missing ? `尚缺 ${stock.missing} 項配件${stock.deliveryRisk ? (item.type === 'modification' ? '・完工日將近' : '・交車將近') : ''}` : '配件已核對完成'}{stock.inquiryNoDate ? '・待廠商確認未排再追日' : ''}</p>}
                 </button>
               </div>
             );
@@ -827,13 +827,14 @@ function CasePipeline({ item, currentId, deals, quotes, onChangeStage, onOpenQuo
   const [showStages, setShowStages] = useState(false);
   const [confirmStageId, setConfirmStageId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const currentIndex = Math.max(0, CASE_PIPELINE_STAGES.findIndex((stage) => stage.id === currentId));
+  const typedStages = CASE_PIPELINE_STAGES.map((stage) => ({ ...stage, label: casePipelineStageLabel(stage.id, item.type) }));
+  const currentIndex = Math.max(0, typedStages.findIndex((stage) => stage.id === currentId));
   const currentDays = getCasePipelineElapsedDays(item, { deals, quotes });
   const totalDays = getCaseTotalElapsedDays(item, { deals, quotes });
-  const currentStage = CASE_PIPELINE_STAGES[currentIndex];
-  const nextStage = CASE_PIPELINE_STAGES[currentIndex + 1] || null;
+  const currentStage = typedStages[currentIndex];
+  const nextStage = typedStages[currentIndex + 1] || null;
   const hasDeal = deals.some((row) => row.id === item.dealId || row.caseId === item.id);
-  const confirmStage = CASE_PIPELINE_STAGES.find((stage) => stage.id === confirmStageId);
+  const confirmStage = typedStages.find((stage) => stage.id === confirmStageId);
   // 已成交但還沒指定是哪一張報價成交（案件有報價時）→ 先指定，才能往交車走
   const needsWinner = currentId === 'won' && (item.quoteIds || []).length > 0
     && !deals.some((row) => (row.id === item.dealId || row.caseId === item.id) && row.quoteId);
@@ -867,7 +868,7 @@ function CasePipeline({ item, currentId, deals, quotes, onChangeStage, onOpenQuo
           : <div className="flex min-h-12 items-center justify-center rounded-xl bg-ok/10 text-sm font-bold text-ok">✓ 案件已完成</div>}
         <button type="button" onClick={() => setShowStages((value) => !value)} className="btn-outline min-h-12 px-3">{showStages ? '收起' : '調整'}</button>
       </div>
-      {showStages && <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl bg-s2 p-2">{CASE_PIPELINE_STAGES.map((stage, index) => <button key={stage.id} type="button" disabled={stage.id === currentId || (index >= 2 && !hasDeal)} onClick={() => setConfirmStageId(stage.id)} className={`min-h-11 rounded-lg border px-3 text-left text-sm font-bold ${stage.id === currentId ? 'border-copper bg-copper/12 text-copper' : 'border-bdr bg-s1 text-ink-2'}`}>{index + 1}. {stage.label}{stage.id === currentId ? '（目前）' : index >= 2 && !hasDeal ? '（先確認成交報價）' : ''}</button>)}</div>}
+      {showStages && <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl bg-s2 p-2">{typedStages.map((stage, index) => <button key={stage.id} type="button" disabled={stage.id === currentId || (index >= 2 && !hasDeal)} onClick={() => setConfirmStageId(stage.id)} className={`min-h-11 rounded-lg border px-3 text-left text-sm font-bold ${stage.id === currentId ? 'border-copper bg-copper/12 text-copper' : 'border-bdr bg-s1 text-ink-2'}`}>{index + 1}. {stage.label}{stage.id === currentId ? '（目前）' : index >= 2 && !hasDeal ? '（先確認成交報價）' : ''}</button>)}</div>}
       {confirmStage && <div role="alert" className="mt-3 rounded-xl border border-copper/40 bg-copper/5 p-3"><p className="text-sm font-bold text-ink">確定切換到「{confirmStage.label}」？</p><p className="mt-1 text-xs text-ink-3">切換後會從第 1 天重新計算這個階段，案件總天數仍會保留。</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={saving} onClick={() => setConfirmStageId(null)} className="btn-outline min-h-11">先不要</button><button type="button" disabled={saving} onClick={applyStage} className="btn-primary min-h-11">{saving ? '儲存中…' : '確認切換'}</button></div></div>}
     </section>
   );
@@ -912,7 +913,7 @@ function CaseEditSheet({ item, currentPipeline = 'new', workItems = [], hasLinke
     // 所以不再順手改任何一筆手動待辦的到期日。
     await onSaveActivity({
       id: generateId('activity'), caseId: item.id, clientId: item.clientId, clientName: item.clientName,
-      type: 'case', text: `更新案件：${title.trim()}・${CASE_PIPELINE_STAGES.find((stage) => stage.id === pipelineStage)?.label}`, date: today(),
+      type: 'case', text: `更新案件：${title.trim()}・${casePipelineStageLabel(pipelineStage, type)}`, date: today(),
     });
     onClose();
     } catch (cause) {
@@ -1199,7 +1200,6 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
   async function changePipelineStage(stageId) {
     if (stageId === pipelineStageId) return;
     const timestamp = new Date().toISOString();
-    const stage = CASE_PIPELINE_STAGES.find((row) => row.id === stageId);
     await onSaveCase({
       ...advanceCasePipeline(item, stageId, timestamp),
       status: stageId === 'completed' ? 'completed' : 'active',
@@ -1208,7 +1208,7 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
     });
     await onSaveActivity({
       id: generateId('activity'), caseId: item.id, clientId: item.clientId,
-      type: 'case', text: `案件階段切換：${stage?.label || stageId}`, date: timestamp,
+      type: 'case', text: `案件階段切換：${casePipelineStageLabel(stageId, item.type)}`, date: timestamp,
     });
   }
 
@@ -1230,8 +1230,8 @@ function CaseDetail({ item, phone = '', workItems, tasks, caseQueue, activities,
             : <section className={`card p-3 ${item.status === 'completed' || deliveryMode ? '' : item.nextFollowUpDate ? 'border-copper/35' : 'border-gold/55 bg-gold/5'}`}>
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-ink-2">
                 <span>最近聯繫 <b className="text-ink">{item.lastContactAt ? dayjs(item.lastContactAt).format('M/D') : '還沒'}</b></span>
-                {item.status === 'completed' ? <span className="font-bold text-ok">已交車</span>
-                  : deliveryMode ? <span className="font-bold text-copper">已訂車，照施工進度走</span>
+                {item.status === 'completed' ? <span className="font-bold text-ok">{item.type === 'modification' ? '已完工' : '已交車'}</span>
+                  : deliveryMode ? <span className="font-bold text-copper">{item.type === 'modification' ? '已成交，照施工進度走' : '已訂車，照施工進度走'}</span>
                     : <span>下次追蹤 <b className="text-ink">{item.nextFollowUpDate ? dayjs(item.nextFollowUpDate).format('M/D') : '沒排'}</b>{item.nextFollowUpDate && <b className={`ml-1.5 ${followUpTiming < 0 ? 'text-danger' : followUpTiming === 0 ? 'text-copper' : 'font-normal text-ink-3'}`}>{followUpTiming < 0 ? `逾期 ${-followUpTiming} 天` : followUpTiming === 0 ? '就是今天' : `${followUpTiming} 天後`}</b>}</span>}
               </p>
               <div className="mt-2.5 flex gap-2">{phone && <a href={`tel:${phone}`} onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} aria-label={`撥打 ${phone}`} className="btn-outline min-h-12 shrink-0 px-4 font-bold">📞 撥號</a>}<button type="button" onClick={() => { setContactNextDate(addDays(today(), 3)); setShowContact(true); }} className="btn-primary min-h-12 flex-1">✍️ 記錄聯繫</button></div>
