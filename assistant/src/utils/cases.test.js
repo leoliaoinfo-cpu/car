@@ -151,7 +151,7 @@ test('工作只使用案件自己的追蹤日，已刪案件工作不顯示', ()
     workItems: [{ id: 'deleted-work', caseId: 'case-deleted', title: '不應顯示', state: 'todo' }],
   });
   assert.deepEqual(rows.filter((row) => row.sourceType === 'case-follow-up').map((row) => row.caseId).sort(), ['case-a', 'case-b']);
-  assert.equal(rows.some((row) => row.sourceType === 'client-next'), false);
+  assert.equal(rows.some((row) => row.sourceType === 'client-follow'), false);
   assert.equal(rows.some((row) => row.sourceId === 'deleted-work'), false);
 });
 
@@ -417,4 +417,38 @@ test('所有追客卡片可放棄，不限到期日；成交及無關待辦受�
   }
   assert.equal(canAbandonWorkRow({ sourceType: 'task', clientId: 'legacy' }, cases, deals), false);
   assert.equal(canAbandonWorkRow({ sourceType: 'case-follow-up', caseId: 'a', won: true }, cases, deals), false);
+});
+
+test('放棄後客戶舊追蹤日及已封存案件待辦不回流，其他案件與獨立工作保留', () => {
+  const clients = [
+    { id: 'old', nextDate: '2026-12-01', todos: [
+      { id: 'old-linked', caseId: 'arch', text: '封存案件待辦' },
+      { id: 'independent', text: '獨立待辦' },
+    ] },
+    { id: 'closed', nextDate: '2026-12-03' },
+    { id: 'multiple', nextDate: '2026-12-02' },
+    { id: 'legacy', nextDate: '2026-12-04' },
+    { id: 'completed', nextDate: '2026-12-05' },
+  ];
+  const cases = [
+    { id: 'closed-case', clientId: 'closed', status: 'closed', nextFollowUpDate: '2026-12-03' },
+    { id: 'other-active', clientId: 'multiple', status: 'active', nextFollowUpDate: '2026-12-06' },
+    { id: 'finished', clientId: 'completed', status: 'completed' },
+  ];
+  const deletedCases = [
+    { id: 'arch', clientId: 'old', status: 'closed', closedReason: '放棄名單', deletedAt: '2026-12-20', dealId: 'old-deal' },
+    { id: 'arch2', clientId: 'multiple', status: 'closed', closedReason: '放棄名單', deletedAt: '2026-12-20' },
+  ];
+  const workItems = [{ id: 'work-closed', caseId: 'closed-case', state: 'todo' }, { id: 'work-arch', caseId: 'arch', state: 'todo' }];
+  const tasks = [{ id: 'task-arch', caseId: 'arch' }];
+  const deals = [{ id: 'old-deal', clientId: 'old', deliveryWorkflow: [{ id: 'delivery', label: '交車', status: 'todo' }] }];
+  const queue = buildWorkQueue({ clients, cases, deletedCases, deals, workItems, tasks, today: '2026-12-28' });
+  assert.deepEqual(queue.filter(r => r.sourceType === 'client-follow').map(r => r.clientId).sort(), ['completed', 'legacy']);
+  assert.deepEqual(queue.filter(r => r.sourceType === 'case-follow-up').map(r => r.caseId), ['other-active']);
+  assert.deepEqual(queue.filter(r => r.sourceType === 'client-todo').map(r => r.sourceId), ['independent']);
+  assert.equal(queue.some(r => ['workItem', 'task', 'delivery'].includes(r.sourceType)), false);
+  // 恢復同一案件後，只有新安排的追蹤日，不回流到舊客戶日期。
+  const restored = buildWorkQueue({ clients, cases: [...cases, { id: 'arch', clientId: 'old', status: 'active', nextFollowUpDate: '2026-12-31' }], deletedCases: deletedCases.slice(1), today: '2026-12-28' });
+  assert.ok(restored.some(r => r.sourceType === 'case-follow-up' && r.caseId === 'arch' && r.due === '2026-12-31'));
+  assert.ok(!restored.some(r => r.sourceType === 'client-follow' && r.clientId === 'old'));
 });

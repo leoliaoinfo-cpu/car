@@ -55,11 +55,11 @@ function useVirtualList(items, containerRef, itemHeight = ITEM_HEIGHT) {
 }
 
 export default function CrmPage({ focusId, focusIntent, onFocusConsumed, onFocusIntentConsumed, startNewToken, onStartConsumed, onOpenCase, onCreateCase }) {
-  const { clients, cases, deals, quoteDrafts, workItems, tasks, cats, stages, industries, thresholds, saveClient, updateClient, deleteClient, deleteClients, saveCase } = useApp();
+  const { clients, cases, deletedCases = [], deals, quoteDrafts, workItems, tasks, cats, stages, industries, thresholds, saveClient, updateClient, deleteClient, deleteClients, saveCase } = useApp();
   const caseWorkQueue = useMemo(
-    () => buildWorkQueue({ workItems, tasks, clients, deals, cases })
+    () => buildWorkQueue({ workItems, tasks, clients, deals, cases, deletedCases })
       .filter((row) => row.caseId && row.sourceType !== 'case-follow-up'),
-    [workItems, tasks, clients, deals, cases],
+    [workItems, tasks, clients, deals, cases, deletedCases],
   );
   const filter = 'all';
   const [group, setGroup] = useState('all');

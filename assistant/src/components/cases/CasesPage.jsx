@@ -67,7 +67,7 @@ export default function CasesPage({ focusId, startNewToken, initialClientId, onF
     if (startNewToken) { setShowNew(true); onStartConsumed?.(); }
   }, [startNewToken, onStartConsumed]);
 
-  const workQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events }), [workItems, tasks, clients, deals, cases, events]);
+  const workQueue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, deletedCases, events }), [workItems, tasks, clients, deals, cases, deletedCases, events]);
   // 回收筒＝刪除的＋結案不追的（含放棄名單；舊資料只有 status closed、沒有 deletedAt 的也放這裡）
   const trashCases = useMemo(() => [...deletedCases, ...cases.filter((row) => row.status === 'closed')], [deletedCases, cases]);
   async function restoreFromTrash(item) {

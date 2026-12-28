@@ -391,8 +391,15 @@ export function buildDayOccasionRows({ events = [], clients = [] } = {}, date) {
  * 包含：案件追蹤日、案件工作、中央待辦、客戶待辦、客戶追蹤日（沒有同日案件追蹤時）、
  * 預計交車日、配件再追日、施工階段、今天的活動、太久沒追的案件。
  */
-export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals = [], cases = [], events = [], quotes = null, today: todayOverride = null } = {}) {
+export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals = [], cases = [], deletedCases = [], events = [], quotes = null, today: todayOverride = null } = {}) {
   const todayString = todayOverride || dayjs().format('YYYY-MM-DD');
+  // 回收筒的案件通常已從 cases 移到 deletedCases；舊版也可能只標 closed。
+  // 放棄後不能把先前被案件遮住的客戶層 nextDate 當成新的追客提醒。
+  const suppressedCases = [...cases, ...deletedCases].filter((row) => row.deletedAt || row.status === 'closed');
+  const suppressedCaseIds = new Set(suppressedCases.map((row) => row.id));
+  const suppressedClientIds = new Set(suppressedCases.map((row) => row.clientId).filter(Boolean));
+  const suppressedDealIds = new Set(suppressedCases.map((row) => row.dealId).filter(Boolean));
+  cases = cases.filter((row) => !suppressedCaseIds.has(row.id));
   const caseMap = new Map(cases.map((row) => [row.id, row]));
   // 已成交的案件（有成交紀錄）：今天頁要和「追客」分開放（使用者 2026-12-07）
   const wonCaseIds = new Set(cases.filter((row) => findDealForCase(deals, row)).map((row) => row.id));
@@ -454,12 +461,12 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
   clients.forEach((client) => {
     const caseId = onlyCaseForClient(client.id);
     const caseNumbers = caseNumbersForClient(client.id);
-    (client.todos || []).filter((row) => !row.done && !row.canceled).forEach((row) => push({
+    (client.todos || []).filter((row) => !row.done && !row.canceled && !suppressedCaseIds.has(row.caseId)).forEach((row) => push({
       id: `client-todo:${client.id}:${row.id}`, sourceType: 'client-todo', sourceId: row.id,
       title: row.text || row.title || '客戶待辦', due: row.due || '', state: 'todo', caseId: row.caseId || caseId, caseNumber: caseMap.get(row.caseId || caseId)?.caseNumber, caseNumbers, clientId: client.id, clientName: client.name,
     }));
   });
-  deals.filter((deal) => !deal.caseArchivedAt).forEach((deal) => {
+  deals.filter((deal) => !deal.caseArchivedAt && !deal.cancelledAt && !suppressedCaseIds.has(deal.caseId) && !suppressedDealIds.has(deal.id)).forEach((deal) => {
     const linkedCase = cases.find((row) => row.id === deal.caseId || row.dealId === deal.id);
     const waitingForCar = Boolean(linkedCase && isAwaitingCar(linkedCase));
     if (linkedCase && !linkedCase.deletedAt && isOpenCase(linkedCase) && deal.quoteId && !waitingForCar) {
@@ -518,8 +525,8 @@ export function buildWorkQueue({ workItems = [], tasks = [], clients = [], deals
   clients.forEach((client) => {
     const activeCases = activeCasesByClient.get(client.id) || [];
     const caseId = onlyCaseForClient(client.id);
-    // 有進行中案件的客戶以案件追蹤日為準（客戶層的舊追蹤日不再顯示）；沒有案件的舊客戶仍唯讀入列，才不會漏追。
-    if (client.nextDate && activeCases.length === 0) {
+    // 有進行中案件的客戶以案件追蹤日為準（客戶層的舊追蹤日不再顯示）；沒有案件的舊客戶仍唯讀入列，才不會漏追；已放棄／刪除案件的舊追蹤日不再回流。
+    if (client.nextDate && activeCases.length === 0 && !suppressedClientIds.has(client.id)) {
       push({ id: `client-follow:${client.id}`, sourceType: 'client-follow', sourceId: client.id,
         title: '聯繫客戶', due: client.nextDate, state: 'todo', caseId, clientId: client.id, clientName: client.name });
     }

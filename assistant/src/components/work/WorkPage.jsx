@@ -32,11 +32,11 @@ function dueText(row) {
 
 export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, onQuickCreate }) {
   const {
-    workItems, tasks, clients, deals, cases, events, quoteDrafts = [],
+    workItems, tasks, clients, deals, cases, deletedCases = [], events, quoteDrafts = [],
     saveWorkItem, saveTask, updateClient, saveActivity, saveCase, saveDeal, deleteCase,
   } = useApp();
   const starCounts = useMemo(() => deliveredCarCounts(cases), [cases]);
-  const fullQueue = useMemo(() => oneCardPerCase(buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts })), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
+  const fullQueue = useMemo(() => oneCardPerCase(buildWorkQueue({ workItems, tasks, clients, deals, cases, deletedCases, events, quotes: quoteDrafts })), [workItems, tasks, clients, deals, cases, deletedCases, events, quoteDrafts]);
   // 追客／已成交分開（使用者 2026-12-07：混在一起很亂）
   const [lane, setLane] = useState('follow');
   const laneCounts = useMemo(() => ({
@@ -51,6 +51,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
   const setFilter = (key) => setPicked((current) => (current === key ? null : key));
   const [view, setView] = useState('list'); // list 清單｜calendar 月曆（同一份佇列）
   const [snoozing, setSnoozing] = useState(null);
+  const [snoozeDate, setSnoozeDate] = useState('');
   const [canceling, setCanceling] = useState(null);
   const [closing, setClosing] = useState(null);
   const [showBulk, setShowBulk] = useState(false);
@@ -166,12 +167,15 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
     await writeActivity(row, `完成：${row.title}`);
   }
 
-  async function snooze(row, days) {
+  async function snooze(row, daysOrDate) {
+    // 快捷天數與指定日期共用相同的資料更新流程，不更動到車月份或成交狀態。
+    const due = typeof daysOrDate === 'number' ? addDays(today(), daysOrDate) : daysOrDate;
+    if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due) || !dayjs(due).isValid() || due < today()) return;
     if (row.sourceType === 'stock-alert') { onOpenCase?.(row.caseId); return; }
     if (row.sourceType === 'car-arrival') {
       // 車還沒到：之後再問（不動預計月份，只把這次提醒往後挪）
       const current = cases.find((item) => item.id === row.caseId);
-      if (current) await saveCase({ ...current, carCheckDate: addDays(today(), days), updatedAt: new Date().toISOString() });
+      if (current) await saveCase({ ...current, carCheckDate: due, updatedAt: new Date().toISOString() });
       setSnoozing(null);
       return;
     }
@@ -180,7 +184,6 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
       setSnoozing(null);
       return;
     }
-    const due = addDays(today(), days);
     if (row.sourceType === 'event' || row.sourceType === 'client-delivery') { setSnoozing(null); return; }
     if (row.sourceType === 'client-follow') {
       await updateClient(row.clientId, (client) => ({ ...client, nextDate: due }));
@@ -363,7 +366,7 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
                 </button>
                 {phoneByClient.get(row.clientId) && <a href={`tel:${phoneByClient.get(row.clientId)}`} onClick={() => { if (['case-follow-up', 'case-stale'].includes(row.sourceType)) startContact(row); }} aria-label={`撥打給${row.clientName || '客戶'}`} className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center p-0 text-lg">📞</a>}
                 <button type="button" disabled={completingId != null} onClick={() => complete(row)} className={`${phoneByClient.get(row.clientId) ? 'btn-outline' : 'btn-primary'} h-11 shrink-0 px-2.5 text-sm font-bold disabled:opacity-50`}>{row.sourceType === 'car-arrival' ? '車到了' : row.sourceType === 'stock-alert' ? '核對' : row.sourceType === 'delivery' ? '處理' : ['case-follow-up', 'case-stale'].includes(row.sourceType) ? '記錄' : row.sourceType === 'event' ? '月曆' : row.sourceType === 'client-delivery' ? '開啟' : row.sourceType === 'client-follow' ? '已聯繫' : '✓ 完成'}</button>
-                {!['stock-alert', 'event', 'client-delivery'].includes(row.sourceType) && <button type="button" onClick={() => { if (row.sourceType === 'delivery') { row.caseId ? onOpenCase?.(row.caseId) : onOpenOperations?.(row.dealId, row.caseId); return; } setClosing(null); setCanceling(null); setSnoozing(snoozing === row.id ? null : row.id); }} className="h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-ink-3">{row.sourceType === 'delivery' ? '案件' : '延後'}</button>}
+                {!['stock-alert', 'event', 'client-delivery'].includes(row.sourceType) && <button type="button" onClick={() => { if (row.sourceType === 'delivery') { row.caseId ? onOpenCase?.(row.caseId) : onOpenOperations?.(row.dealId, row.caseId); return; } setClosing(null); setCanceling(null); setSnoozeDate(''); setSnoozing(snoozing === row.id ? null : row.id); }} className="h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-ink-3">{row.sourceType === 'delivery' ? '案件' : '延後'}</button>}
                 {canAbandon(row) && (!askAbandon(row) || closing === row.id || snoozing === row.id) && <button type="button" aria-label="放棄名單" disabled={completingId != null} onClick={() => startAbandon(row)} className="h-11 shrink-0 rounded-xl border border-danger/35 px-2 text-xs font-bold text-danger disabled:opacity-50">放棄</button>}
               </div>
               {canAbandon(row) && askAbandon(row) && closing !== row.id && snoozing !== row.id && <div className="mt-2 flex items-center gap-2 rounded-xl border border-danger/35 bg-danger/5 p-2"><p className="min-w-0 flex-1 text-xs font-bold text-danger">{row.sourceType === 'case-stale' ? '超過 2 週沒動靜' : `逾期 ${dayjs().startOf('day').diff(dayjs(row.due).startOf('day'), 'day')} 天`}，要放棄嗎？</p><button type="button" disabled={completingId != null} onClick={() => startAbandon(row)} className="btn-danger min-h-10 shrink-0 px-3 text-xs font-bold disabled:opacity-50">🚫 放棄名單</button><button type="button" onClick={() => snooze(row, 2)} className="btn-outline bg-s1 min-h-10 shrink-0 px-2 text-xs font-bold">還要追・2 天後</button></div>}
@@ -381,6 +384,12 @@ export default function WorkPage({ onOpenClient, onOpenCase, onOpenOperations, o
               {snoozing === row.id && (
                 <div className="grid grid-cols-3 gap-2 mt-2 rounded-xl bg-s2 p-2">
                   {[1, 3, 7].map((days) => <button key={days} type="button" onClick={() => snooze(row, days)} className="btn-outline bg-s1 min-h-10">＋{days} 天</button>)}
+                  <div className="col-span-3 rounded-lg border border-bdr bg-s1 p-2">
+                    <label className="block text-xs font-bold text-ink-2">指定下次提醒日期{row.sourceType === 'car-arrival' ? '（不改預計到車月）' : ''}
+                      <input type="date" aria-label="指定下次提醒日期" min={today()} value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} className="mt-1 min-h-11 w-full" />
+                    </label>
+                    <button type="button" disabled={!snoozeDate || snoozeDate < today()} onClick={() => snooze(row, snoozeDate)} className="btn-primary mt-2 min-h-10 w-full text-sm font-bold disabled:opacity-40">確認延後</button>
+                  </div>
                   {canAbandon(row) && ['case-stale', 'case-follow-up', 'client-follow'].includes(row.sourceType)
                     ? <button type="button" onClick={() => { setSnoozing(null); setClosing(row.id); }} className="col-span-3 min-h-10 rounded-lg text-sm font-semibold text-ink-2">⏹ 不追了（沒興趣／買別家／聯絡不上…）</button>
                     : !['stock-alert', 'event', 'client-delivery', 'delivery', 'car-arrival'].includes(row.sourceType) && <button type="button" onClick={() => { setSnoozing(null); setCanceling(row.id); }} className="col-span-3 min-h-10 rounded-lg text-sm font-semibold text-danger">不用做了（取消這件）</button>}

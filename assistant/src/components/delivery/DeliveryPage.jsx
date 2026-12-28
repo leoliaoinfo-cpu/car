@@ -17,8 +17,8 @@ function dayText(row) {
 
 /** 交車：已訂車還沒交的客人一人一列；第二個分頁是尚缺配件（從案件頁搬過來，功能一樣）。 */
 export default function DeliveryPage({ view = 'cars', onViewChange, onOpenCase }) {
-  const { cases = [], deals = [], quoteDrafts = [], quotePresets, workItems, tasks, clients, events, saveDeal } = useApp();
-  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, events, quoteDrafts]);
+  const { cases = [], deletedCases = [], deals = [], quoteDrafts = [], quotePresets, workItems, tasks, clients, events, saveDeal } = useApp();
+  const queue = useMemo(() => buildWorkQueue({ workItems, tasks, clients, deals, cases, deletedCases, events, quotes: quoteDrafts }), [workItems, tasks, clients, deals, cases, deletedCases, events, quoteDrafts]);
   const rows = useMemo(() => deliveryBoard({ cases, deals, quotes: quoteDrafts, queue }), [cases, deals, quoteDrafts, queue]);
   const stars = useMemo(() => deliveredCarCounts(cases), [cases]);
   const ordinals = useMemo(() => purchaseOrdinals(cases, deals), [cases, deals]);
