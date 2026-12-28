@@ -215,7 +215,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v83';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v84';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -335,6 +335,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-star-led-fog', cat: '燈組', name: 'LED 霧燈', price: 1800, warrantyMonths: 6, choiceLabel: '燈光顏色', choices: ['黃金光', '白光'], desc: '黃金光／白光擇一；6 個月保固' },
   { id: 'qa-magnetic-work-light', cat: '燈組', name: '磁吸工作燈', price: 589, allowQuantity: true, desc: '磁吸式工作燈' },
   { id: 'qa-puddle-lamp', cat: '燈組', name: 'LED 側邊照地燈', price: 3500, warrantyMonths: 6, desc: '含防水快速開關；6 個月保固' },
+  { id: 'qa-haash-golden-side-lamp', cat: '燈組', name: 'HAASH 黃金側邊燈', price: 4680, desc: '側邊警示燈＋照地警戒線；倒車時輔助從螢幕看清車輪軌跡；專用白鐵燈架' },
   { id: 'qa-interior-led-single', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（單廂）', price: 600, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-interior-led-double', cat: '燈組', group: 'g-interior-led', name: 'LED 室內燈＋牌照燈組（雙廂）', price: 700, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-phone-basic', cat: '配件', name: '一般手機架組', price: 1300 },
@@ -349,7 +350,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
   { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納；尾門車無法安裝' },
   { id: 'qa-toolbox-side-small', cat: '客製車體', name: '貨斗側掛工具箱（小）', price: 7000, desc: '側掛收納；尾門車無法安裝' },
-  { id: 'qa-side-dr-yellow', cat: '金屬製研', name: 'DR 側邊防撞桿（黃光）', price: 25800, warrantyMonths: 6, desc: '大單廂專用；6 個月保固' },
+  { id: 'qa-side-dr-yellow', cat: '金屬製研', name: 'DR 側邊防撞桿（黃光）', price: 25800, warrantyMonths: 6, desc: '大單廂專用；含 DR 漫反射側邊照地燈；原車鎖點安裝；保護原車電池與油桶；平整踏面；6 個月保固' },
   { id: 'qa-reverse-buzzer', cat: '駕駛科技', name: '倒車蜂鳴器（無三向）聲音自選', price: 1600, warrantyMonths: 6, desc: '無開關；聲音自選；6 個月保固' },
   { id: 'qa-grille-chrome', cat: '外觀空力', name: '電鍍水箱護罩', price: 3680, desc: '亮面電鍍；車頭中網' },
   { id: 'qa-gps-a18', cat: '駕駛科技', name: '4G GPS 車輛定位器（A18 4G LITE）', price: 9900,
@@ -570,6 +571,7 @@ const V26_PREVIOUS_ADDON_DESCRIPTIONS = {
   'qa-pkg2-flagship-upgrade': ['安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂旗艦套餐、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階套餐、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、入門／進階／高階版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝皆可加購）；旗艦機為四錄，影像系統請選四錄', '安全科技版內的 9吋安卓機，升級為 12.3吋安卓四錄旗艦機（含K2500專用底座），補價差 9,800 元（安全科技版、雙廂高階套裝、單廂旗艦套裝皆可加購）；旗艦機為四錄，影像系統請選四錄'],
   'qa-star-led-fog': '黃金／白光；6 個月保固',
   'qa-puddle-lamp': '有裝防水快速開關；6 個月保固',
+  'qa-side-dr-yellow': '大單廂專用；6 個月保固',
   'qa-tail': '原車尾燈模組3D開模、KIA K2500卡旺專用型。符合驗車規範：後尾燈-煞車燈-後方向燈-雙倒車燈-反光片；6 個月保固',
   'qa-omega': ['OMEGA WHEELS。減重22公斤 & 載重值+300公斤', '全銀輪圈／內黑配色擇一。OMEGA WHEELS。減重22公斤 & 載重值+300公斤'],
   // 2027 卡旺配件清單（2026-11-20）新增的備註

@@ -116,3 +116,28 @@ test('鋁合金腳踏板：售價 1,880、成本 1,504（八折），舊選單�
   assert.equal(up.find((a) => a.id === 'qa-alu-step')?.price, 1880);
   assert.equal(normalizeCostCatalog({ version: 24, models: {}, addons: {} }).addons['qa-alu-step'].cost, 1504);
 });
+
+test('HAASH 黃金側邊燈新增，DR 大單廂防撞桿沿用原品項，舊 LED 照地燈維持', async () => {
+  const { catalogAddonFitWarning } = await import('./addonFit.js');
+  const goldenId = 'qa-haash-golden-side-lamp';
+  const drId = 'qa-side-dr-yellow';
+  const fresh = resolveQuotePresets(null).addons;
+  const lamp = fresh.find(a => a.id === goldenId);
+  assert.deepEqual([lamp.cat, lamp.name, lamp.price], ['燈組','HAASH 黃金側邊燈',4680]);
+  assert.equal(lamp.warrantyMonths, undefined);
+  assert.equal(normalizeCostCatalog(null).addons[goldenId]?.cost, undefined);
+  assert.equal(fresh.find(a=>a.id==='qa-puddle-lamp').price,3500);
+  const dr = fresh.find(a => a.id === drId);
+  assert.equal(dr.price,25800);
+  assert.match(dr.desc,/漫反射側邊照地燈/);
+  assert.equal(normalizeCostCatalog(null).addons[drId].cost,22800);
+  assert.equal(catalogAddonFitWarning(drId,{cab:'大單廂'},fresh),'');
+  assert.match(catalogAddonFitWarning(drId,{cab:'雙廂'},fresh),/大單廂/);
+  const old = {_catalog:'kavan-2026-v83',addonCategories:['燈組','金屬製研'],addons:[{...dr,desc:'大單廂專用；6 個月保固'},fresh.find(a=>a.id==='qa-puddle-lamp')]};
+  const up = resolveQuotePresets(old);
+  assert.equal(up.addons.filter(a=>a.id===goldenId).length,1);
+  assert.equal(up.addons.filter(a=>a.id===drId).length,1);
+  assert.match(up.addons.find(a=>a.id===drId).desc,/漫反射側邊照地燈/);
+  assert.equal(resolveQuotePresets(up).addons.filter(a=>a.id===goldenId).length,1);
+  assert.equal(old.addons[0].desc,'大單廂專用；6 個月保固');
+});

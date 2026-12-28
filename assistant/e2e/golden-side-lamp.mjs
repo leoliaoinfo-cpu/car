@@ -1,0 +1,60 @@
+// 測試 HAASH 黃金側邊燈與 DR 大單廂防撞桿：使用隔離的虛構報價。
+// 可用 CHROMIUM_PATH 指向測試環境的 Chromium，僅在本機隔離測試資料庫建立虛構報價。
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}), args:['--no-sandbox'] });
+const ctx = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+const theme = process.env.TEST_THEME || 'light';
+await ctx.addInitScript(theme => {localStorage.setItem('car-sales.gate.unlockUntil',String(Date.now()+864e5));localStorage.setItem('car-sales.theme',theme);},theme);
+const p=await ctx.newPage(); p.setDefaultTimeout(15000);
+const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+const initialYear=2027;
+await p.goto('http://127.0.0.1:4173/'); await p.waitForTimeout(800);
+await p.evaluate((initialYear)=>new Promise((resolve,reject)=>{const req=indexedDB.open('car_sales_assistant_v1');req.onsuccess=()=>{const db=req.result;const tx=db.transaction(['quoteDrafts'],'readwrite'); const stamp=Date.now(); const day=new Date(stamp).toISOString().slice(0,10);
+tx.objectStore('quoteDrafts').put({id:'quote-test',customerName:'黃金側邊燈測試',model:'大單廂3人座 5速手自排',modelYear:initialYear,modelId:'qm-4',date:day,createdAt:new Date(stamp).toISOString(),updatedAt:new Date(stamp).toISOString(),_ts:stamp,items:[
+{id:'vehicle',name:'車輛售價',kind:'vehicle',catalogId:'qm-4',price:888000}],total:888000});
+tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error)};req.onerror=()=>reject(req.error)}),initialYear);
+await p.reload(); await p.waitForTimeout(800);
+const closePrompt=p.getByLabel('關閉提示');if(await closePrompt.count())await closePrompt.click();
+await p.locator('nav').getByText('報價',{exact:true}).click();
+await p.getByText('黃金側邊燈測試',{exact:true}).waitFor();
+await p.getByRole('button',{name:'開啟報價',exact:true}).click();
+await p.getByRole('button',{name:'更換車型',exact:true}).waitFor();
+
+
+const search=p.getByLabel('搜尋配件');
+await search.fill('HAASH 黃金側邊燈');
+const lamp=p.getByRole('button',{name:/^HAASH 黃金側邊燈/});
+assert.match(await lamp.innerText(),/4,680/);
+await lamp.evaluate(el=>el.scrollIntoView({block:'center'}));
+await p.screenshot({path:'/tmp/golden-lamp-'+theme+'.png'});
+await lamp.click();
+await search.fill('DR 側邊防撞桿');
+const dr=p.getByRole('button',{name:/^DR 側邊防撞桿/});
+assert.equal(await dr.count(),1);
+assert.match(await dr.innerText(),/25,800/);
+await dr.click();
+await p.getByRole('button',{name:'LINE 文字',exact:true}).click();
+const message=await p.getByLabel('文字版報價內容').inputValue();
+assert.match(message,/HAASH 黃金側邊燈：\+4,680/);
+assert.match(message,/DR 側邊防撞桿（黃光）：\+2\.58\s*萬/);
+assert.doesNotMatch(message,/成本/);
+await p.getByLabel('關閉文字報價').click();
+await p.getByRole('button',{name:'儲存',exact:true}).click();
+await p.getByRole('button',{name:'開啟報價',exact:true}).waitFor();
+const saved=await p.evaluate(()=>new Promise((res,rej)=>{const r=indexedDB.open('car_sales_assistant_v1');r.onsuccess=()=>{const db=r.result;const g=db.transaction('quoteDrafts').objectStore('quoteDrafts').get('quote-test');g.onsuccess=()=>{res(g.result);db.close()};g.onerror=()=>rej(g.error)};r.onerror=()=>rej(r.error)}));
+assert.equal(saved.total,918480);
+assert.equal(saved.items.find(i=>i.catalogId==='qa-haash-golden-side-lamp').price,4680);
+assert.equal(saved.items.find(i=>i.catalogId==='qa-side-dr-yellow').price,25800);
+await p.getByRole('button',{name:'開啟報價',exact:true}).click();
+await p.getByRole('button',{name:'更換車型',exact:true}).click();
+await p.getByRole('button',{name:/^雙廂6人座 5速手自排/}).click();
+const dialog=p.getByRole('dialog',{name:'確認更換車型'});
+await dialog.waitFor();
+assert.match(await dialog.innerText(),/DR 側邊防撞桿/);
+assert.match(await dialog.innerText(),/大單廂/);
+assert.match(await dialog.innerText(),/移除此項/);
+await dialog.getByRole('button',{name:'取消，保留原報價'}).click();
+assert.deepEqual(errors,[]);
+console.log('PASS 390x844 '+theme+': golden lamp & DR guard selected, exact price, LINE text, save and cab incompatibility');
+await browser.close();
