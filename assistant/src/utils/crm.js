@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { PAINT_COMBO_ADDONS, PAINT_LEGACY_UPGRADES } from './paintCombos.js';
 import { quoteVehicleModels } from './vehicles.js';
 import { TAILGATE_INCLUDED_IDS, TAILGATE_INCLUDED_TEXT } from './addonRules.js';
 
@@ -215,7 +216,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v84';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v85';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -465,10 +466,7 @@ const PAINT_ACCESSORY_ADDONS = [
   { id: 'qa-paint-wheel-cap', cat: '烤漆周邊', name: '輪胎蓋', price: 3000 },
   { id: 'qa-paint-deflector', cat: '烤漆周邊', name: '順風板烤漆', price: 2500 }, // 使用者 2026-12-11：售價 2,500、成本 2,500
   { id: 'qa-paint-cargo-box', cat: '烤漆周邊', name: '車廂烤漆', price: 12000, pendingPrice: false, desc: '車廂烤漆，不含全車車身改色' },
-  {
-    id: 'qa-paint-pearl', cat: '車身改色', name: '珍珠漆工法', price: 8000,
-    desc: '車身烤漆改色加選工法；售價與成本皆為 8,000 元',
-  },
+
 ];
 
 const PERIPHERAL_ACCESSORY_ADDONS = [
@@ -529,6 +527,7 @@ const REQUIRED_QUOTE_ADDONS = [
   ...VENDOR_QUOTE_ADDONS,
   ...SUPPLIER_SHEET_ADDONS,
   ...LATEST_CATALOG_ADDONS,
+  ...PAINT_COMBO_ADDONS,
   ...PAINT_ACCESSORY_ADDONS,
   ...PERIPHERAL_ACCESSORY_ADDONS,
   ...BODY_BUILD_ADDONS,
@@ -652,11 +651,6 @@ export const DEFAULT_QUOTE_PRESETS = {
     { id: 'qa-skid', cat: '金屬製研', name: '4WD 專用鋁合金下護板', price: 12500, desc: '適用六期卡旺；原車鎖點結構穩固、防止跳石汙漬擊中中冷器；噴砂橘' },
     { id: 'qa-roof', cat: '金屬製研', name: '車頂行李籃', price: 15500, desc: '雙廂專用；快拆式' },
     { id: 'qa-ext', cat: '金屬製研', name: '貨斗延伸護欄（+350mm）', price: 8500, desc: '貨斗延長+350mm；尾門展開・延伸護欄' },
-    // 車身改色（烤漆爐烘烤；消光霧面另計）
-    { id: 'qa-paint1', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（單廂）', price: 36000, desc: '烤漆爐烘烤。消光霧面(30度)效果為雙層消光漆、另加$8000' },
-    { id: 'qa-paint2', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（大單廂）', price: 37000, desc: '烤漆爐烘烤。消光霧面(30度)效果為雙層消光漆、另加$8000' },
-    { id: 'qa-paint3', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（雙廂）', price: 39000, desc: '烤漆爐烘烤。消光霧面(30度)效果為雙層消光漆、另加$8000' },
-    { id: 'qa-paintm', cat: '車身改色', name: '消光霧面升級（雙層消光漆）', price: 8000, desc: '消光霧面(30度)效果、雙層消光漆' },
     // 防刮漆料（roberlo）
     { id: 'qa-rob1', cat: '防刮漆料', group: 'g-roberlo', name: 'roberlo防刮漆料（2~2.5呎尾門）', price: 9000, desc: '標準色為消光黑、使用年限長達5年以上' },
     { id: 'qa-rob2', cat: '防刮漆料', group: 'g-roberlo', name: 'roberlo防刮漆料（3~3.5呎尾門）', price: 10000, desc: '標準色為消光黑、使用年限長達5年以上' },
@@ -774,7 +768,10 @@ export function resolveQuotePresets(row) {
   if (!row || !Array.isArray(row.addons)) return DEFAULT_QUOTE_PRESETS;
   const cargoFloorCategory = (row.addonCategoryAliases || {})['貨斗底板'] || '貨斗底板';
   const normalizeCurrentAddon = (item) => {
-    if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id)) return null;
+    if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id) || PAINT_LEGACY_UPGRADES.includes(item.id)) return null;
+    // 舊型錄只更新選購定義；單筆歷史報價並不在此修改。
+    const paint = PAINT_COMBO_ADDONS.find((entry) => entry.id === item.id);
+    if (paint && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
     item = withTailgateAccessories(item);
     // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
     if (['qa-rear-dr', 'qa-brake-kit'].includes(item.id)) return null; // 車尾後防撞桿 qa-rear 使用者 12-10 說還有賣，已恢復

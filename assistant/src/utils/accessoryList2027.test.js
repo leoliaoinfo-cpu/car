@@ -42,9 +42,9 @@ const LIST_2027 = [
   ['qa-tail', 'HALO光環尾燈組', 11800, 9300, 2500, 6, ['前方向燈']],
   ['qa-gtr', 'GTR魚眼頭燈組(黑化)', 28900, 25900, 3000, 12, ['雙切', '日行燈', '白光']],
   // 全車烤漆（素色）：清單寫「依車型報價」，系統依車型分三項；獎金都是 3,000
-  ['qa-paint1', '全車烤漆（單廂）', 36000, 33000, 3000, null, ['消光', '8000']],
-  ['qa-paint2', '全車烤漆（大單廂）', 37000, 34000, 3000, null, ['消光', '8000']],
-  ['qa-paint3', '全車烤漆（雙廂）', 39000, 36000, 3000, null, ['消光', '8000']],
+  ['qa-paint1', '全車烤漆（單廂）', 36000, 33000, 3000, null, ['素色', '完整組合']],
+  ['qa-paint2', '全車烤漆（大單廂）', 37000, 34000, 3000, null, ['素色', '完整組合']],
+  ['qa-paint3', '全車烤漆（雙廂）', 39000, 36000, 3000, null, ['素色', '完整組合']],
   ['qa-android-flagship', '12.3吋安卓四錄旗艦機', 43800, 35300, 8500, 12, ['置物盒']],
   ['qa-boss-mudflap', '304白鋼擋泥板', 3580, 2780, 800, null, ['貼紙']],
   // 2026-12-04 最新清單新增／更新
@@ -99,17 +99,19 @@ test('2027 配件清單：舊選單（保固、備註還是舊預設）升級後
   assert.ok(upgraded.find((a) => a.id === 'qa-urea').desc.includes('橘色'));
 });
 
-test('2027 清單 2026-12-04：消光／珍珠與素色的組合價、成本都對得上清單', () => {
+test('2027 清單：十二種完整烤漆組合售價與成本一致，舊加價不再出現在型錄', () => {
   const costs = normalizeCostCatalog(null).addons;
   const price = (id) => presets.find((a) => a.id === id).price;
-  for (const [paint, base, pearl, matte] of [['qa-paint1', 36000, 44000, 44000], ['qa-paint2', 37000, 45000, 45000], ['qa-paint3', 39000, 47000, 47000]]) {
-    assert.equal(price(paint), base);
-    assert.equal(price(paint) + price('qa-paint-pearl'), pearl);
-    assert.equal(price(paint) + price('qa-paintm'), matte);
-    assert.equal(price(paint) + price('qa-paint-pearl') + price('qa-paintm'), pearl + 8000); // 珍珠+消光
-    assert.equal(costs[paint].cost + costs['qa-paint-pearl'].cost, pearl - 3000); // 獎金維持 3,000
-    assert.equal(costs[paint].cost + costs['qa-paintm'].cost, matte - 3000);
+  for (const [paint, base] of [['qa-paint1', 36000], ['qa-paint2', 37000], ['qa-paint3', 39000]]) {
+    for (const [suffix, extra] of [['', 0], ['-pearl', 8000], ['-matte', 8000], ['-pearl-matte', 16000]]) {
+      assert.equal(price(paint + suffix), base + extra);
+      assert.equal(costs[paint + suffix].cost, base + extra - 3000);
+    }
   }
+  assert.ok(!presets.some(a => ['qa-paint-pearl', 'qa-paintm'].includes(a.id)));
+  // 舊單留原價和成本；舊加價成本仍可查。
+  assert.equal(costs['qa-paint-pearl'].cost, 8000);
+  assert.equal(costs['qa-paintm'].cost, 8000);
 });
 
 test('12.3吋旗艦機：四錄／環景擇一（清單有 12.3吋環景），舊選單同名同價自動改名並補選項', () => {

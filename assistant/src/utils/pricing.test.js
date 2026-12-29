@@ -754,19 +754,28 @@ test('adds paint accessories as a category under body color without inventing co
   assert.equal(costs.addons['qa-paint-wheel-cap'], undefined);
 });
 
-test('adds pearl paint as an 8000 sale and cost option beside body paint finishes', () => {
-  const resolved = resolveQuotePresets({
+test('migrates old standalone paint upgrades to whole combinations without deleting past cost entries', () => {
+  const old = {
     ...DEFAULT_QUOTE_PRESETS,
-    _catalog: 'kavan-2026-v27',
-    addons: DEFAULT_QUOTE_PRESETS.addons.filter((item) => item.id !== 'qa-paint-pearl'),
-  });
-  const pearl = resolved.addons.find((item) => item.id === 'qa-paint-pearl');
-  assert.deepEqual(
-    { cat: pearl.cat, name: pearl.name, price: pearl.price },
-    { cat: '車身改色', name: '珍珠漆工法', price: 8000 },
-  );
-  assert.equal(normalizeCostCatalog(null).addons['qa-paint-pearl'].cost, 8000);
-  assert.equal(normalizeCostCatalog({ version: 11, addons: {} }).addons['qa-paint-pearl'].cost, 8000);
+    _catalog: 'kavan-2026-v84',
+    addons: [
+      ...DEFAULT_QUOTE_PRESETS.addons.filter(item => !/^qa-paint[123](?:-|$)/.test(item.id)),
+      { id: 'qa-paint1', cat: '車身改色', group: 'g-paint', name: '車身烤漆改色（單廂）', price: 36000 },
+      { id: 'qa-paint-pearl', cat: '車身改色', name: '珍珠漆工法', price: 8000 },
+      { id: 'qa-paintm', cat: '車身改色', name: '消光霧面升級', price: 8000 },
+    ],
+  };
+  const resolved = resolveQuotePresets(old);
+  assert.equal(resolved.addons.filter(a => /^qa-paint[123](?:-|$)/.test(a.id)).length, 12);
+  assert.ok(!resolved.addons.some(a => ['qa-paint-pearl', 'qa-paintm'].includes(a.id)));
+  assert.equal(resolved.addons.find(a => a.id === 'qa-paint1-pearl').price, 44000);
+  assert.equal(old.addons.find(a => a.id === 'qa-paint-pearl').price, 8000);
+  const costs = normalizeCostCatalog({ version: 35, addons: { 'qa-paint1': {cost:33000}, 'qa-paint-pearl': {cost:8000}, 'qa-paintm': {cost:8000} } });
+  assert.equal(costs.addons['qa-paint1-pearl'].cost, 41000);
+  assert.equal(costs.addons['qa-paint3-pearl-matte'].cost, 52000);
+  assert.equal(costs.addons['qa-paint-pearl'].cost, 8000);
+  assert.equal(costs.addons['qa-paintm'].cost, 8000);
+  assert.ok(!resolveQuotePresets(resolved).addons.some(a => ['qa-paint-pearl', 'qa-paintm'].includes(a.id)));
 });
 
 test('customized bundle uses retained component costs instead of the package cost', () => {

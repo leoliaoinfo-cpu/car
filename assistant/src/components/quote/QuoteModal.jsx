@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import { Field, ConfirmDeleteButton, ChipSelect } from '../ui';
 import ChoicePicker from './ChoicePicker';
 import { catalogAddonFitWarning } from '../../utils/addonFit';
+import { isPaintCombo, isPaintSelection, paintComboCab, PAINT_LEGACY_UPGRADES } from '../../utils/paintCombos';
 import { applyQuoteVehicle, planQuoteModelChange, quoteAddonConflicts, quoteFitVariant } from '../../utils/quoteModelChange';
 import { choiceGroupsOf, hasChoices, isChoiceComplete, choiceLabelOf, missingChoiceLabels } from '../../utils/choices';
 import { tailgateSupportMissing, TAILGATE_INCLUDED_TEXT } from '../../utils/addonRules';
@@ -31,6 +32,7 @@ function groupAddonsByCat(addons, categoryOrder = QUOTE_ADDON_CATS) {
   }
   for (const list of map.values()) list.sort((x, y) => {
     if (!!x.pendingPrice !== !!y.pendingPrice) return x.pendingPrice ? -1 : 1;
+    if (isPaintCombo(x.id) && isPaintCombo(y.id)) return (Number(x.price) || 0) - (Number(y.price) || 0);
     return (Number(y.price) || 0) - (Number(x.price) || 0);
   });
   const ordered = [];
@@ -239,6 +241,7 @@ function AddonCategoryCard({
               統一說明：本分類所有貨斗底板材質厚度均為 5mm。
             </p>
           )}
+          {list.some((addon) => isPaintCombo(addon.id)) && <p className="text-xs font-semibold text-ink-2">完整改色售價，素色／珍珠漆／消光霧面／珍珠＋消光擇一，不需重複加價。</p>}
           {cat === '底盤強化' && (
             <p className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-[11px] font-semibold text-warn leading-relaxed">
               ⚠️ 車尾貨斗基準：改避震約 +{heightConfig.shockLiftCm} cm、加葉片約 +{heightConfig.leafLiftCm} cm。未加裝帆布、箱體或 H 架等上裝時，通常不影響由車頭決定的整車最高點；實際高度仍須實測。
@@ -419,7 +422,6 @@ function AddonCategoryCard({
   );
 }
 
-const PAINT_COLOR_CATALOG_IDS = new Set(['qa-paint1', 'qa-paint2', 'qa-paint3']);
 
 /** 由字串推導 4 碼英數（報價單編號用，同輸入固定輸出） */
 function shortHash(str) {
@@ -834,8 +836,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
     });
   }
 
-  const visibleAddons = quotePresets.addons.filter((addon) => (!addon.parentId && !addon.parentIds)
-    || [addon.parentId, ...(addon.parentIds || [])].filter(Boolean).some((id) => isCatalogPicked(id)));
+  const visibleAddons = quotePresets.addons.filter((addon) => ((!addon.parentId && !addon.parentIds)
+    || [addon.parentId, ...(addon.parentIds || [])].filter(Boolean).some((id) => isCatalogPicked(id)))
+    && (!isPaintCombo(addon.id) || !selectedVehicleVariant?.cab || paintComboCab(addon.id) === selectedVehicleVariant.cab || isPicked(addon)));
   const addonGroups = groupAddonsByCat(visibleAddons, quotePresets.addonCategories);
   const addonSections = groupAddonSections(addonGroups, quotePresets.addonCategoryAliases);
   const reviewedNoOptionCategories = canonicalAddonCategories(noOptionCategories, quotePresets.addonCategoryAliases);
@@ -864,6 +867,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
   function toggleLine(addon) {
     const { id: catalogId, name, price, group, cat, desc = '', pendingPrice = false } = addon;
     if (bundleLocks.has(catalogId)) return;
+    if (isPaintCombo(catalogId) && !isPicked(addon) && catalogAddonFitWarning(catalogId, selectedVehicleVariant, quotePresets.addons)) return;
     const currentlyPicked = isPicked({ id: catalogId, name });
     // 產品介紹是否展開完全由使用者控制；選擇套餐或其他產品不可擅自重新展開。
     if (!currentlyPicked && cat) {
@@ -880,7 +884,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         const next = list.filter((it) => it.catalogId !== catalogId
           && it.name.trim() !== name
           && !dependentIds.has(it.catalogId)
-          && it.giftFrom !== catalogId);
+          && it.giftFrom !== catalogId
+          && !(isPaintCombo(catalogId) && PAINT_LEGACY_UPGRADES.includes(it.catalogId)));
         return next.length ? next : [{ id: generateId('qi'), name: '', price: '', pending: false, gift: false, kind: 'other', catalogId: null, discounts: [] }];
       }
       let base = list;
@@ -891,6 +896,9 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       if (includedIds.size > 0) {
         base = base.filter((item) => !includedIds.has(item.catalogId));
       }
+      // 選完整烤漆組合時替換所有舊烤漆版本，避免再收一次珍珠／消光加價。
+      const previousPaint = isPaintCombo(catalogId) ? base.find((it) => isPaintCombo(it.catalogId)) : null;
+      if (isPaintCombo(catalogId)) base = base.filter((it) => !isPaintSelection(it.catalogId));
       if (group) {
         const siblingAddons = quotePresets.addons.filter((x) => x.group === group);
         const siblings = siblingAddons.map((x) => x.name);
@@ -907,7 +915,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
         catalogId,
         description: desc,
         tailgateAccessoriesIncluded: !!addon.tailgateAccessoriesIncluded,
-        note: '',
+        note: previousPaint?.note || '',
         optionLabel: choiceLabelOf(addon),
         optionValue: '',
         bodyHeightCm: '',
@@ -1719,7 +1727,7 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
             {includedQuoteItems(items, excludeVehiclePrice).map((it, itemIndex) => {
               const selected = it.name.trim() && (it.pending || it.gift || Number(it.price) > 0);
               const discountSum = (it.discounts || []).reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-              const needsColorNote = PAINT_COLOR_CATALOG_IDS.has(it.catalogId);
+              const needsColorNote = isPaintCombo(it.catalogId);
               const isModificationItem = it.kind === 'addon';
               const catalogAddon = quotePresets.addons.find((addon) => addon.id === it.catalogId);
               const heightImpact = addonHeightImpact(catalogAddon || it.catalogId, heightConfig);

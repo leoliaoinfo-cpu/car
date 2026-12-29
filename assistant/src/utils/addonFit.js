@@ -1,3 +1,4 @@
+import { paintComboCab, replacePaintComboId } from './paintCombos.js';
 // 依既有卡旺型錄／明確車型限制判斷；未有依據的品項不猜測為不適用。
 export const ADDON_FIT = {
   'qa-atc': { drive: '2WD' },
@@ -13,9 +14,6 @@ export const ADDON_FIT = {
   'qa-interior-led-single': { cabs: ['單廂', '大單廂'] },
   'qa-interior-led-double': { cabs: ['雙廂'] },
   'qa-shift-knob-cover': { trans: '自排' },
-  'qa-paint1': { cabs: ['單廂'] },
-  'qa-paint2': { cabs: ['大單廂'] },
-  'qa-paint3': { cabs: ['雙廂'] },
 };
 const SUFFIX_CABS = { s: '單廂', l: '大單廂', d: '雙廂' };
 const CANVAS_CABS = { single: '單廂', large: '大單廂', double: '雙廂' };
@@ -23,6 +21,8 @@ const CAB_SUFFIX = { 單廂: 's', 大單廂: 'l', 雙廂: 'd' };
 const CAB_CANVAS = { 單廂: 'single', 大單廂: 'large', 雙廂: 'double' };
 
 export function addonFitRule(addonId) {
+  const paintCab = paintComboCab(addonId);
+  if (paintCab) return { cabs: [paintCab] };
   const explicit = ADDON_FIT[addonId];
   if (explicit) return explicit;
   const suffix = /^(?:qa-floor-rubber-(?:full|only)|qa-film-(?:fsk|smith|3m)-body)-([sld])$/.exec(addonId || '');
@@ -62,7 +62,8 @@ export function replacementAddonId(id, variant) {
   if (/^(?:qa-floor-rubber-(?:full|only)|qa-film-(?:fsk|smith|3m)-body)-[sld]$/.test(id)) return id.slice(0, -1) + CAB_SUFFIX[cab];
   const canvas = /^(qa-canvas-)(?:single|large|double)(-(?:standard|lowered|raised))$/.exec(id);
   if (canvas) return canvas[1] + CAB_CANVAS[cab] + canvas[2];
-  if (/^qa-paint[123]$/.test(id)) return 'qa-paint' + ({ 單廂: 1, 大單廂: 2, 雙廂: 3 }[cab]);
+  const paint = replacePaintComboId(id, cab);
+  if (paint) return paint;
   if (/^qa-interior-led-(single|double)$/.test(id)) return cab === '雙廂' ? 'qa-interior-led-double' : 'qa-interior-led-single';
   if (/^qa-(single|double)-cab-package$/.test(id)) return cab === '雙廂' ? 'qa-double-cab-package' : 'qa-single-cab-package';
   return null;

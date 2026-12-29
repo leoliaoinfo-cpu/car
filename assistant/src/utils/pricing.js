@@ -3,7 +3,9 @@ import { VEHICLE_VARIANTS } from './vehicles.js';
 import { choiceLabelOf } from './choices.js';
 import { TAILGATE_INCLUDED_IDS } from './addonRules.js';
 
-const COST_CATALOG_VERSION = 35;
+import { PAINT_COMBO_COSTS } from './paintCombos.js';
+
+const COST_CATALOG_VERSION = 36;
 
 export const DEFAULT_COMMISSION_BONUS_RULE = Object.freeze({
   enabled: true,
@@ -330,6 +332,7 @@ const DEFAULT_ADDON_COSTS = {
   ...V33_FILL_ADDON_COSTS,
   ...V34_ADDON_COSTS,
   ...V35_FILL_ADDON_COSTS,
+  ...PAINT_COMBO_COSTS,
 };
 
 function migrateV7Costs(addons) {
@@ -798,6 +801,7 @@ export function normalizeCostCatalog(row) {
     ...(row && previousVersion < 32 ? V32_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 33 ? V33_FILL_ADDON_COSTS : {}),
     ...(row && previousVersion < 35 ? V35_FILL_ADDON_COSTS : {}),
+    ...(row && previousVersion < 36 ? PAINT_COMBO_COSTS : {}),
     ...(row && previousVersion < 21 ? V21_ADDON_COSTS : {}), // 只補沒有的（在使用者已填之前展開）
     ...(row?.addons || {}),
     // 2027 配件清單是最終標準：舊成本表升級時，這幾項直接換成清單的成本
