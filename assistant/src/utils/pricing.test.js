@@ -1413,17 +1413,34 @@ test('尿素桶防撞桿要選顏色（橘色／黑色）、OMEGA 鋁圈要選�
   assert.deepEqual(old.find((a) => a.id === 'qa-omega').choices, ['全銀', '內黑']);
 });
 
-test('貨斗LED定位燈：燈組分類、售價 1990、三色擇一、成本 1592（八折）', async () => {
+test('貨斗LED定位燈：燈組分類、售價 3590、三色擇一、成本仍為 1592', async () => {
   const { resolveQuotePresets } = await import('./crm.js');
   const it = resolveQuotePresets(null).addons.find((a) => a.id === 'qa-cargo-led-marker');
   assert.equal(it.cat, '燈組');
-  assert.equal(it.price, 1990);
+  assert.equal(it.price, 3590);
   assert.deepEqual(it.choices, ['藍紫', '白', '紅']);
   assert.equal(normalizeCostCatalog(null).addons['qa-cargo-led-marker'].cost, 1592);
   assert.equal(normalizeCostCatalog({ version: 14, models: {}, addons: {} }).addons['qa-cargo-led-marker'].cost, 1592);
   // 舊的已存報價選單升級後也要出現
   const old = resolveQuotePresets({ _catalog: 'kavan-2026-v35', addonCategories: ['燈組'], addons: [] });
   assert.ok(old.addons.some((a) => a.id === 'qa-cargo-led-marker'));
+});
+
+test('v87 cargo LED marker price updates existing catalog while preserving prior quote prices and cost', () => {
+  const id = 'qa-cargo-led-marker';
+  for (const version of ['kavan-2026-v84','kavan-2026-v85','kavan-2026-v86']) {
+    const old = { ...DEFAULT_QUOTE_PRESETS, _catalog: version, addons: DEFAULT_QUOTE_PRESETS.addons.map(a => a.id === id ? {...a,price:1990} : a) };
+    const upgraded = resolveQuotePresets(old);
+    assert.equal(upgraded.addons.find(a=>a.id===id).price,3590);
+    assert.deepEqual(upgraded.addons.find(a=>a.id===id).choices,['藍紫','白','紅']);
+    assert.equal(old.addons.find(a=>a.id===id).price,1990);
+    assert.equal(resolveQuotePresets(upgraded).addons.find(a=>a.id===id).price,3590);
+  }
+  const oldQuote = {id:'old', items:[{id:'led',catalogId:id,kind:'addon',name:'貨斗LED定位燈',price:1990}]};
+  assert.equal(calculateQuoteTotals(oldQuote.items).total,1990);
+  const newQuote = {...oldQuote, id:'new',items:[{...oldQuote.items[0],price:3590}]};
+  assert.equal(calculateQuoteTotals(newQuote.items).total,3590);
+  assert.equal(buildPricingRecord({quote:newQuote,costCatalog:normalizeCostCatalog(null)}).profit,1998);
 });
 
 test('新增 BOSS 白鐵擋泥板、DR 漫反射後防撞桿（RGB）、12.3吋安卓四錄旗艦機，舊選單升級後也有', async () => {
@@ -1572,7 +1589,7 @@ test('v86 migrates deflector paint price without changing existing quotes or oth
     addons: DEFAULT_QUOTE_PRESETS.addons.map(a => a.id === id ? { ...a, price: 2500 } : a.id === 'qa-paint1' ? { ...a, price: 37000 } : a) };
   const historical = { id:'q-old', items:[{ id:'paint', kind:'addon', catalogId:id, name:'順風板烤漆', price:2500 }] };
   const migrated = resolveQuotePresets(old);
-  assert.equal(migrated._catalog, 'kavan-2026-v86');
+  assert.equal(migrated._catalog, 'kavan-2026-v87');
   assert.equal(migrated.addons.find(a => a.id === id).price, 5500);
   assert.equal(resolveQuotePresets(migrated).addons.find(a => a.id === id).price, 5500);
   assert.equal(migrated.addons.find(a => a.id === 'qa-paint1').price, 37000);

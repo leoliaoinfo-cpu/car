@@ -10,7 +10,7 @@ const NEW_ITEMS = [
   ['qa-armrest-pillow', '周邊配件', 820], ['qa-cooling-seat-cushion', '周邊配件', 649],
 ];
 const SAME_PRICE = [
-  ['qa-skid', 12500], ['qa-ext', 8500], ['qa-cargo-led-marker', 1990], ['qa-dashboard-mat', 589], ['qa-k2500-sunshade', 1280], ['qa-keyless-fuel-cap', 599],
+  ['qa-skid', 12500], ['qa-ext', 8500], ['qa-cargo-led-marker', 3590], ['qa-dashboard-mat', 589], ['qa-k2500-sunshade', 1280], ['qa-keyless-fuel-cap', 599],
 ];
 
 test('配件海報：新增 7 個配件（售價照海報、成本＝售價八折），重疊的 6 個價格與海報相同', () => {

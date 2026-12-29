@@ -216,7 +216,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v86';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v87';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -332,7 +332,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-tweeter', cat: '音響', name: '高音喇叭', price: 3000, warrantyMonths: 12, desc: '含專用線組；12 個月保固' },
   { id: 'qa-star-led-head', cat: '燈組', name: 'LED 頭燈組', price: 4000, warrantyMonths: 6, desc: '6 個月保固' },
   { id: 'qa-star-led-tail', cat: '燈組', name: 'LED 尾燈組', price: 2500, warrantyMonths: 6, desc: '6 個月保固' },
-  { id: 'qa-cargo-led-marker', cat: '燈組', name: '貨斗LED定位燈（一組4條 前後）', price: 1990, choiceLabel: '燈光顏色', choices: ['藍紫', '白', '紅'], desc: '貨斗LED定位燈；一組4條（前後）；藍紫／白／紅三色擇一' },
+  { id: 'qa-cargo-led-marker', cat: '燈組', name: '貨斗LED定位燈（一組4條 前後）', price: 3590, choiceLabel: '燈光顏色', choices: ['藍紫', '白', '紅'], desc: '貨斗LED定位燈；一組4條（前後）；藍紫／白／紅三色擇一' },
   { id: 'qa-star-led-fog', cat: '燈組', name: 'LED 霧燈', price: 1800, warrantyMonths: 6, choiceLabel: '燈光顏色', choices: ['黃金光', '白光'], desc: '黃金光／白光擇一；6 個月保固' },
   { id: 'qa-magnetic-work-light', cat: '燈組', name: '磁吸工作燈', price: 589, allowQuantity: true, desc: '磁吸式工作燈' },
   { id: 'qa-puddle-lamp', cat: '燈組', name: 'LED 側邊照地燈', price: 3500, warrantyMonths: 6, desc: '含防水快速開關；6 個月保固' },
@@ -771,8 +771,9 @@ export function resolveQuotePresets(row) {
     if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id) || PAINT_LEGACY_UPGRADES.includes(item.id)) return null;
     // 舊型錄只更新選購定義；單筆歷史報價並不在此修改。
     const paint = PAINT_COMBO_ADDONS.find((entry) => entry.id === item.id);
-    if (paint && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v85'].includes(row._catalog)) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
-    if (item.id === 'qa-paint-deflector' && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, price: 5500 };
+    if (paint && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog)) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
+    if (item.id === 'qa-paint-deflector' && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v86'].includes(row._catalog)) item = { ...item, price: 5500 };
+    if (item.id === 'qa-cargo-led-marker' && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, price: 3590 };
     item = withTailgateAccessories(item);
     // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
     if (['qa-rear-dr', 'qa-brake-kit'].includes(item.id)) return null; // 車尾後防撞桿 qa-rear 使用者 12-10 說還有賣，已恢復
@@ -787,7 +788,7 @@ export function resolveQuotePresets(row) {
       desc: `材質厚度 5mm${item.desc ? `；${item.desc}` : ''}`,
     };
   };
-  if ([QUOTE_CATALOG_VERSION, 'kavan-2026-v85'].includes(row._catalog) && Array.isArray(row.addonCategories)) {
+  if ([QUOTE_CATALOG_VERSION, 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog) && Array.isArray(row.addonCategories)) {
     return {
       ...row,
       _catalog: QUOTE_CATALOG_VERSION,
