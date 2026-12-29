@@ -216,7 +216,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v85';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v86';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -464,7 +464,7 @@ const LATEST_CATALOG_ADDONS = [
 const PAINT_ACCESSORY_ADDONS = [
   { id: 'qa-paint-logo', cat: '烤漆周邊', name: 'Logo', price: 1500 },
   { id: 'qa-paint-wheel-cap', cat: '烤漆周邊', name: '輪胎蓋', price: 3000 },
-  { id: 'qa-paint-deflector', cat: '烤漆周邊', name: '順風板烤漆', price: 2500 }, // 使用者 2026-12-11：售價 2,500、成本 2,500
+  { id: 'qa-paint-deflector', cat: '烤漆周邊', name: '順風板烤漆', price: 5500 }, // 使用者 2026-12-29：售價 5,500，成本不變
   { id: 'qa-paint-cargo-box', cat: '烤漆周邊', name: '車廂烤漆', price: 12000, pendingPrice: false, desc: '車廂烤漆，不含全車車身改色' },
 
 ];
@@ -771,7 +771,8 @@ export function resolveQuotePresets(row) {
     if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id) || PAINT_LEGACY_UPGRADES.includes(item.id)) return null;
     // 舊型錄只更新選購定義；單筆歷史報價並不在此修改。
     const paint = PAINT_COMBO_ADDONS.find((entry) => entry.id === item.id);
-    if (paint && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
+    if (paint && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v85'].includes(row._catalog)) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
+    if (item.id === 'qa-paint-deflector' && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, price: 5500 };
     item = withTailgateAccessories(item);
     // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
     if (['qa-rear-dr', 'qa-brake-kit'].includes(item.id)) return null; // 車尾後防撞桿 qa-rear 使用者 12-10 說還有賣，已恢復
@@ -786,9 +787,10 @@ export function resolveQuotePresets(row) {
       desc: `材質厚度 5mm${item.desc ? `；${item.desc}` : ''}`,
     };
   };
-  if (row._catalog === QUOTE_CATALOG_VERSION && Array.isArray(row.addonCategories)) {
+  if ([QUOTE_CATALOG_VERSION, 'kavan-2026-v85'].includes(row._catalog) && Array.isArray(row.addonCategories)) {
     return {
       ...row,
+      _catalog: QUOTE_CATALOG_VERSION,
       models: quoteVehicleModels(),
       addons: row.addons.map(normalizeCurrentAddon).filter(Boolean),
     };

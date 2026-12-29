@@ -1558,12 +1558,29 @@ test('米其林變色膜前擋與特仕版升級（2026-12-10）', () => {
   assert.ok(ids.includes('qa-film-michelin-front') && ids.includes('qa-pkg1-film-upgrade'));
 });
 
-test('順風板烤漆 售價 2500、成本 2500，舊選單會補上', () => {
+test('順風板烤漆 售價 5500、成本 2500，舊選單會補上', () => {
   const resolved = resolveQuotePresets({ ...DEFAULT_QUOTE_PRESETS, _catalog: 'kavan-2026-v80', addons: DEFAULT_QUOTE_PRESETS.addons.filter((item) => item.id !== 'qa-paint-deflector') });
   const item = resolved.addons.find((row) => row.id === 'qa-paint-deflector');
-  assert.deepEqual({ cat: item.cat, name: item.name, price: item.price }, { cat: '烤漆周邊', name: '順風板烤漆', price: 2500 });
+  assert.deepEqual({ cat: item.cat, name: item.name, price: item.price }, { cat: '烤漆周邊', name: '順風板烤漆', price: 5500 });
   assert.equal(normalizeCostCatalog(null).addons['qa-paint-deflector'].cost, 2500);
   assert.equal(normalizeCostCatalog({ version: 32, addons: {} }).addons['qa-paint-deflector'].cost, 2500);
+});
+
+test('v86 migrates deflector paint price without changing existing quotes or other custom catalog prices', () => {
+  const id = 'qa-paint-deflector';
+  const old = { ...DEFAULT_QUOTE_PRESETS, _catalog: 'kavan-2026-v85',
+    addons: DEFAULT_QUOTE_PRESETS.addons.map(a => a.id === id ? { ...a, price: 2500 } : a.id === 'qa-paint1' ? { ...a, price: 37000 } : a) };
+  const historical = { id:'q-old', items:[{ id:'paint', kind:'addon', catalogId:id, name:'順風板烤漆', price:2500 }] };
+  const migrated = resolveQuotePresets(old);
+  assert.equal(migrated._catalog, 'kavan-2026-v86');
+  assert.equal(migrated.addons.find(a => a.id === id).price, 5500);
+  assert.equal(resolveQuotePresets(migrated).addons.find(a => a.id === id).price, 5500);
+  assert.equal(migrated.addons.find(a => a.id === 'qa-paint1').price, 37000);
+  assert.equal(old.addons.find(a => a.id === id).price, 2500);
+  assert.equal(calculateQuoteTotals(historical.items).total, 2500);
+  const current = { ...historical, id:'q-new', items:[{...historical.items[0], price:5500}] };
+  assert.equal(calculateQuoteTotals(current.items).total, 5500);
+  assert.equal(buildPricingRecord({ quote:current, costCatalog:normalizeCostCatalog(null) }).profit, 3000);
 });
 
 test('倒車雷達成本 2,000（v34 覆蓋舊的 3,000）', () => {
