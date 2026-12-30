@@ -216,7 +216,7 @@ export function getOccasionsOnDate(clients, customFields, dateStr) {
 
 // ── 商用車報價：Kia 卡旺車型／配備／補助折抵選單（設定可編輯）──────────────
 // _catalog 版本標記：用於自動升級尚未客製的舊型錄（見 resolveQuotePresets）
-export const QUOTE_CATALOG_VERSION = 'kavan-2026-v87';
+export const QUOTE_CATALOG_VERSION = 'kavan-2026-v88';
 // 分類「客製帆布」改名「帆布」（使用者 2026-11-20）；舊選單升級時一併改名
 const LEGACY_CANVAS_CATEGORY = '客製帆布';
 
@@ -351,7 +351,7 @@ const SUPPLIER_SHEET_ADDONS = [
   { id: 'qa-alu-step', cat: '金屬製研', name: '鋁合金腳踏板', price: 1880, desc: '鋁合金腳踏板' },
   { id: 'qa-toolbox-side', cat: '客製車體', name: '貨斗側掛工具箱', price: 8680, desc: '韓國進口；側掛收納；尾門車無法安裝' },
   { id: 'qa-toolbox-side-small', cat: '客製車體', name: '貨斗側掛工具箱（小）', price: 7000, desc: '側掛收納；尾門車無法安裝' },
-  { id: 'qa-side-dr-yellow', cat: '金屬製研', name: 'DR 側邊防撞桿（黃光）', price: 25800, warrantyMonths: 6, desc: '大單廂專用；含 DR 漫反射側邊照地燈；原車鎖點安裝；保護原車電池與油桶；平整踏面；6 個月保固' },
+  { id: 'qa-side-dr-yellow', cat: '金屬製研', name: 'DR 側邊防撞桿（黃光）', price: 25800, warrantyMonths: 6, desc: '單廂、大單廂適用，限 2WD；含 DR 漫反射側邊照地燈；原車鎖點安裝；保護原車電池與油桶；平整踏面；6 個月保固' },
   { id: 'qa-reverse-buzzer', cat: '駕駛科技', name: '倒車蜂鳴器（無三向）聲音自選', price: 1600, warrantyMonths: 6, desc: '無開關；聲音自選；6 個月保固' },
   { id: 'qa-grille-chrome', cat: '外觀空力', name: '電鍍水箱護罩', price: 3680, desc: '亮面電鍍；車頭中網' },
   { id: 'qa-gps-a18', cat: '駕駛科技', name: '4G GPS 車輛定位器（A18 4G LITE）', price: 9900,
@@ -771,9 +771,19 @@ export function resolveQuotePresets(row) {
     if (item.id === 'qa-lighting-custom' || TAILGATE_INCLUDED_IDS.includes(item.id) || PAINT_LEGACY_UPGRADES.includes(item.id)) return null;
     // 舊型錄只更新選購定義；單筆歷史報價並不在此修改。
     const paint = PAINT_COMBO_ADDONS.find((entry) => entry.id === item.id);
-    if (paint && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog)) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
-    if (item.id === 'qa-paint-deflector' && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v86'].includes(row._catalog)) item = { ...item, price: 5500 };
-    if (item.id === 'qa-cargo-led-marker' && row._catalog !== QUOTE_CATALOG_VERSION) item = { ...item, price: 3590 };
+    if (paint && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v87', 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog)) item = { ...item, ...paint, cat: row.addonCategoryAliases?.[paint.cat] || paint.cat };
+    if (item.id === 'qa-paint-deflector' && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v87', 'kavan-2026-v86'].includes(row._catalog)) item = { ...item, price: 5500 };
+    if (item.id === 'qa-cargo-led-marker' && ![QUOTE_CATALOG_VERSION, 'kavan-2026-v87'].includes(row._catalog)) item = { ...item, price: 3590 };
+    if (item.id === 'qa-side-dr-yellow' && row._catalog !== QUOTE_CATALOG_VERSION) {
+      const latest = REQUIRED_QUOTE_ADDONS.find((addon) => addon.id === item.id);
+      const previous = String(item.desc || '');
+      // 更新舊型錄的適用範圍，保留自行改過的價格、額外備註及歷史報價。
+      const oldDefaults = ['', '大單廂專用；6 個月保固', '大單廂專用；含 DR 漫反射側邊照地燈；原車鎖點安裝；保護原車電池與油桶；平整踏面；6 個月保固'];
+      const desc = oldDefaults.includes(previous) ? latest.desc : previous.includes('大單廂專用')
+        ? previous.replaceAll('大單廂專用', '單廂、大單廂適用，限 2WD')
+        : previous.includes('單廂、大單廂適用，限 2WD') ? previous : '單廂、大單廂適用，限 2WD；' + previous;
+      item = { ...item, desc };
+    }
     item = withTailgateAccessories(item);
     // 已經沒在賣（使用者 2026-12-10）：DR 車尾後防撞桿（紅光）、煞車劃線碟＋競技來令片。舊報價單裡已選的照原樣顯示，成本項保留供舊報價／成交算利潤。
     if (['qa-rear-dr', 'qa-brake-kit'].includes(item.id)) return null; // 車尾後防撞桿 qa-rear 使用者 12-10 說還有賣，已恢復
@@ -788,7 +798,7 @@ export function resolveQuotePresets(row) {
       desc: `材質厚度 5mm${item.desc ? `；${item.desc}` : ''}`,
     };
   };
-  if ([QUOTE_CATALOG_VERSION, 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog) && Array.isArray(row.addonCategories)) {
+  if ([QUOTE_CATALOG_VERSION, 'kavan-2026-v87', 'kavan-2026-v86', 'kavan-2026-v85'].includes(row._catalog) && Array.isArray(row.addonCategories)) {
     return {
       ...row,
       _catalog: QUOTE_CATALOG_VERSION,

@@ -117,7 +117,7 @@ test('鋁合金腳踏板：售價 1,880、成本 1,504（八折），舊選單�
   assert.equal(normalizeCostCatalog({ version: 24, models: {}, addons: {} }).addons['qa-alu-step'].cost, 1504);
 });
 
-test('HAASH 黃金側邊燈新增，DR 大單廂防撞桿沿用原品項，舊 LED 照地燈維持', async () => {
+test('HAASH 黃金側邊燈新增，DR 單廂、大單廂 2WD 側邊防撞桿沿用原品項，舊 LED 照地燈維持', async () => {
   const { catalogAddonFitWarning } = await import('./addonFit.js');
   const goldenId = 'qa-haash-golden-side-lamp';
   const drId = 'qa-side-dr-yellow';
@@ -131,7 +131,10 @@ test('HAASH 黃金側邊燈新增，DR 大單廂防撞桿沿用原品項，舊 L
   assert.equal(dr.price,25800);
   assert.match(dr.desc,/漫反射側邊照地燈/);
   assert.equal(normalizeCostCatalog(null).addons[drId].cost,22800);
-  assert.equal(catalogAddonFitWarning(drId,{cab:'大單廂'},fresh),'');
+  assert.equal(catalogAddonFitWarning(drId,{cab:'單廂',drive:'2WD'},fresh),'');
+  assert.equal(catalogAddonFitWarning(drId,{cab:'大單廂',drive:'2WD'},fresh),'');
+  assert.match(catalogAddonFitWarning(drId,{cab:'單廂',drive:'4WD'},fresh),/2WD/);
+  assert.match(catalogAddonFitWarning(drId,{cab:'雙廂',drive:'2WD'},fresh),/單廂、大單廂/);
   assert.match(catalogAddonFitWarning(drId,{cab:'雙廂'},fresh),/大單廂/);
   const old = {_catalog:'kavan-2026-v83',addonCategories:['燈組','金屬製研'],addons:[{...dr,desc:'大單廂專用；6 個月保固'},fresh.find(a=>a.id==='qa-puddle-lamp')]};
   const up = resolveQuotePresets(old);
@@ -140,4 +143,24 @@ test('HAASH 黃金側邊燈新增，DR 大單廂防撞桿沿用原品項，舊 L
   assert.match(up.addons.find(a=>a.id===drId).desc,/漫反射側邊照地燈/);
   assert.equal(resolveQuotePresets(up).addons.filter(a=>a.id===goldenId).length,1);
   assert.equal(old.addons[0].desc,'大單廂專用；6 個月保固');
+});
+
+test('v88 只更新 DR 側邊防撞桿適用範圍，保留舊報價與 v87 客製價及備註', () => {
+  const id = 'qa-side-dr-yellow';
+  const presets = resolveQuotePresets(null);
+  const oldDescription = '大單廂專用；含 DR 漫反射側邊照地燈；原車鎖點安裝；保護原車電池與油桶；平整踏面；6 個月保固';
+  const old = { ...presets, _catalog:'kavan-2026-v87', addons:presets.addons.map(a=>a.id===id?{...a,desc:oldDescription}:a.id==='qa-cargo-led-marker'?{...a,price:3600}:a) };
+  const migrated = resolveQuotePresets(old);
+  const dr = migrated.addons.find(a=>a.id===id);
+  assert.equal(migrated._catalog,'kavan-2026-v88');
+  assert.equal(dr.price,25800);
+  assert.match(dr.desc,/單廂、大單廂適用，限 2WD/);
+  assert.match(dr.desc,/含 DR 漫反射側邊照地燈/);
+  assert.equal(old.addons.find(a=>a.id===id).desc,oldDescription);
+  assert.equal(migrated.addons.find(a=>a.id==='qa-cargo-led-marker').price,3600);
+  assert.deepEqual(resolveQuotePresets(migrated),migrated);
+  const custom = resolveQuotePresets({...old,addons:old.addons.map(a=>a.id===id?{...a,price:26000,desc:'大單廂專用；客製施工備註'}:a)}).addons.find(a=>a.id===id);
+  assert.equal(custom.price,26000);
+  assert.match(custom.desc,/單廂、大單廂適用，限 2WD；客製施工備註/);
+  assert.equal(normalizeCostCatalog(null).addons[id].cost,22800);
 });

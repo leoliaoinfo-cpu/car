@@ -92,3 +92,23 @@ test('僅改裝報價之車型更換可重建車價列而不動其他商品',()=
   const applied = applyQuoteVehicle([custom], model('qm-6'), () => 'v');
   assert.equal(applied[0].id,'v'); assert.equal(applied[1],custom);
 });
+
+test('DR 側邊防撞桿限單廂、大單廂 2WD，兩種 2WD 車廂互換保留原價，雙廂或 4WD 不相容', () => {
+  const dr = item('qa-side-dr-yellow',{price:'25000'});
+  const source = [dr];
+  const before = structuredClone(source);
+  for (const from of ['qm-1','qm-2','qm-3','qm-4']) {
+    for (const to of ['qm-1','qm-2','qm-3','qm-4']) {
+      const p = plan(source,from,to);
+      assert.equal(p.changes.length,0);
+      assert.deepEqual(p.items,source);
+    }
+    for (const to of ['qm-5','qm-6','qm-7','qm-8']) {
+      const p = plan(source,from,to);
+      assert.equal(p.changes.length,1);
+      assert.equal(p.items.length,0);
+      assert.equal(p.changes[0].replacement,null);
+    }
+  }
+  assert.deepEqual(source,before);
+});

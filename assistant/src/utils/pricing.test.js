@@ -1589,7 +1589,7 @@ test('v86 migrates deflector paint price without changing existing quotes or oth
     addons: DEFAULT_QUOTE_PRESETS.addons.map(a => a.id === id ? { ...a, price: 2500 } : a.id === 'qa-paint1' ? { ...a, price: 37000 } : a) };
   const historical = { id:'q-old', items:[{ id:'paint', kind:'addon', catalogId:id, name:'順風板烤漆', price:2500 }] };
   const migrated = resolveQuotePresets(old);
-  assert.equal(migrated._catalog, 'kavan-2026-v87');
+  assert.equal(migrated._catalog, 'kavan-2026-v88');
   assert.equal(migrated.addons.find(a => a.id === id).price, 5500);
   assert.equal(resolveQuotePresets(migrated).addons.find(a => a.id === id).price, 5500);
   assert.equal(migrated.addons.find(a => a.id === 'qa-paint1').price, 37000);

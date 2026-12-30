@@ -10,7 +10,7 @@ export const ADDON_FIT = {
   'qa-roof': { cabs: ['雙廂'] },
   'qa-travel-crossbar': { cabs: ['雙廂'] },
   'qa-double-cab-storage-box': { cabs: ['雙廂'] },
-  'qa-side-dr-yellow': { cabs: ['大單廂'] },
+  'qa-side-dr-yellow': { cabs: ['單廂', '大單廂'], drive: '2WD' },
   'qa-interior-led-single': { cabs: ['單廂', '大單廂'] },
   'qa-interior-led-double': { cabs: ['雙廂'] },
   'qa-shift-knob-cover': { trans: '自排' },
