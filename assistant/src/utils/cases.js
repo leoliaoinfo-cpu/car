@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { isVisibleDeal } from './dealVisibility.js';
 import { getStageTiming, getWaitingOn, normalizeDeliveryWorkflow } from './delivery.js';
 import { stockAlert, isFinishedStock } from './stock.js';
 
@@ -289,6 +290,8 @@ export function buildLegacyCaseSeeds({ deals = [], quotes = [], clients = [], ex
   const hasLiveCase = (clientId) => Boolean(clientId) && existingCases.some((row) => row.clientId === clientId && !row.deletedAt);
 
   for (const deal of deals) {
+    // 退訂歷史不是有效成交，即使原案件不在也不能重新長出已成交案件。
+    if (!isVisibleDeal(deal)) continue;
     const id = `case:deal:${deal.id}`;
     if (deal.caseId && existingIds.has(deal.caseId)) continue;
     if (existingIds.has(id) || caseDealIds.has(deal.id)) continue;

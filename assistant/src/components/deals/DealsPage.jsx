@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { revenueSummary, dealRevenue } from '../../utils/revenue';
+import { visibleDeals } from '../../utils/dealVisibility';
 import dayjs from 'dayjs';
 import { useApp } from '../../context';
 import { FIELD_COLORS, formatMoney, sumDeals } from '../../utils/crm';
@@ -22,7 +23,7 @@ function sessionTimeLabel(seconds = 0) {
 
 export default function DealsPage({ onOpenClient, onBack, focusDealId = null, initialSection = null, sessionRemainingSeconds = 0, onLock }) {
   const {
-    deals,
+    deals: rawDeals,
     cases,
     dealFields,
     clients,
@@ -53,6 +54,8 @@ export default function DealsPage({ onOpenClient, onBack, focusDealId = null, in
     if (focusDealId) setSection('fulfillment');
   }, [focusDealId]);
 
+  // 業績／待交車／薪資、成本與營業額共用同一份有效成交（防止同步資料未先整理）。
+  const deals = useMemo(() => visibleDeals(rawDeals), [rawDeals]);
   const sortedFields = useMemo(
     () => [...dealFields].sort((a, b) => (a.order || 0) - (b.order || 0)),
     [dealFields],

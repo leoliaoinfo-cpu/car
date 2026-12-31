@@ -23,6 +23,7 @@ import { generateId } from './utils/crm';
 import { DEFAULT_HEIGHT_CONFIG, normalizeHeightConfig } from './utils/reception';
 import { CANCEL_REASON, advanceCasePipeline, autoCaseTitle, getCasePipelineStageId, planQuoteSent, assignCaseNumbers, findDealForCase, buildLegacyCaseSeeds, FIRST_CASE_NUMBER, inferCaseType } from './utils/cases';
 import { changedPatch, pricingRecordsToDropForClients, recTs } from './utils/dataMerge.js';
+import { isVisibleDeal, loadedDealState } from './utils/dealVisibility.js';
 
 const AppContext = createContext(null);
 
@@ -117,9 +118,8 @@ function reducer(state, action) {
     case 'LOAD_INIT':
       return {
         ...state,
-        ...action.payload,
-        // 退訂的成交（cancelledAt）只留在資料庫與同步，畫面上一律當作沒有成交
-        ...(Array.isArray(action.payload?.deals) ? { deals: action.payload.deals.filter((d) => !d.cancelledAt) } : {}),
+        // 退訂的成交只留在資料庫與同步，畫面不計入成交。
+        ...loadedDealState(action.payload),
         loading: false,
       };
 
@@ -152,7 +152,7 @@ function reducer(state, action) {
 
     // Deals（成交歸檔）
     case 'UPSERT_DEAL': {
-      if (action.payload?.cancelledAt) return { ...state, deals: state.deals.filter((d) => d.id !== action.payload.id) };
+      if (!isVisibleDeal(action.payload)) return { ...state, deals: state.deals.filter((d) => d.id !== action.payload.id) };
       const idx = state.deals.findIndex((d) => d.id === action.payload.id);
       const next = [...state.deals];
       if (idx === -1) next.push(action.payload);
@@ -275,7 +275,8 @@ function reducer(state, action) {
       return { ...state, timers: state.timers.filter((t) => t.id !== action.id) };
 
     case 'RELOAD_ALL':
-      return { ...initialState, ...action.payload, loading: false };
+      // 雲端同步、備份匯入後同樣排除退訂，不能讓舊成交在畫面復活。
+      return { ...initialState, ...loadedDealState(action.payload), loading: false };
 
     default:
       return state;
@@ -693,7 +694,7 @@ export function AppProvider({ children }) {
   const syncWonQuoteDeal = useCallback(async (quoteId) => {
     const quote = await db.get('quoteDrafts', quoteId);
     const allDeals = await db.getAll('deals');
-    const deal = allDeals.find((row) => row.quoteId === quoteId && !row.caseArchivedAt);
+    const deal = allDeals.find((row) => row.quoteId === quoteId && !row.caseArchivedAt && isVisibleDeal(row));
     if (!quote || !deal) return null;
     const timestamp = new Date().toISOString();
     const plan = planWonQuoteSync({ deal, quote, addons: state.quotePresets?.addons || [], followUpDate: addDays(today(), 3) });

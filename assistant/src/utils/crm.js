@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { visibleDeals } from './dealVisibility.js';
 import { PAINT_COMBO_ADDONS, PAINT_LEGACY_UPGRADES } from './paintCombos.js';
 import { quoteVehicleModels } from './vehicles.js';
 import { TAILGATE_INCLUDED_IDS, TAILGATE_INCLUDED_TEXT } from './addonRules.js';
@@ -1077,9 +1078,10 @@ export function calcMonthlyPayment(principal, annualRate, months) {
 
 /** 業績表金額加總 */
 export function sumDeals(deals, dealFields) {
-  const totals = { count: deals.length, amount: 0, fields: {} };
+  const rows = visibleDeals(deals);
+  const totals = { count: rows.length, amount: 0, fields: {} };
   for (const f of dealFields) totals.fields[f.id] = 0;
-  for (const d of deals) {
+  for (const d of rows) {
     totals.amount += Number(d.amount) || 0;
     for (const f of dealFields) totals.fields[f.id] += Number(d.fields?.[f.id]) || 0;
   }
