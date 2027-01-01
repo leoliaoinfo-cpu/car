@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { saveQuoteWip, clearQuoteWip } from '../../utils/quoteWip';
+import { quoteCopyPricingSeed } from '../../utils/quotes';
 import html2canvas from 'html2canvas';
 import { db } from '../../db';
 import { generateId, formatMoney, formatChineseTwd, calcMonthlyPayment, canonicalAddonCategories, bundledAddonIds, removeBundledQuoteItems, findDuplicateClient, QUOTE_ADDON_CATS, QUOTE_ADDON_SECTIONS, DEFAULT_LOAN_TERMS, resolveLoanTerms } from '../../utils/crm';
@@ -1085,7 +1086,8 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
 
   function pricingForCurrentQuote() {
     const draft = makeQuotePayload();
-    const existing = pricingRecords.find((row) => row.id === `quote:${quoteId}`) || null;
+    const existing = pricingRecords.find((row) => row.id === `quote:${quoteId}`)
+      || (wipMeta?.copySourceId ? quoteCopyPricingSeed(pricingRecords.find((row) => row.id === `quote:${wipMeta.copySourceId}`)) : null);
     return buildPricingRecord({ quote: draft, costCatalog, existing });
   }
 
@@ -1317,13 +1319,14 @@ export default function QuoteModal({ client, clients = [], quote, initialCaseId 
       <div className="safe-screen fixed inset-0 z-50 overflow-y-auto px-4 flex items-start justify-center">
         <div className="bg-s1 rounded-2xl shadow-panel border border-bdr w-full max-w-md md:max-w-2xl p-4 md:p-5 anim-scale-in my-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-lg text-ink">🧾 {isEdit ? '編輯報價單' : '建立報價單'}</h3>
+            <h3 className="font-bold text-lg text-ink">🧾 {wipMeta?.copySourceId ? '編輯報價副本' : isEdit ? '編輯報價單' : '建立報價單'}</h3>
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setShowCatalog(true)}
                 className="btn-outline text-xs gap-1 py-1">📖 看型錄</button>
               <button onClick={requestClose} className="btn-ghost text-xl leading-none px-2 py-1" aria-label="關閉報價單">✕</button>
             </div>
           </div>
+          {wipMeta?.copySourceId && <p role="status" className="mb-3 rounded-lg border border-teal/30 bg-teal/8 px-3 py-2 text-xs font-semibold text-ink-2">已帶入原方案，可直接調整。按儲存才會新增報價，原報價與成交紀錄不變。</p>}
           {/* 輸入區 */}
           <div className="space-y-2 mb-4">
             {!client?.id && (

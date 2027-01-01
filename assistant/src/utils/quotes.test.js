@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canonicalizeQuotes, collectReferencedCaseIds, findGhostQuoteCases, getQuoteAgeDays, getQuoteAttention, isGhostQuoteCase,
+  canonicalizeQuotes, copyQuoteDraft, quoteCopyPricingSeed, collectReferencedCaseIds, findGhostQuoteCases, getQuoteAgeDays, getQuoteAttention, isGhostQuoteCase,
   planQuoteCaseLink, quotesForClient,
 } from './quotes.js';
 import { buildLegacyCaseSeeds } from './cases.js';
@@ -170,4 +170,60 @@ test('已存在的報價重新儲存時，客戶只剩已完成案件也不會�
   assert.equal(again.caseRow, null);
   const fresh = planQuoteCaseLink({ quote, cases: [done], quotes: [], isExisting: false, now: NOW });
   assert.equal(fresh.caseRow.type, 'modification'); // 沒有車輛品項 → 改裝，不是買車
+});
+
+test('copy quote preserves nested offer details and same client/case without sharing state or inheriting lifecycle', () => {
+  const source = {
+    id: 'original', date: '2026-12-01', createdAt: 'old', updatedAt: 'old', _ts: 1,
+    archivedAt: 'old', caseArchivedAt: 'old', dealId: 'deal', confirmedAt: 'old',
+    clientId: 'client', caseId: 'case', customerName: '測試客戶', customerPhone: '0900000000',
+    model: '大單廂', modelId: 'qm-4', modelYear: 2027, planName: 'A 方案',
+    items: [{ id: 'line', price: 1000, optionValue: '黃光', quantity: 2, gift: true, discounts: [{ id: 'd', amount: 100 }] }],
+    generalDiscounts: [{ id: 'general', amount: 200, funding: 'sales' }],
+    loan: { down: 100000, months: 60 }, requirements: '需求', note: '備註', total: 800,
+    heightEstimateSettings: { clearanceCm: 190 }, pendingRequirements: ['確認尺寸'],
+  };
+  const original = structuredClone(source);
+  const copy = copyQuoteDraft(source, { id: 'new', date: '2027-01-01' });
+  assert.equal(copy.id, 'new');
+  assert.equal(copy.date, '2027-01-01');
+  assert.equal(copy.planName, 'A 方案（副本）');
+  assert.equal(copy.clientId, 'client');
+  assert.equal(copy.caseId, 'case');
+  for (const key of ['items', 'generalDiscounts', 'loan', 'heightEstimateSettings', 'pendingRequirements', 'requirements', 'note', 'total', 'modelId', 'modelYear']) assert.deepEqual(copy[key], source[key]);
+  for (const key of ['createdAt', 'updatedAt', '_ts', 'archivedAt', 'caseArchivedAt', 'dealId', 'confirmedAt']) assert.equal(copy[key], undefined);
+  copy.items[0].price = 2000;
+  copy.items[0].discounts[0].amount = 500;
+  copy.generalDiscounts[0].amount = 0;
+  copy.loan.months = 84;
+  assert.deepEqual(source, original);
+  assert.throws(() => copyQuoteDraft(source, { id: source.id, date: '2027-01-01' }));
+});
+
+test('copy stays in original case as alternative; no new deal or duplicate case', () => {
+  const source = { id: 'q1', caseId: 'c1', clientId: 'client', model: '單廂', items: [{ kind: 'vehicle', price: 858000 }] };
+  const caseRow = { id: 'c1', clientId: 'client', type: 'purchase', status: 'active', dealId: 'd1', quoteIds: ['q1'] };
+  const copy = copyQuoteDraft(source, { id: 'q2', date: '2027-01-01' });
+  const plan = planQuoteCaseLink({ quote: copy, cases: [caseRow], quotes: [source] });
+  assert.equal(plan.quote.caseId, 'c1');
+  assert.deepEqual(plan.caseRow.quoteIds, ['q1', 'q2']);
+  assert.equal(plan.caseRow.dealId, 'd1');
+  assert.equal(plan.previousCase, null);
+  assert.deepEqual(plan.deleteCaseIds, []);
+  assert.deepEqual(caseRow.quoteIds, ['q1']);
+  assert.equal(copyQuoteDraft(source, { id: 'q3', date: '2027-01-01', caseId: null }).caseId, null);
+});
+
+test('copy pricing seed keeps manual input independently but not prior deal or income and discount state', () => {
+  const source = { id: 'quote:q1', quoteId: 'q1', dealId: 'd1', modelId: 'qm-2',
+    extraIncome: { insurance: 1000 }, generalDiscounts: [{ amount: 500 }],
+    lineCosts: { a: 123 }, lineCostSources: { a: 'manual' }, lines: [{ id: 'a', kind: 'addon' }],
+    supplierSelections: { a: 'vendor' } };
+  const seed = quoteCopyPricingSeed(source);
+  assert.equal(seed.lineCosts.a, 123);
+  assert.equal(seed.lineCostSources.a, 'manual');
+  assert.equal(seed.supplierSelections.a, 'vendor');
+  for (const key of ['id', 'quoteId', 'dealId', 'extraIncome', 'generalDiscounts']) assert.equal(seed[key], undefined);
+  seed.lineCosts.a = 900;
+  assert.equal(source.lineCosts.a, 123);
 });

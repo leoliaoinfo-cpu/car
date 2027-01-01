@@ -117,8 +117,9 @@ function AppInner() {
     setTab('cases');
   }
 
-  function openCaseQuote(caseItem, quoteId = null) {
-    if (quoteId) setQuoteFocusId(quoteId);
+  function openCaseQuote(caseItem, quoteId = null, duplicate = false) {
+    if (quoteId && duplicate) setQuoteCaseContext({ token: Date.now(), caseId: caseItem.id, clientId: caseItem.clientId, duplicateQuoteId: quoteId });
+    else if (quoteId) setQuoteFocusId(quoteId);
     else setQuoteCaseContext({ token: Date.now(), caseId: caseItem.id, clientId: caseItem.clientId });
     setTab('quotes');
   }

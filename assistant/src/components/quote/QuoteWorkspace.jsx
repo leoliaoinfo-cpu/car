@@ -4,9 +4,10 @@ import { useApp } from '../../context';
 import { findDuplicateClient, formatMoney, generateId } from '../../utils/crm';
 import { addDays, today } from '../../utils/date';
 import { CASE_PIPELINE_STAGES, CASE_TYPE_LABEL, getCasePipelineStageId, getCasePipelineUpdatedAt, inferCaseType, findDealForCase } from '../../utils/cases';
-import { getQuoteAttention } from '../../utils/quotes';
+import { copyQuoteDraft, getQuoteAttention } from '../../utils/quotes';
+import { synchronizeQuoteDiscounts } from '../../utils/pricing';
 import QuoteModal from './QuoteModal';
-import { loadQuoteWip } from '../../utils/quoteWip';
+import { loadQuoteWip, saveQuoteWip } from '../../utils/quoteWip';
 import { ClientPicker, ChipSelect } from '../ui';
 import MasterPinDialog from '../MasterPinDialog';
 
@@ -21,7 +22,7 @@ function requirementPendingCount(quote) {
 export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartConsumed, focusId, onFocusConsumed, caseContext, onCaseContextConsumed, onReturnToCase }) {
   const {
     clients, cases, deals, quoteDrafts, saveQuoteDraft, archiveQuoteDraft, restoreQuoteDraft, confirmQuoteDeal,
-    savePricingRecord, saveClient, updateClient, cats, stages, syncWonQuoteDeal, saveActivity,
+    savePricingRecord, pricingRecords, saveClient, updateClient, cats, stages, syncWonQuoteDeal, saveActivity,
   } = useApp();
   // 重新整理前編輯到一半的報價單：自動回到那張（QuoteModal 會持續暫存）
   const [editing, setEditing] = useState(() => {
@@ -30,7 +31,7 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
     const meta = wip.meta || {};
     return {
       mode: wip.isNew ? 'new' : 'edit', quote: wip.payload, wip, restored: true,
-      caseId: meta.caseId || '', clientId: meta.clientId || '', wonEdit: Boolean(meta.wonEdit), fromCaseId: meta.fromCaseId || null,
+      caseId: meta.caseId || '', clientId: meta.clientId || '', wonEdit: Boolean(meta.wonEdit), fromCaseId: meta.fromCaseId || null, copySourceId: meta.copySourceId || null,
     };
   });
   const [query, setQuery] = useState('');
@@ -74,8 +75,13 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
 
   useEffect(() => {
     if (!caseContext?.token) return;
-    setEditing({ mode: 'new', caseId: caseContext.caseId, clientId: caseContext.clientId });
-    setFromCaseId(caseContext.caseId || null);
+    if (caseContext.duplicateQuoteId) {
+      const source = quoteDrafts.find((row) => row.id === caseContext.duplicateQuoteId && !row.archivedAt);
+      if (source) duplicateQuote(source, caseContext.caseId);
+    } else {
+      setEditing({ mode: 'new', caseId: caseContext.caseId, clientId: caseContext.clientId });
+      setFromCaseId(caseContext.caseId || null);
+    }
     onCaseContextConsumed?.();
   }, [caseContext, onCaseContextConsumed]);
 
@@ -131,6 +137,29 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
     for (const q of quoteDrafts.filter((row) => (stageFilter === 'trash' ? row.archivedAt : !row.archivedAt))) count.set(q.model || '', (count.get(q.model || '') || 0) + 1);
     return [...count.entries()].sort((a, b) => b[1] - a[1]);
   }, [quoteDrafts, stageFilter]);
+
+  function duplicateQuote(source, returnCaseId = null) {
+    if (!source || source.archivedAt) return;
+    const won = deals.find((deal) => deal.quoteId === source.id && !deal.caseArchivedAt && !deal.cancelledAt);
+    const record = pricingRecords.find((row) => row.id === `quote:${source.id}`) || null;
+    const snapshot = won?.quoteSnapshot || source;
+    const caseItem = linkedCaseFor(source);
+    const sameCase = caseItem && !caseItem.deletedAt && caseItem.clientId === source.clientId ? caseItem.id : null;
+    const quote = copyQuoteDraft(synchronizeQuoteDiscounts({ ...snapshot, id: source.id, clientId: source.clientId }, record), {
+      id: generateId('quote'), date: today(), caseId: sameCase,
+    });
+    const meta = { caseId: sameCase || '', clientId: quote.clientId || '', copySourceId: source.id, wonEdit: false, fromCaseId: returnCaseId };
+    const wip = { isNew: true, customerMode: quote.clientId ? 'existing' : 'quote-only', meta, payload: quote };
+    // 尚未確認儲存，不碰案件、原報價或成交；重新整理仍可接續編輯。
+    saveQuoteWip(wip);
+    setViewWonQuoteId(null);
+    setStageFilter('all');
+    setModelFilter('all');
+    setSortKey('updated');
+    setQuery('');
+    setFromCaseId(returnCaseId);
+    setEditing({ mode: 'new', quote, wip, restored: true, ...meta });
+  }
 
   async function handleSave(payload) {
     const { _pricingRecord, _customerMode, _confirmAfterSave, ...quotePayload } = payload;
@@ -407,6 +436,7 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
                   {!quote.archivedAt && <button onClick={() => isWon ? setViewWonQuoteId(quote.id) : setEditing({ mode: 'edit', quote })} className="btn-primary flex-1 text-xs">
                     {isWon ? '查看成交版本' : '開啟報價'}
                   </button>}
+                  {!quote.archivedAt && <button type="button" onClick={() => duplicateQuote(quote)} className="btn-outline min-h-11 text-xs">複製報價單</button>}
                   {!quote.archivedAt && linkedCase && (!linkedDeal || !linkedDeal.quoteId) && <button type="button" onClick={() => { setDealError(''); setConfirmDealId(quote.id); }} className="order-last min-h-9 w-full rounded-lg text-left text-[11px] font-semibold text-ink-3 underline underline-offset-2">{linkedDeal ? '核對成交報價' : '確認此報價成交'}</button>}
                   {!quote.archivedAt && linked && onOpenClient && (
                     <button onClick={() => onOpenClient(linked.id)} className="btn-outline text-xs">看客戶</button>
@@ -455,7 +485,7 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
           client={clientMap.get(editing.clientId || editing.quote?.clientId)}
           quote={editing.mode === 'edit' || editing.restored ? editing.quote : null}
           wip={editing.restored ? editing.wip : null}
-          wipMeta={{ caseId: editing.caseId || '', clientId: editing.clientId || '', wonEdit: Boolean(editing.wonEdit), fromCaseId }}
+          wipMeta={{ caseId: editing.caseId || '', clientId: editing.clientId || '', wonEdit: Boolean(editing.wonEdit), fromCaseId, copySourceId: editing.copySourceId || null }}
           initialCaseId={editing.caseId || ''}
           onSaveQuote={handleSave}
           onRequestConfirmDeal={(id) => { setDealError(''); setConfirmDealId(id); }}
@@ -470,7 +500,7 @@ export default function QuoteWorkspace({ onOpenClient, startNewToken, onStartCon
       {viewWonQuoteId && (() => {
         const deal = deals.find((row) => row.quoteId === viewWonQuoteId && !row.caseArchivedAt);
         const snapshot = deal?.quoteSnapshot || quoteDrafts.find((row) => row.id === viewWonQuoteId);
-        return snapshot ? <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 md:items-center"><div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-bdr bg-s1 p-5 shadow-panel"><div className="flex items-center justify-between"><h2 className="text-lg font-bold text-ink">已成交報價・固定版本</h2><button type="button" onClick={() => setViewWonQuoteId(null)} className="btn-outline min-h-11">關閉</button></div><button type="button" onClick={() => setPinAction({ type: 'wonEdit', quote: quoteDrafts.find((row) => row.id === viewWonQuoteId) })} className="mt-3 min-h-12 w-full rounded-xl border-2 border-danger/50 bg-danger/10 text-sm font-bold text-ink">✏️ 更換車型／追加修改配件（需要密碼）</button><p className="mt-2 text-sm text-ink-2">{snapshot.planName ? `【${snapshot.planName}】` : ''}{snapshot.customerName}・{snapshot.model || '未填車型'}</p><div className="mt-3 space-y-2">{(snapshot.items || []).map((item) => <div key={item.id} className="flex justify-between gap-2 rounded-lg bg-s2 p-2 text-xs text-ink"><span>{item.name}{item.optionValue ? `・${item.optionValue}` : ''}{item.gift ? '（贈送）' : ''}</span><span className="shrink-0">{item.gift ? '贈送' : item.pending ? '待詢價' : `NT$ ${formatMoney(item.price)}`}</span></div>)}</div><p className="mt-4 text-right font-bold text-accent">成交價 NT$ {formatMoney(deal?.amount ?? snapshot.total)}</p></div></div> : null;
+        return snapshot ? <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 md:items-center"><div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-bdr bg-s1 p-5 shadow-panel"><div className="flex items-center justify-between"><h2 className="text-lg font-bold text-ink">已成交報價・固定版本</h2><button type="button" onClick={() => setViewWonQuoteId(null)} className="btn-outline min-h-11">關閉</button></div><button type="button" onClick={() => setPinAction({ type: 'wonEdit', quote: quoteDrafts.find((row) => row.id === viewWonQuoteId) })} className="mt-3 min-h-12 w-full rounded-xl border-2 border-danger/50 bg-danger/10 text-sm font-bold text-ink">✏️ 更換車型／追加修改配件（需要密碼）</button><button type="button" onClick={() => duplicateQuote(quoteDrafts.find((row) => row.id === viewWonQuoteId), fromCaseId)} className="btn-outline mt-2 min-h-11 w-full text-sm">複製報價單（原成交不變）</button><p className="mt-2 text-sm text-ink-2">{snapshot.planName ? `【${snapshot.planName}】` : ''}{snapshot.customerName}・{snapshot.model || '未填車型'}</p><div className="mt-3 space-y-2">{(snapshot.items || []).map((item) => <div key={item.id} className="flex justify-between gap-2 rounded-lg bg-s2 p-2 text-xs text-ink"><span>{item.name}{item.optionValue ? `・${item.optionValue}` : ''}{item.gift ? '（贈送）' : ''}</span><span className="shrink-0">{item.gift ? '贈送' : item.pending ? '待詢價' : `NT$ ${formatMoney(item.price)}`}</span></div>)}</div><p className="mt-4 text-right font-bold text-accent">成交價 NT$ {formatMoney(deal?.amount ?? snapshot.total)}</p></div></div> : null;
       })()}
     </div>
   );

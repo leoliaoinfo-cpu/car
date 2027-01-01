@@ -45,6 +45,32 @@ export function quotesForClient(quoteDrafts = [], clientId) {
     .sort((a, b) => (b.updatedAt || b.date || '').localeCompare(a.updatedAt || a.date || ''));
 }
 
+// 複製報價只帶可編輯方案內容，不帶原單識別、成交、封存或同步時間。
+// 品項 ID 是報價內部識別，保留以沿用規格與手填成本；新報價 ID 確保資料獨立。
+export function copyQuoteDraft(source, { id, date, caseId = source?.caseId || null } = {}) {
+  if (!source?.id || !id || id === source.id || !date) throw new Error('無法建立獨立報價副本。');
+  const fields = [
+    'clientId', 'customerName', 'customerPhone', 'model', 'modelYear', 'modelId',
+    'excludeVehiclePrice', 'items', 'generalDiscounts', 'noOptionCategories',
+    'heightEstimateSettings', 'requirements', 'note', 'loan', 'text',
+    'internalHeightPlanSummary', 'pendingRequirements', 'originalTotal',
+    'itemDiscountTotal', 'generalDiscountTotal', 'profitDiscountTotal',
+    'discountTotal', 'giftValueTotal', 'customerBenefitTotal', 'total',
+  ];
+  const content = Object.fromEntries(fields.filter((key) => Object.prototype.hasOwnProperty.call(source, key)).map((key) => [key, source[key]]));
+  const originalName = String(source.planName || '').trim();
+  const planName = originalName ? originalName.slice(0, 36) + '（副本）' : '副本';
+  return { ...structuredClone(content), id, caseId, date, planName };
+}
+
+// 只沿用試算的品項手填成本／廠商選擇，不能繼承成交識別或實際額外收入。
+// 原單的折扣已複製到報價，不從來源紀錄再合併，避免被刪掉的優惠復活。
+export function quoteCopyPricingSeed(record) {
+  if (!record) return null;
+  const { modelId, lines, lineCosts, lineCostSources, supplierSelections } = record;
+  return structuredClone({ modelId, lines, lineCosts, lineCostSources, supplierSelections });
+}
+
 export const UNASSIGNED_QUOTE_WARNING_DAYS = 30;
 export const LINKED_QUOTE_STALE_DAYS = 90;
 
